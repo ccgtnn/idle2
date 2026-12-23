@@ -31,7 +31,7 @@ function open(){
  setCount(1)
  note.value='Получено · '+loot[i]!.map(([id,k])=>label(id)+' ×'+n*k).join(', ')
 }
-const offline=location.protocol==='file:'
+const offline=!['http:','https:'].includes(location.protocol)
 </script>
 <template>
 <main class="pack">
@@ -77,7 +77,8 @@ h1{font-size:22px;margin:8px auto 8px 0}
 .tips{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#a7d9cd}
 .tips button,.peek{border:0;background:none;padding:0 4px;color:#f7d497}
 nav{gap:2px}nav button{padding:0;font-size:clamp(11px,3.2vw,14px);color:#fbe6bd}
-.grid{flex:1;min-height:68px;display:grid;grid-template-columns:repeat(5,1fr);gap:9px;overflow:auto;align-content:start;padding:6px;scrollbar-width:thin}
+.grid{flex:1;min-height:68px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:max-content;gap:9px;overflow:auto;align-content:start;padding:6px;scrollbar-width:thin}
+.grid .tile{width:100%;padding:0}
 .tile{position:relative;aspect-ratio:1;background-size:500% 500%;min-height:0;border:2px solid;border-radius:8px;box-shadow:0 3px 5px #0008;overflow:hidden}
 .tile[aria-pressed=true]{outline:2px solid #fff4c9;outline-offset:2px;box-shadow:0 0 14px #ffd46e}
 .tile b{position:absolute;right:0;bottom:0;text-align:right;background:#14222f;font-size:clamp(11px,3.2vw,14px);padding:1px 3px;min-width:56%;border-radius:5px 0 0}
@@ -92,4 +93,5 @@ p{font-size:13px;margin:5px 0}
 .line .gold{background:linear-gradient(#fae3a4,#ca8b37);color:#361e12;font-weight:bold;flex:2.2;border:1px solid #ffe6ac}
 [role=status]{text-align:center;color:#ffe7b7;margin:8px 0 0}
 button:disabled{opacity:.6}
+@media(max-height:740px){.grid{gap:5px 9px}nav{margin-bottom:2px}h1{margin-block:4px}article{padding-block:6px}.summary p{margin-block:2px}}
 </style>

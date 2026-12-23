@@ -5,5 +5,7 @@ for(const [entry,file] of [['session.html','Idle-II.html'],['inventory.html','Id
 await build({configFile:false,base:'./',plugins:[vue()],build:{outDir:'node_modules/.idle-inline',rollupOptions:{input:entry}}})
 const html=fs.readFileSync('node_modules/.idle-inline/'+entry,'utf8')
 const read=p=>fs.readFileSync('node_modules/.idle-inline/'+p,'utf8')
-fs.writeFileSync('dist/'+file,html.replace('<a href="./index.html">← Лаборатория</a>','').replace(/<script[^>]*src="([^"]+)"><\/script>/,(_,p)=>'<script type="module">'+read(p)+'</script>').replace(/<link[^>]*href="([^"]+)">/,(_,p)=>'<style>'+read(p)+'</style>'))
+// Keep encoding ahead of the inlined bundle even when Android supplies a legacy charset.
+const standalone='\uFEFF'+html.replace('<meta charset="utf-8">','').replace(/<html[^>]*>/,'$&<meta charset="utf-8">')
+fs.writeFileSync('dist/'+file,standalone.replace('<a href="./index.html">← Лаборатория</a>','').replace(/<script[^>]*src="([^"]+)"><\/script>/,(_,p)=>'<script type="module">'+read(p)+'</script>').replace(/<link[^>]*href="([^"]+)">/,(_,p)=>'<style>'+read(p)+'</style>'))
 }
