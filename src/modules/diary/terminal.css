@@ -80,3 +80,7 @@ aside{text-align:center;font-size:11px;letter-spacing:0}
  .tile{gap:6px;padding:0 5px}
  .tile b{font-size:14px;white-space:nowrap}
 }
+/* Leave two single-line tasks visible on the reference phone. */
+@media(min-height:621px){
+ .scan.compact{height:clamp(90px,16dvh,210px)}
+}

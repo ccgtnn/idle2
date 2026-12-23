@@ -10,9 +10,21 @@ header .sound{
 }
 .sound svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none}
 header .sound:active,header .sound:focus-visible{color:var(--black);background:var(--ink)}
+@media(prefers-reduced-motion:no-preference){
+ main.tuning{animation:sync .24s steps(1,end)}
+}
+@keyframes sync{
+ 0%{filter:url(#sync-1)}
+ 17%{filter:url(#sync-0)}
+ 36%{filter:url(#sync-1)}
+ 54%{filter:url(#sync-2)}
+ 70%{filter:url(#sync-1)}
+ 79%{filter:url(#sync-2)}
+ 100%{filter:none}
+}
 .static{
  position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden;
- animation:fade .19s linear forwards;
+ animation:fade .25s linear forwards;
 }
 .static::before,.static::after{content:'';position:absolute;inset:-25%;pointer-events:none}
 .static::before{
@@ -23,7 +35,7 @@ header .sound:active,header .sound:focus-visible{color:var(--black);background:v
  background:linear-gradient(transparent 42%,#71ff8533 47%,#7aff9799 48%,#12351b99 48.4%,transparent 53%);
  animation:sweep .18s linear forwards;
 }
-@keyframes fade{from{opacity:.52}to{opacity:0}}
+@keyframes fade{from{opacity:.24}to{opacity:0}}
 @keyframes noise{to{transform:translate(13%,14%)}}
 @keyframes sweep{from{transform:translateY(-35%)}to{transform:translateY(39%)}}
 @media(prefers-reduced-motion:reduce){

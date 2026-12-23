@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import {computed,ref,watch} from 'vue'
+import {computed,ref,watch,nextTick} from 'vue'
 import {day,clock} from '../../core/time'
 import {initial,instant,sample} from './lab'
+import Signal from './Signal.vue'
+import DayTasks from './DayTasks.vue'
 import TimeField from './TimeField.vue'
 import {terminalAudio} from './sound'
 import Calendar from './Calendar.vue'
@@ -27,6 +29,12 @@ const tab=ref(0), rows=ref<Diary>([]), preview=ref(0)
 const anchor=computed(()=>noon(selected.value))
 const marked=computed(()=>new Set(rows.value.map(r=>r.date)))
 const result=computed(()=>summary(rows.value,selected.value))
+const tasks=computed(()=>rows.value.filter((r):r is Extract<Entry,{kind:'task'}>=>
+ r.kind==='task'&&r.date===selected.value).reverse())
+const panel=ref<HTMLElement>()
+function toggleTask(t:Extract<Entry,{kind:'task'}>){
+ rows.value=save(rows.value,anchor.value,{kind:'task',title:t.title,importance:t.importance,done:!t.done},t.id)
+}
 const demo=computed(()=>summary(sample(preview.value),day(initial)))
 function choose(date:string){
  selected.value=date
@@ -38,7 +46,7 @@ watch(()=>props.today,(next,old)=>{
 })
 const duration=(m:number)=>m? (m>=60?Math.floor(m/60)+' ч ':'')+(m%60?m%60+' мин':''):'—'
 const kind=ref<Entry['kind']>(), editing=ref<number>(), error=ref('')
-const title=ref(''),done=ref(true),importance=ref<Importance>(1)
+const title=ref(''),done=ref(false),importance=ref<Importance>(1)
 const from=ref('00:30'),to=ref('08:30')
 const audible=ref(true),transition=ref(0)
 const sound=terminalAudio()
@@ -61,7 +69,7 @@ function open(key:Entry['kind'],r?:Entry){
  if(key==='sleep')r??=result.value.night
  kind.value=key;editing.value=r?.id;error.value=''
  title.value=r?.kind==='task'?r.title:''
- done.value=r?.kind==='task'?r.done:true
+ done.value=r?.kind==='task'?r.done:false
  importance.value=r?.kind==='task'?r.importance:1
  from.value=r?.kind==='sleep'?clock(r.start):'00:30'
  to.value=r?.kind==='sleep'?clock(r.end):'08:30'
@@ -86,13 +94,18 @@ function submit(){
   }
   kind.value=undefined
   tab.value=0
+  if(key==='task'){
+   const id=editing.value??rows.value.at(-1)?.id
+   nextTick(()=>panel.value?.querySelector('[data-task="'+id+'"]')?.scrollIntoView({block:'nearest'}))
+  }
  }catch(e){error.value=(e as Error).message}
 }
 </script>
 
 <template>
-<main @click.capture="feedback">
- <div v-if="transition" :key="transition" class="static" aria-hidden="true"></div>
+<Signal/>
+<main @click.capture="feedback" :class="{tuning:transition>0}">
+ <div v-if="transition" :key="transition" class="static" @animationend.self="transition=0" aria-hidden="true"></div>
  <header><b>ФЕЛЛАРИЯ / 01</b>
   <button class="sound" :aria-pressed="audible" aria-label="Звук" @click="toggleAudio">
    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3Z"/>
@@ -101,7 +114,7 @@ function submit(){
   <span>● Лаборатория</span></header>
  <nav v-if="!kind" class="tabs"><button v-for="(label,n) in tabs" :key="label" :aria-pressed="tab===n" @click="tab=n">{{label}}</button></nav>
  <nav v-else class="tabs"><button @click="kind=undefined">‹ Назад</button><h1>{{names[kind]}}</h1></nav>
- <div class="panel">
+ <div class="panel" ref="panel">
  <form v-if="kind" @submit.prevent="submit">
   <template v-if="kind==='sleep'">
    <TimeField caption="Отбой" :date="label(yesterday?previousDate(selected):selected)" v-model="from"/>
@@ -119,7 +132,7 @@ function submit(){
   <button type="button" class="gold" @click="submit">Сохранить</button><button type="button" @click="kind=undefined">Отмена</button>
  </form>
  <template v-else-if="tab===0">
-  <div class="scan">
+  <div class="scan" :class="{compact:tasks.length>1}">
    <div class="date">
     <button class="pick" aria-haspopup="dialog" :aria-label="'Выбрать дату · '+selected" @click="calendarOpen=true">Дата ▾<b>{{label(selected,true)}}</b></button>
     <button v-if="selected!==today" class="today" @click="choose(today)">Сегодня</button>
@@ -136,6 +149,7 @@ function submit(){
    <b><output>{{k==='task'?result.task+' / '+result.total:duration(result[k])}}</output><span v-if="k==='sleep'&&result.score!==null" class="score">{{result.score.toFixed(1).replace('.',',')}} / 10</span></b><em>{{k==='sleep'&&result.night?'✎':'＋'}}</em>
   </button>
   </template>
+  <DayTasks :tasks="tasks" @edit="open('task',$event)" @toggle="toggleTask"/>
  </template>
  <template v-else-if="tab===1">
   <h2>История</h2>
