@@ -13,7 +13,8 @@ try{
   servers.push(await preview({configFile:false,build:{outDir},preview:{host:'127.0.0.1',strictPort:true,port}}))
  }
  await transfer(browser,base)
- const page=await browser.newPage({isMobile:true,hasTouch:true})
+ const context=await browser.newContext({isMobile:true,hasTouch:true})
+ const page=await context.newPage()
  page.setDefaultTimeout(4500)
  const errors=[],requests=[]
  page.on('pageerror',e=>errors.push(e.message))
@@ -133,7 +134,7 @@ try{
  await savedStatus()
  assert.equal((await state()).wallet.crystals,402)
  // Another tab commits while this tab still has three pushups.
- const writer=await page.context().newPage()
+ const writer=await context.newPage()
  await writer.addInitScript(()=>{Date.now=()=>1797997320000+performance.now()})
  await writer.goto(base+'diary.html')
  await writer.getByRole('button',{name:'Добавить · Отжимания'}).click()
