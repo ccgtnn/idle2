@@ -7,4 +7,6 @@ export default async({click,see,page})=>{
  await click('Открыть');await click('Сундуки')
  await page.getByRole('button',{name:'Сундук ресурсов',exact:true}).click()
  await see('Редкий · 13 шт.')
+ await page.getByRole("button",{name:"Дорожный сундук",exact:true}).click()
+ await click("Открыть");await see("+100");await see("Получено · Золото ×100")
 }

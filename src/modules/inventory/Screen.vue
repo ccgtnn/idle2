@@ -1,53 +1,58 @@
 <script setup lang="ts">
 import {ref,computed} from 'vue'
-import {items,groups,rarity,loot,label,initial,unpack} from './index'
+import {items,ids,type ItemId,groups,rarity,loot,label,initial,unpack} from './index'
 import {items as atlas,chest} from './art'
 const colors=['#b6b9be','#6dca82','#6ab4f0','#c08cf5','#f7c764']
-const bag=ref(initial()), group=ref(0), current=ref(0), count=ref(1)
+const bag=ref(initial()), group=ref(0), current=ref<ItemId>("chest_ssr"), count=ref(1)
 const note=ref(''), detail=ref(false), confirm=ref(false)
 const selected=computed(()=>items[current.value])
-const visible=computed(()=>items.map((_,i)=>i).filter(i=>!group.value||items[i][2]===group.value))
+const visible=computed(()=>ids.filter(i=>!group.value||items[i].group===group.value))
 const amount=computed(()=>bag.value[current.value])
 const fmt=(v:number)=>v.toLocaleString('ru-RU')
 const compact=(n:number)=>n>=1e6?(n/1e6).toFixed(2)+'M':n>=10000?(n/1e3).toFixed(1)+'K':fmt(n)
-function art(i:number){
- return {backgroundImage:'url('+atlas+')',backgroundPosition:(i%5*25)+'% '+Math.floor(i/5)*25+'%',borderColor:colors[items[i][1]]}
+function art(id:ItemId){
+ const i=items[id].tile
+ return {backgroundImage:'url('+atlas+')',backgroundPosition:(i%5*25)+'% '+Math.floor(i/5)*25+'%',borderColor:colors[items[id].grade]}
 }
-function select(i:number){
+function select(i:ItemId){
  current.value=i;count.value=1;detail.value=false;confirm.value=false;note.value=''
 }
 function setCount(n:number){
  count.value=n;confirm.value=false;note.value=''
 }
+const delta=ref(0), effect=ref(0)
 function open(){
  const i=current.value,n=count.value
- if(i<2&&n>1&&!confirm.value){confirm.value=true;return}
- bag.value=unpack(bag.value,i,n)
+ if(items[i].confirmBatch&&n>1&&!confirm.value){confirm.value=true;return}
+ const next=unpack(bag.value,i,n)
+ delta.value=next.gold-bag.value.gold
+ effect.value++
+ bag.value=next
  setCount(1)
- note.value='Получено · '+loot[i].map(([id,k])=>label(id)+' ×'+n*k).join(', ')
+ note.value='Получено · '+loot[i]!.map(([id,k])=>label(id)+' ×'+n*k).join(', ')
 }
 const offline=location.protocol==='file:'
 </script>
 <template>
 <main class="pack">
 <header><a v-if="!offline" href="./index.html" aria-label="Назад">‹</a><h1>Инвентарь</h1>
-<span>🪙 {{compact(bag[10])}}</span><span>💎 {{fmt(bag[11])}}</span></header>
-<div class="tips"><span>Лаборатория · до выхода</span><button @click="bag=initial();group=0;select(0)">↻ Сбросить</button></div>
+<span class="coins">🪙 {{compact(bag.gold)}}<b v-if="delta" :key="effect" @animationend="delta=0">+{{fmt(delta)}}</b></span><span>💎 {{fmt(bag.crystals)}}</span></header>
+<div class="tips"><span>Лаборатория · до выхода</span><button @click="bag=initial();group=0;select('chest_ssr');delta=0">↻ Сбросить</button></div>
 <nav><button v-for="(g,i) in groups" :key="g" :class="{on:i===group}" @click="group=i;select(visible[0])">{{g}}</button></nav>
 <div class="grid">
 <button v-for="i in visible" :key="i" class="tile" :aria-label="label(i)" :aria-pressed="current===i" :style="art(i)" :class="{empty:!bag[i]}" @click="select(i)"><b>{{compact(bag[i])}}</b></button>
 </div>
 <article>
 <div class="summary">
-<img v-if="!current" :src="chest" alt="">
+<img v-if="current==='chest_ssr'"  :src="chest" alt="">
 <div v-else class="tile big" :style="art(current)"><b>×{{compact(amount)}}</b></div>
-<div><h2 :style="{color:colors[selected[1]]}">{{selected[0]}}</h2>
-<div>{{rarity[selected[1]]}} · {{fmt(amount)}} шт.</div>
-<p>{{selected[4]}}</p></div>
+<div><h2 :style="{color:colors[selected.grade]}">{{selected.name}}</h2>
+<div>{{rarity[selected.grade]}} · {{fmt(amount)}} шт.</div>
+<p>{{selected.description}}</p></div>
 </div>
 <template v-if="loot[current]">
 <button class="peek" @click="detail=!detail;confirm=false">{{detail?'Скрыть':'Содержимое'}} ▾</button>
-<p v-if="detail">Тестовая выдача за 1 шт. · {{loot[current].map(([i,k])=>label(i)+' ×'+k).join(', ')}}</p>
+<p v-if="detail">Тестовая выдача за 1 шт. · {{loot[current]?.map(([i,k])=>label(i)+' ×'+k).join(', ')}}</p>
 <div v-if="amount" class="line">
 <button aria-label="Меньше" :disabled="count<=1" @click="setCount(count-1)">−</button>
 <strong>{{count}}</strong>
@@ -57,11 +62,14 @@ const offline=location.protocol==='file:'
 </div>
 <p v-else>Запас исчерпан</p>
 </template>
-<p role="status">{{note||('Тестовые копии · SSR '+bag[25]+' / SR '+bag[26])}}</p>
+<p role="status">{{note||('Тестовые копии · SSR '+bag.copy_ssr+' / SR '+bag.copy_sr)}}</p>
 </article>
 </main>
 </template>
 <style scoped>
+.coins{position:relative}
+.coins b{position:absolute;z-index:2;top:100%;left:0;white-space:nowrap;background:#103437;color:#ffdf77;padding:4px 9px;border-radius:10px;animation:reward 2s forwards}
+@keyframes reward{0%,70%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
 .pack{height:100dvh;min-height:0;padding:0 12px 8px;display:flex;flex-direction:column;background:radial-gradient(ellipse at 45% 47%,#735038,#342e28 45%,#09202a 80%)}
 header{border-bottom:1px solid #b99862;color:#ffdf9e;font-size:13px;padding:4px 0}
 header a{font-size:30px;padding:0 8px;color:inherit}
