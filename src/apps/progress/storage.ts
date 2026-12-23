@@ -1,0 +1,86 @@
+// v1 remains untouched. The backup is read back in a second transaction before activation.
+export function openProgress(name:string){
+ return new Promise<IDBDatabase>((resolve,reject)=>{
+  const r=indexedDB.open(name,1)
+  r.onupgradeneeded=()=>r.result.createObjectStore('records')
+  r.onerror=()=>reject(r.error)
+  r.onblocked=()=>reject(Error('Закройте другие вкладки игры'))
+  r.onsuccess=()=>{const db=r.result;db.onversionchange=()=>db.close();resolve(db)}
+ })
+}
+
+type Read=(key:string)=>IDBRequest
+function transact<T>(db:IDBDatabase,keys:string[],work:(store:IDBObjectStore,values:any[])=>T,all=false){
+ return new Promise<T>((resolve,reject)=>{
+  const tx=db.transaction('records','readwrite')
+  const store=tx.objectStore('records')
+  const get:Read=k=>store.get(k)
+  const reads=keys.map(get)
+  if(all)reads.push(store.getAll(IDBKeyRange.bound('op/','op/\uffff')))
+  let result:T,reason:unknown
+  reads.at(-1)!.onsuccess=()=>{
+   try{result=work(store,reads.map(r=>r.result))}
+   catch(e){reason=e;tx.abort()}
+  }
+  tx.oncomplete=()=>resolve(result)
+  tx.onabort=()=>reject(reason??tx.error??Error('Запись прервана'))
+ })
+}
+export type Snapshot={version:2,migrated:true,revision:number,frozen:boolean}
+type Source=()=>string|null
+export const conflict='Старая версия изменила дневник. Сохраните обе копии для сверки.'
+function check(s:Snapshot){
+ if(s?.version!==2||s.migrated!==true||!Number.isSafeInteger(s.revision))throw Error('Неизвестный формат сохранения')
+}
+export async function migrate<S extends Snapshot>(db:IDBDatabase,read:Source,init:(raw:string|null)=>S,validate:(s:S)=>void){
+ const source=read()
+ await transact(db,['backup','current'],(store,[backup,current])=>{
+  if(backup===undefined){
+   if(current!==undefined)throw Error('Отсутствует исходная копия')
+   store.add({source,completed:false},'backup')
+  }
+ })
+ return transact(db,['backup','current'],(store,[backup,current])=>{
+  if(backup?.source!==source||read()!==source)throw Error(conflict)
+  if(backup.completed!==(current!==undefined))throw Error('Неполный снимок. Запись остановлена.')
+  const s:S=current===undefined?init(source):current
+  check(s)
+  validate(s)
+  if(current===undefined){
+   store.add(s,'current')
+   store.put({...backup,completed:true},'backup')
+  }
+  return s
+ })
+}
+export type Operation={id:string,revision:number,signature:string}
+export function commit<S extends Snapshot,R>(db:IDBDatabase,read:Source,op:Operation,apply:(s:S)=>R){
+ if(!op.id)throw Error('Нет ID операции')
+ return transact(db,['backup','current','op/'+op.id],(store,[backup,state,previous])=>{
+  const s:S=state
+  check(s)
+  if(!backup?.completed||read()!==backup.source)throw Error(conflict)
+  if(s.frozen)throw Error('Запись остановлена для отката')
+  if(previous){
+   if(previous.signature!==op.signature)throw Error('Другие данные для того же ID операции')
+   return {state:s,result:previous.result as R,replay:true}
+  }
+  if(s.revision!==op.revision)throw Error('Другая вкладка изменила игру. Скачайте черновик и обновите страницу.')
+  const result=apply(s)
+  s.revision++
+  if(read()!==backup.source)throw Error(conflict)
+  store.put(s,'current')
+  store.add({...op,result},'op/'+op.id)
+  return {state:s,result,replay:false}
+ })
+}
+export function snapshot<S extends Snapshot>(db:IDBDatabase,freeze=false){
+ return transact(db,['backup','current'],(store,[backup,current,operations])=>{
+  check(current)
+  if(freeze){
+   current.frozen=true
+   store.put(current,'current')
+  }
+  return {backup,current:current as S,operations}
+ },true)
+}
