@@ -2,6 +2,9 @@
 import {computed,ref,watch,nextTick} from 'vue'
 import {day,clock} from '../../core/time'
 import {initial,instant,sample} from './lab'
+import {localFile} from '../../core/local-file'
+import {encode,decode} from './archive'
+import Backup from './Backup.vue'
 import Signal from './Signal.vue'
 import DayTasks from './DayTasks.vue'
 import TimeField from './TimeField.vue'
@@ -27,6 +30,24 @@ const props=defineProps<{today:string}>()
 const selected=ref(props.today),calendarOpen=ref(false)
 const tabs=computed(()=>[selected.value===props.today?'Сегодня':'День','История','Развитие'])
 const tab=ref(0), rows=ref<Diary>([]), preview=ref(0)
+const storage=localFile('idle2.diary.personal')
+const status=ref('Автосохранение на устройстве')
+let writable=false
+try{
+ const text=storage.read()
+ if(text!==null)rows.value=decode(text,props.today)
+ writable=true
+}catch{
+ status.value='Только сеанс · дневник недоступен'
+}
+watch(rows,value=>{
+ if(!writable)return
+ try{
+  status.value=storage.write(encode(value))?'Сохранено на устройстве':'Конфликт · скачайте копию в истории'
+ }catch{
+  status.value='Не сохранено · скачайте копию в истории'
+ }
+},{flush:'sync'})
 const anchor=computed(()=>noon(selected.value))
 const marked=computed(()=>new Set(rows.value.map(r=>r.date)))
 const result=computed(()=>summary(rows.value,selected.value))
@@ -110,7 +131,7 @@ function submit(){
    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3Z"/>
     <path v-if="audible" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path v-else d="m15 9 6 6m0-6-6 6"/></svg>
   </button>
-  <span>● Лаборатория</span></header>
+  <span>● {{tab===2?'Пример':'Дневник'}}</span></header>
  <nav v-if="!kind" class="tabs"><button v-for="(label,n) in tabs" :key="label" :aria-pressed="tab===n" @click="tab=n">{{label}}</button></nav>
  <nav v-else class="tabs"><button @click="kind=undefined">‹ Назад</button><h1>{{names[kind]}}</h1></nav>
  <div class="panel" ref="panel">
@@ -150,7 +171,10 @@ function submit(){
   </template>
   <DayTasks :tasks="tasks" @edit="open('task',$event)" @toggle="toggleTask"/>
  </template>
- <History v-else-if="tab===1" :rows="rows" @choose="choose" @edit="open($event.kind,$event)"/>
+ <template v-else-if="tab===1">
+ <Backup :rows="rows" :today="today" @restore="rows=$event"/>
+ <History :rows="rows" @choose="choose" @edit="open($event.kind,$event)"/>
+ </template>
  <template v-else>
   <h2>Развитие</h2>
   <p>Пример дня. Ваши записи сохранятся при просмотре.</p>
@@ -164,7 +188,7 @@ function submit(){
  </div>
  <footer>
   <div class="line">Прогресс дня <div class="meter"><i v-for="n in 3" :key="n" :class="{lit:n<=result.stage}"></i></div><b>{{result.stage}} / 3</b></div>
-  <aside>Тестовые данные · сброс при выходе</aside>
+  <aside role="status">{{status}}</aside>
  </footer>
 </main>
 </template>
