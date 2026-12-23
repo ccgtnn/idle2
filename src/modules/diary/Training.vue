@@ -31,12 +31,11 @@ section{border-top:1px solid var(--line);padding:0 4px 7px}
 label,span,div{display:flex;align-items:center}
 section>label{justify-content:space-between;font-weight:bold;font-size:clamp(16px,4.9vw,22px);min-height:46px}
 span{font:15px monospace;gap:7px}
-input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--ink)}
 div{gap:3px}
 div label{flex:1;font-size:clamp(14px,4vw,18px)}
 button,input{padding:0;text-align:center;background:none;color:inherit;border:0;border-radius:0;font:inherit;width:44px}
 button{font-size:23px}
-button:active{background:var(--ink);color:var(--black)}
+button:active,button:focus-visible{background:var(--ink);color:var(--black)}
 button:disabled{opacity:.38}
-input[inputmode]{width:clamp(54px,16vw,90px);font-weight:bold;background:#72ff8014;border-bottom:1px solid var(--line);min-height:36px}
+input[inputmode]{width:clamp(54px,16vw,90px);font-weight:bold;background:var(--field);border-bottom:1px solid var(--dim);min-height:36px}
 </style>

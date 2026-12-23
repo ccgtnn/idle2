@@ -1,14 +1,25 @@
+import assert from 'node:assert/strict'
+async function controls(page){
+ const checkbox=page.getByRole('checkbox')
+ assert.equal(await checkbox.evaluate(el=>getComputedStyle(el).appearance),'none')
+ const buttons=page.locator('form > button')
+ for(const button of await buttons.all())assert.equal(await button.evaluate(el=>getComputedStyle(el).textAlign),'center')
+ const fields=page.locator('input:not([type=checkbox])')
+ for(const color of await fields.evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor)))
+  assert.equal(color,'rgb(8, 39, 16)')
+}
 export default async function({page,click,see}){
  await page.setViewportSize({width:360,height:707})
  const add=label=>page.locator('.tile').filter({hasText:label}).click()
- await add('Сон');await click('Сохранить');await see('8 ч')
+ await controls(page)
+ await add('Сон');await controls(page);await click('Сохранить');await see('8 ч')
  await page.getByLabel('Силовая').check()
  await page.getByLabel('Отжимания',{exact:true}).fill('12')
  await page.getByLabel('Добавить · Приседания').click()
  await page.getByLabel('Пресс',{exact:true}).fill('20')
  await page.getByLabel('Убавить · Пресс').click()
  await page.getByLabel('Силовая').uncheck()
- await add('Дела');await page.getByPlaceholder('Прочитать главу').fill('Чтение');await click('3');await click('Сохранить')
+ await add('Дела');await controls(page);await click('Отмена');await add('Дела');await page.getByPlaceholder('Прочитать главу').fill('Чтение');await click('3');await click('Сохранить')
  await see('3 / 3');await see('Вес дел · 3')
  await click('История');await page.getByText('Отжимания 12 · Приседания 1 · Пресс 19').click()
  await click('История');await page.getByText('Чтение · Выполнено').click()
