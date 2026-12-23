@@ -2,7 +2,7 @@
 import {computed,ref} from 'vue'
 import {day,clock} from '../../core/time'
 import {initial,instant,sample} from './lab'
-import {frame} from './art'
+import Scout from './Scout.vue'
 import {kinds,save,stages,summary,type Diary,type Entry} from './index'
 
 const names={sleep:'Сон',training:'Тренировки',task:'Дела'}
@@ -42,11 +42,10 @@ function submit(){
 </script>
 
 <template>
-<main :style="{backgroundImage:'url('+frame+')'}">
-<button class="back" aria-label="Назад" @click="kind ? kind=undefined : tab=0"></button>
-<section>
- <header><b>ЛАБОРАТОРИЯ</b>23 дек · {{clock(initial)}}</header>
- <h1>{{kind?names[kind]:'Персональный терминал'}}</h1>
+<main>
+ <header><b>ФЕЛЛАРИЯ / 01</b><span>● Лаборатория</span></header>
+ <nav v-if="!kind" class="tabs"><button v-for="(label,n) in tabs" :key="label" :aria-pressed="tab===n" @click="tab=n">{{label}}</button></nav>
+ <nav v-else class="tabs"><button @click="kind=undefined">‹ Назад</button><h1>{{names[kind]}}</h1></nav>
  <div class="panel">
  <form v-if="kind" @submit.prevent="submit">
   <template v-if="kind==='sleep'">
@@ -64,14 +63,15 @@ function submit(){
   <button class="gold">Сохранить</button><button type="button" @click="kind=undefined">Отмена</button>
  </form>
  <template v-else-if="tab===0">
-  <h2>Сегодня</h2>
+  <div class="scan">
+   <div>Дата<b>23 дек</b></div><Scout/><div>Екб<b>{{clock(initial)}}</b></div>
+  </div>
+  <h2>Дневник <span>Добавить</span></h2>
   <button v-for="k in kinds" :key="k" class="tile" @click="open(k)">
    <svg viewBox="0 0 24 24"><path :d="paths[k]"/></svg>{{names[k]}}
-   <b>{{k==='task'?result.task+' / '+result.total:duration(result[k])}}</b>＋
+   <b>{{k==='task'?result.task+' / '+result.total:duration(result[k])}}</b><em>＋</em>
   </button>
-  <div class="line">Прогресс дня <b>{{result.stage}} / 3</b></div>
-  <div class="meter"><i v-for="n in 3" :key="n" :class="{lit:n<=result.stage}"></i></div>
-  <p>По одной отметке за раздел. Исправить запись можно в истории.</p>
+  <p>Исправить запись можно в истории.</p>
  </template>
  <template v-else-if="tab===1">
   <h2>История</h2>
@@ -89,34 +89,10 @@ function submit(){
   <p v-for="k in kinds" :key="k" class="line">{{names[k]}}<b>{{k==='task'?demo.task:duration(demo[k])}}</b></p>
  </template>
  </div>
- <nav v-if="!kind"><button v-for="(label,n) in tabs" :key="label" :class="{on:tab===n}" @click="tab=n">{{label}}</button></nav>
- <aside>Тестовые данные · сброс при выходе</aside>
-</section>
+ <footer>
+  <div class="line">Прогресс дня <div class="meter"><i v-for="n in 3" :key="n" :class="{lit:n<=result.stage}"></i></div><b>{{result.stage}} / 3</b></div>
+  <aside>Тестовые данные · сброс при выходе</aside>
+ </footer>
 </main>
 </template>
-
-<style scoped>
-main{position:relative;width:min(100%,54dvh);height:100dvh;background-size:100% 121.5%;background-position:top center;padding:0}
-.back{position:absolute;left:9%;top:9%;width:13%;height:6%;background:transparent;border:0}
-section{position:absolute;inset:17.4% 11.8% 2% 11.8%;display:flex;flex-direction:column;padding:5% 3.4% 3%;border-radius:5% / 3%;background:radial-gradient(ellipse at top,#25494c,transparent 65%),repeating-linear-gradient(#09232b 0 2px,#0c2831 2px 4px);box-shadow:inset 0 0 0 3px #376968,inset 0 0 18px #000;color:#c1eee7}
-header,aside,span{font-size:11px;color:#99c8c5}
-h1,h2,aside{text-align:center}
-h1{font:600 clamp(15px,4.7vw,21px) system-ui;color:#ffe7ae;border-bottom:1px solid #427477;padding-bottom:10px;margin:9px 0}
-h2{font:600 16px system-ui;margin:4px 0 10px}
-.panel{flex:1;overflow:auto;min-height:0}
-button{width:100%;margin-bottom:7px;background:linear-gradient(155deg,#224951,#102e37);border-color:#4a8584;overflow-wrap:anywhere}
-.tile{display:flex;align-items:center;gap:6px;min-height:clamp(44px,8dvh,68px);font-size:14px}
-.tile b{margin-left:auto;font-size:13px}
-svg{width:22px;fill:none;stroke:#8af1e4;stroke-linecap:round;stroke-width:2}
-.meter{display:flex;gap:4px;margin:8px 0}
-i{flex:1;height:10px;border:1px solid #508687;border-radius:3px}
-.lit,.on{background:#89e3d4;color:#103637;box-shadow:0 0 7px #86efdf44}
-nav{margin:9px 0 2px;gap:4px;font-size:13px}
-p{font-size:13px}
-span,label{display:block;margin:6px 0}
-input{display:block;width:100%;margin-top:4px}
-input[type=checkbox]{display:inline;width:20px;min-height:20px;vertical-align:middle;accent-color:#8de6d5}
-.gold{background:#e7c583;color:#142a30;font-weight:bold}
-[role=alert]{color:#ffbd97}
-@media(max-height:640px){main{width:100%}section{padding-top:10px}h1{margin:4px 0}p{margin:6px 0}}
-</style>
+<style scoped src="./terminal.css"></style>
