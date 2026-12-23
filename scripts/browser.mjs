@@ -105,5 +105,22 @@ try{
  await diary.getByText('История',{exact:true}).click()
  await diary.getByText(/^Сон · 01:45 – 08:30/).waitFor()
  assert.equal(await diary.getByText(/^Сон ·/).count(),1)
+ await diary.getByText(/Только сеанс/).waitFor()
+ // The standalone file must survive reopening, and stale edits must not overwrite another tab.
+ const url=new URL('../dist/Idle-II-Diary.html',import.meta.url).href
+ assert(readFileSync('dist/Idle-II-Diary.html').subarray(0,1024).includes('<meta charset="utf-8">'))
+ await page.goto(url)
+ await page.getByLabel('Силовая').check()
+ await see('Сохранено на устройстве')
+ await page.goto('about:blank')
+ await page.goto(url)
+ assert(await page.getByLabel('Силовая').isChecked())
+ await page.evaluate(()=>localStorage.setItem('idle2.diary.personal','broken'))
+ await page.getByLabel('Силовая').uncheck()
+ await see('Конфликт · скачайте копию в истории')
+ await page.reload()
+ await see('Только сеанс · дневник недоступен')
+ await page.getByLabel('Силовая').check()
+ assert.equal(await page.evaluate(()=>localStorage.getItem('idle2.diary.personal')),'broken')
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

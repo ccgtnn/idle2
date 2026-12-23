@@ -109,3 +109,22 @@ it('groups by recorded date, keeps newer days first and totals independent',()=>
  expect(groups[0].stats).toMatchObject({stage:3,rewardWeight:2})
  expect(groups[1].stats).toMatchObject({stage:0,rewardWeight:0,total:1})
 })
+
+import {encode,decode} from '../src/modules/diary/archive'
+it('restores history with stable IDs after removing a workout',()=>{
+ const rows=save(sample(3),initial,{kind:'training',strength:false,pushups:0,squats:0,abs:0})
+ expect(decode(encode(rows),date)).toEqual(rows)
+})
+it('rejects invalid backups as a whole',()=>{
+ const rows=sample(3)
+ const task=rows.find(r=>r.kind==='task')!
+ for(const patch of [{done:1},{importance:0},{date:'2025-02-30'},{title:' '},{id:0},{kind:'unknown'}])
+  expect(()=>decode(encode([{...task,...patch}] as typeof rows),date)).toThrow()
+ expect(()=>decode(encode(rows).replace('"version":1','"version":2'),date)).toThrow()
+ for(const row of rows)expect(()=>decode(encode([...rows,{...row,id:row.kind==='task'?row.id:999}]),date)).toThrow()
+})
+it('rejects overlapping nights on distinct wake dates',()=>{
+ const end=instant(initial,'00:30',false)
+ const first={kind:'sleep' as const,id:1,date:day(initial-1440*minute),start:end-120*minute,end:end-45*minute}
+ expect(()=>decode(encode([first,{...first,id:2,date,start:end-60*minute,end}]),date)).toThrow()
+})
