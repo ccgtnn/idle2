@@ -1,0 +1,60 @@
+main::before{
+ content:'';position:fixed;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse,#53ff7414,transparent 80%);
+ opacity:.35;animation:phosphor 5.7s ease-in-out infinite;
+}
+@keyframes phosphor{0%,100%{opacity:.14}40%{opacity:.49}65%{opacity:.28}80%{opacity:.36}}
+header .sound{
+ width:44px;min-height:40px;padding:8px 11px;margin:-12px 0 -12px auto;
+ border:0;background:none;color:var(--ink)
+}
+.sound svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none}
+header .sound:active,header .sound:focus-visible{color:var(--black);background:var(--ink)}
+@media(prefers-reduced-motion:no-preference){
+ main.tuning{animation:sync .24s steps(1,end)}
+}
+@keyframes sync{
+ 0%{filter:url(#sync-1)}
+ 17%{filter:url(#sync-0)}
+ 36%{filter:url(#sync-1)}
+ 54%{filter:url(#sync-2)}
+ 70%{filter:url(#sync-1)}
+ 79%{filter:url(#sync-2)}
+ 100%{filter:none}
+}
+.static{
+ position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden;
+ animation:fade .25s linear forwards;
+}
+.static::before,.static::after{content:'';position:absolute;inset:-25%;pointer-events:none}
+.static::before{
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='138' height='108'%3E%3Cfilter id='a'%3E%3CfeTurbulence baseFrequency='.21 .87' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .33 0 0 0 0 1 0 0 0 0 .42 .5 .5 .5 0 -.48'/%3E%3C/filter%3E%3Cpath filter='url(%23a)' d='M0 0h138v108H0z'/%3E%3C/svg%3E");
+ animation:noise .17s steps(5) forwards;
+}
+.static::after{
+ background:linear-gradient(transparent 42%,#71ff8533 47%,#7aff9799 48%,#12351b99 48.4%,transparent 53%);
+ animation:sweep .18s linear forwards;
+}
+@keyframes fade{from{opacity:.24}to{opacity:0}}
+@keyframes noise{to{transform:translate(13%,14%)}}
+@keyframes sweep{from{transform:translateY(-35%)}to{transform:translateY(39%)}}
+@media(prefers-reduced-motion:reduce){
+ main::before{animation:none;opacity:.18}
+ .static{display:none}
+}
+/* One soft raster sweep, then a long pause. Keep the controls interactive. */
+@media(prefers-reduced-motion:no-preference){
+ .beam{
+  position:fixed;top:0;left:0;right:0;height:16dvh;pointer-events:none;z-index:2;
+  background:linear-gradient(transparent,#6aff790e 44%,#9bffac26 59%,#7dfa8212 63%,transparent);
+  backdrop-filter:brightness(1.4);
+  mask-image:linear-gradient(transparent,#000 58%,transparent);
+  animation:roll 14s linear infinite;
+ }
+}
+@keyframes roll{
+ 0%,19%{transform:translateY(-100%);opacity:0}
+ 20%{opacity:1}
+ 36%{opacity:1}
+ 37%,100%{transform:translateY(100dvh);opacity:0}
+}

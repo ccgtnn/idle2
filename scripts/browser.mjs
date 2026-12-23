@@ -1,3 +1,4 @@
+import {setTime} from '../tests/mobile/time-field.mjs'
 import {names} from './modules.mjs'
 import {chromium} from 'playwright-core'
 import {build,preview} from 'vite'
@@ -88,5 +89,21 @@ try{
   }
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
  }
+ // Local HTML previews can run scripts while blocking native form submission.
+ await page.setViewportSize({width:360,height:707})
+ await page.setContent('<iframe sandbox="allow-scripts" width="350" height="690"></iframe>')
+ await page.locator('iframe').evaluate((frame,html)=>{frame.srcdoc=html},
+   readFileSync('dist/Idle-II-Diary.html','utf8'))
+ const diary=page.frameLocator('iframe')
+ const sleep=diary.locator('.tile').first()
+ for(const [bed,expected] of [['23:10','23:10 – 08:30'],['01:45','01:45 – 08:30']]){
+  await sleep.click()
+  await setTime(diary,'Отбой',bed)
+  await diary.getByText('Сохранить',{exact:true}).click()
+  await sleep.getByText(expected,{exact:true}).waitFor()
+ }
+ await diary.getByText('История',{exact:true}).click()
+ await diary.getByText(/^Сон · 01:45 – 08:30/).waitFor()
+ assert.equal(await diary.getByText(/^Сон ·/).count(),1)
  assert.deepEqual(errors,[])
 }finally{await browser.close()}
