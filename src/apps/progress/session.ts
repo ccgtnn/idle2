@@ -2,7 +2,7 @@ import {shallowRef} from 'vue'
 import {calendarDate} from '../../core/time'
 import {decode,encode,journal,type Session} from '../../modules/special/ui'
 import type {Diary} from '../../modules/special'
-import {commit,migrate,openProgress,snapshot} from './storage'
+import {commit,migrate,openProgress,readCurrent,snapshot} from './storage'
 import {initialGame,settle,validateGame,type Game,type Receipt} from './settle'
 import {balance} from '../../modules/economy/earned'
 
@@ -56,12 +56,29 @@ export function progress({name,read,now,seed,chapter}:Options){
   tail=job.then(()=>{})
   return job
  }
+ function reload(){
+  const job=tail.then(async()=>{
+   try{
+    const state=await readCurrent<Game>(db!,read)
+    validateGame(state,today())
+    current.value=state
+    reward.value=[]
+    warning.value=''
+    return {rows:state.rows,lastId:state.limits.lastId}
+   }catch(e){
+    warning.value=message(e)
+    throw Error(warning.value)
+   }
+  })
+  tail=job.then(()=>{},()=>{})
+  return job
+ }
  async function load():Promise<Session>{
   try{
    await start()
    if(closed)db?.close()
    const s=current.value!
-   return {rows:s.rows,lastId:s.limits.lastId,blocked:false,future:false,original:null,persist}
+   return {rows:s.rows,lastId:s.limits.lastId,blocked:false,future:false,original:null,persist,reload}
   }catch(e){
    warning.value=message(e)
    const fallback=journal(today(),{read,write:()=>false})

@@ -13,6 +13,7 @@ import {noon,previousDate} from '../../core/calendar'
 import {label,sleepTime} from './calendar'
 import type {Training} from './training'
 import Workout from './Training.vue'
+import ReloadDiary from './ReloadDiary.vue'
 import History from './History.vue'
 import {poorSleepBelow} from './status'
 import Scout from './Scout.vue'
@@ -36,7 +37,22 @@ const status=ref(store.notice??(store.future?'Новая версия дневн
  original.value!==null?'Только сеанс · восстановите копию в истории':'Автосохранение на устройстве'))
 let sequence=0,lastId=store.lastId??0
 const restoring=ref(false)
+const canReload=ref(false),backupKey=ref(0)
+async function reload(){
+ if(!store.reload||restoring.value)return
+ restoring.value=true
+ try{
+  const saved=await store.reload()
+  rows.value=saved.rows
+  lastId=saved.lastId
+  draft.value=canReload.value=false
+  backupKey.value++
+  status.value='Актуальные записи загружены'
+ }catch(e){status.value=(e as Error).message}
+ finally{restoring.value=false}
+}
 function commit(next:Diary,restore=false){
+ canReload.value=false
  const request=++sequence
  if(!restore){
   rows.value=next
@@ -44,6 +60,7 @@ function commit(next:Diary,restore=false){
  }
  function finish(problem:string){
   if(request!==sequence)return problem
+  canReload.value=!!problem
   status.value=problem||'Сохранено на устройстве'
   if(restore){
    restoring.value=false
@@ -193,7 +210,8 @@ function submit(){
   <DayTasks :tasks="tasks" @edit="open('task',$event)" @toggle="toggleTask"/>
  </template>
  <template v-else-if="tab===1">
- <component :is="backup" v-if="backup" :now="now" :rows="rows" :today="today" :draft="draft" :restore="restore" :original="original" :blocked="store.blocked" :future="store.future"/>
+ <ReloadDiary v-if="canReload&&store.reload" :draft="draft" @reload="reload"/>
+ <component :key="backupKey" :is="backup" v-if="backup" :now="now" :rows="rows" :today="today" :draft="draft" :restore="restore" :original="original" :blocked="store.blocked" :future="store.future"/>
  <History :rows="rows" @choose="choose" @edit="open($event.kind,$event)"/>
  </template>
  <template v-else>

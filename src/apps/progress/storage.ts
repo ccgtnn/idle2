@@ -10,9 +10,9 @@ export function openProgress(name:string){
 }
 
 type Read=(key:string)=>IDBRequest
-function transact<T>(db:IDBDatabase,keys:string[],work:(store:IDBObjectStore,values:any[])=>T,all=false){
+function transact<T>(db:IDBDatabase,keys:string[],work:(store:IDBObjectStore,values:any[])=>T,all=false,mode:IDBTransactionMode='readwrite'){
  return new Promise<T>((resolve,reject)=>{
-  const tx=db.transaction('records','readwrite')
+  const tx=db.transaction('records',mode)
   const store=tx.objectStore('records')
   const get:Read=k=>store.get(k)
   const reads=keys.map(get)
@@ -53,6 +53,15 @@ export async function migrate<S extends Snapshot>(db:IDBDatabase,read:Source,ini
   return s
  })
 }
+// Never initialize a missing profile or replay the operation journal on refresh.
+export function readCurrent<S extends Snapshot>(db:IDBDatabase,read:Source){
+ return transact(db,['backup','current'],(_store,[backup,current])=>{
+  check(current)
+  if(!backup?.completed||read()!==backup.source)throw Error(conflict)
+  if(current.frozen)throw Error('Запись остановлена для отката')
+  return current as S
+ },false,'readonly')
+}
 export type Operation={id:string,revision:number,signature:string}
 export function commit<S extends Snapshot,R>(db:IDBDatabase,read:Source,op:Operation,apply:(s:S)=>R){
  if(!op.id)throw Error('Нет ID операции')
@@ -65,7 +74,7 @@ export function commit<S extends Snapshot,R>(db:IDBDatabase,read:Source,op:Opera
    if(previous.signature!==op.signature)throw Error('Другие данные для того же ID операции')
    return {state:s,result:previous.result as R,replay:true}
   }
-  if(s.revision!==op.revision)throw Error('Другая вкладка изменила игру. Скачайте черновик и обновите страницу.')
+  if(s.revision!==op.revision)throw Error('Другая вкладка изменила игру. Загрузите актуальные записи в «Истории».')
   const result=apply(s)
   s.revision++
   if(read()!==backup.source)throw Error(conflict)
