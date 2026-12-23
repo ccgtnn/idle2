@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 
 const game=readFileSync('dist/index.html','utf8')
 assert.doesNotMatch(game,/idle2\.lab|Пример дня|Развитие|Лаборатория|4181|demo-task/)
-assert.doesNotMatch(readFileSync('dist-lab/index.html','utf8'),/idle2\.diary\.personal|Открыть копию/)
+assert.doesNotMatch(readFileSync('dist-lab/index.html','utf8'),/idle2\.diary\.personal|Открыть копию|Восстановить игру|Открыть архив игры/)
 const root=mkdtempSync(resolve('node_modules','fellaria-'))
 try{
  cpSync('src',root+'/src',{recursive:true})

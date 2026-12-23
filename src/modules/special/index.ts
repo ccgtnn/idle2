@@ -69,3 +69,4 @@ export function historyByDay(rows:Diary){
 }
 
 export {facts,type Fact,type Kind} from './facts'
+export {identities,identify,type Identities} from './identity'

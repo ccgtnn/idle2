@@ -84,3 +84,18 @@ export function snapshot<S extends Snapshot>(db:IDBDatabase,freeze=false){
   return {backup,current:current as S,operations}
  },true)
 }
+
+// All checks and inserts share the same writer lock. Never clear the destination.
+export function install<S extends Snapshot>(db:IDBDatabase,read:Source,empty:(state:S)=>boolean,
+ copy:{current:S,backup:{source:string|null,importSource?:string|null},operations:Operation[]}){
+ return transact(db,['backup','current'],(store,[backup,local,ops])=>{
+  check(local)
+  if(!backup?.completed||backup.source!==null||read()!==null||ops.length||!empty(local))
+   throw Error('В профиле уже есть данные. Выберите пустой профиль.')
+  const incoming={...copy.current,revision:Math.max(copy.current.revision,1)}
+  for(const op of copy.operations)store.add(op,'op/'+op.id)
+  store.put({...backup,importSource:copy.backup.importSource??copy.backup.source},'backup')
+  store.put(incoming,'current')
+  if(read()!==null)throw Error(conflict)
+ },true)
+}

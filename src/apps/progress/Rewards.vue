@@ -4,7 +4,7 @@ import type {Progress} from './session'
 import {credit,catalog,type Wallet} from '../../modules/inventory/wallet'
 import {clock,calendarDate} from '../../core/time'
 import Loot from './Loot.vue'
-const props=defineProps<{progress:Progress,inside:boolean,download?:(text:string)=>void}>()
+const props=defineProps<{progress:Progress,inside:boolean}>()
 const {current,reward,warning}=props.progress
 const names={sleep:'Сон',excellent:'Отличный сон',task:'Дело',strength:'Силовая',pushups:'Отжимания',squats:'Приседания',abs:'Пресс'}
 const panel=ref<HTMLDialogElement>()
@@ -16,10 +16,6 @@ watch(reward,rows=>{
  if(rows.length)timer=setTimeout(()=>{reward.value=[]},3200)
 })
 onUnmounted(()=>clearTimeout(timer))
-async function exportGame(){
- try{props.download?.(await props.progress.archive())}
- catch{warning.value='Не удалось проверить полную копию'}
-}
 </script>
 <template>
  <button v-if="!inside" class="stock" @click="panel?.showModal()" aria-label="Запасы">
@@ -49,10 +45,7 @@ async function exportGame(){
     <Loot :items="r.amounts"/>
     <p v-if="r.rolls.length">Дополнительных призов · {{r.rolls.filter(Boolean).length}} из {{r.rolls.length}}</p>
    </article>
-   <template v-if="download">
-    <button @click="exportGame">Скачать полную копию игры</button>
-    <p>Включает личный дневник, остатки и все квитанции. Храните файл в безопасном месте.</p>
-   </template>
+   <slot/>
   </template>
  </dialog>
 </template>

@@ -5,7 +5,7 @@ import Clearing from './Clearing.vue'
 import Rewards from './progress/Rewards.vue'
 import type {Progress} from './progress/session'
 
-const props=defineProps<{now:()=>number,today:string,progress:Progress,download?:(text:string)=>void,
+const props=defineProps<{now:()=>number,today:string,progress:Progress,transfer?:Component,
  direct?:boolean,extra?:{title:string,panel:Component},backup?:Component,music?:string}>()
 const inside=ref(!!props.direct)
 const session=shallowRef<Session>()
@@ -19,5 +19,7 @@ function home(){inside.value=false}
  <div v-if="session" v-show="inside">
   <DiaryScreen :session="session" :today="today" :now="now" :home="home" :backup="backup" :extra="extra"/>
  </div>
- <Rewards :progress="progress" :inside="inside" :download="download"/>
+ <Rewards :progress="progress" :inside="inside" >
+  <component v-if="transfer" :is="transfer"/>
+ </Rewards>
 </template>

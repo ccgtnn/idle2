@@ -1,4 +1,4 @@
-import {type Diary,type Fact} from '../../modules/special'
+import {identify,identities,type Diary,type Fact} from '../../modules/special'
 import {decode,encode} from '../../modules/special/ui'
 import {balance,quote,type RateState} from '../../modules/economy/earned'
 import {credit,type Wallet} from '../../modules/inventory/wallet'
@@ -30,6 +30,17 @@ export type Update={rows:Diary,restore:boolean,at:number,id:string,chapter:numbe
 // Only app code joins personal rows with economic facts. No personal text in receipts.
 export function settle(s:Game,update:Update){
  const {rows,at,restore,id}=update
+ // Bootstrap saves from before identities were stored, before replacing their rows.
+ if(!s.limits.ids){
+  s.limits.ids=identities()
+  identify(s.limits.ids,s.rows)
+  const nights=new Set(Object.values(s.limits.ids.nights))
+  for(const key of [...Object.keys(s.limits.baseline),...Object.keys(s.limits.paid)]){
+   const [kind,id]=key.split('/')
+   if((kind==='sleep'||kind==='excellent')&&!nights.has(+id))
+    throw Error('В старом сохранении нет даты оплаченного сна. Нужна сверка копий.')
+  }
+ }
  const existing=new Map(s.rows.map(r=>[r.id,r]))
  for(const r of rows){
   const old=existing.get(r.id)

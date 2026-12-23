@@ -1,3 +1,4 @@
+import {transfer} from './transfer.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {preview} from 'vite'
@@ -11,6 +12,7 @@ try{
  for(const [port,outDir] of [[4180,'dist'],[4181,'dist-lab']]){
   servers.push(await preview({configFile:false,build:{outDir},preview:{host:'127.0.0.1',strictPort:true,port}}))
  }
+ await transfer(browser,base)
  const page=await browser.newPage({isMobile:true,hasTouch:true})
  page.setDefaultTimeout(4500)
  const errors=[],requests=[]
