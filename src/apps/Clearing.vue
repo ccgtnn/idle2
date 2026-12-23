@@ -28,15 +28,16 @@ async function toggle(){
    <svg viewBox="0 0 88 72" aria-hidden="true">
     <defs>
      <linearGradient id="brass" x2="0" y2="1"><stop stop-color="#fff2bb"/><stop offset=".48" stop-color="#e8b663"/><stop offset="1" stop-color="#9e5c2e"/></linearGradient>
-     <linearGradient id="enamel" x2="0" y2="1"><stop stop-color="#61d6c9"/><stop offset=".45" stop-color="#218884"/><stop offset="1" stop-color="#104245"/></linearGradient>
     </defs>
-    <g stroke="#402b22" stroke-width="2" fill="url(#brass)">
-     <path d="M28 21v-8q0-7 8-7h16q8 0 8 7v8h-7v-7q0-2-3-2H38q-3 0-3 2v7Z"/>
-     <rect x="6" y="18" width="76" height="48" rx="9"/>
-     <rect x="10" y="22" width="68" height="40" rx="6" fill="url(#enamel)"/>
-     <path d="M7 37h74v6H7zM19 18h7v47h-7zm43 0h7v47h-7z"/>
-     <path d="M44 25l6 9 8 6-8 6-6 10-6-10-8-6 8-6Z"/>
-     <path d="M44 32l6 8-6 9-6-9Z" fill="#85ffeb" stroke="#1a5655"/>
+    <g stroke="#1a211c" stroke-width="2">
+     <rect x="21" y="2" width="41" height="68" rx="9" fill="#705236"/>
+     <path d="M29 4v63m24-63v63" stroke="#dfae6c" stroke-dasharray="3 3"/>
+     <rect x="4" y="11" width="80" height="50" rx="12" fill="url(#brass)"/>
+     <rect x="8" y="15" width="72" height="42" rx="8" fill="#394f46"/>
+     <rect x="12" y="19" width="49" height="34" rx="6" fill="#05271d"/>
+     <path d="M16 38h9l5-9 6 16 6-21 5 14h10" fill="none" stroke="#83ffac" stroke-width="2.6"/>
+     <circle cx="71" cy="28" r="7" fill="url(#brass)"/>
+     <circle cx="71" cy="46" r="5" fill="#73ffb7"/>
     </g>
    </svg>
    Pip-Boy

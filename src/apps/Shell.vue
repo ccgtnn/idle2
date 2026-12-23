@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import {ref,type Component} from 'vue'
-import {DiaryScreen,type journal} from '../modules/special/ui'
+import {ref,shallowRef,onUnmounted,type Component} from 'vue'
+import {DiaryScreen,type Session} from '../modules/special/ui'
 import Clearing from './Clearing.vue'
+import Rewards from './progress/Rewards.vue'
+import type {Progress} from './progress/session'
 
-const props=defineProps<{now:()=>number,today:string,openDiary:(date:string)=>ReturnType<typeof journal>,
+const props=defineProps<{now:()=>number,today:string,progress:Progress,download?:(text:string)=>void,
  direct?:boolean,extra?:{title:string,panel:Component},backup?:Component,music?:string}>()
-const inside=ref(false)
-let session:ReturnType<typeof journal>|undefined
-function enter(){
- session??=props.openDiary(props.today)
- inside.value=true
-}
+const inside=ref(!!props.direct)
+const session=shallowRef<Session>()
+props.progress.load().then(value=>session.value=value)
+onUnmounted(()=>props.progress.close())
 function home(){inside.value=false}
-if(props.direct)enter()
 </script>
 <template>
- <Clearing v-if="!inside" :music="music" @open="enter"/>
- <!-- Keep drafts and scroll position when the player visits the clearing. -->
+ <Clearing v-if="!inside" :music="music" @open="inside=true"/>
+ <p v-if="inside&&!session">Открываем дневник…</p>
  <div v-if="session" v-show="inside">
   <DiaryScreen :session="session" :today="today" :now="now" :home="home" :backup="backup" :extra="extra"/>
  </div>
+ <Rewards :progress="progress" :inside="inside" :download="download"/>
 </template>

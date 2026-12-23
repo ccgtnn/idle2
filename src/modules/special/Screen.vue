@@ -2,7 +2,7 @@
 import {computed,ref,watch,nextTick} from 'vue'
 import {clock} from '../../core/time'
 import {instant} from './instant'
-import type {journal} from './journal'
+import type {Session} from './journal'
 import type {Component} from 'vue'
 import Signal from './Signal.vue'
 import DayTasks from './DayTasks.vue'
@@ -24,7 +24,7 @@ const paths={
  training:'M2 10v4m3-8v12m3-10v8m0-4h8m0-4v8m3-10v12m3-8v4',
  task:'M20 12v8H4V4h11M9 10l4 4 9-10'
 }
-const props=defineProps<{today:string,now:()=>number,session:ReturnType<typeof journal>,
+const props=defineProps<{today:string,now:()=>number,session:Session,
  extra?:{title:string,panel:Component},home?:()=>void,backup?:Component}>()
 const selected=ref(props.today),calendarOpen=ref(false)
 const tabs=computed(()=>[selected.value===props.today?'Сегодня':'День','История',...(props.extra?[props.extra.title]:[])])
@@ -32,16 +32,34 @@ const store=props.session
 const tab=ref(0), rows=ref<Diary>(store.rows)
 const original=ref(store.original)
 const draft=ref(false)
-const status=ref(store.future?'Новая версия дневника · скачайте исходный файл в истории':store.blocked?'Только сеанс · хранилище недоступно':
- original.value!==null?'Только сеанс · восстановите копию в истории':'Автосохранение на устройстве')
+const status=ref(store.notice??(store.future?'Новая версия дневника · скачайте исходный файл в истории':store.blocked?'Только сеанс · хранилище недоступно':
+ original.value!==null?'Только сеанс · восстановите копию в истории':'Автосохранение на устройстве'))
+let sequence=0,lastId=store.lastId??0
+const restoring=ref(false)
 function commit(next:Diary,restore=false){
- const problem=store.persist(next,restore)
- status.value=problem||'Сохранено на устройстве'
- if(restore&&problem)return problem
- draft.value=!!problem
- if(restore)original.value=null
- rows.value=next
- return ''
+ const request=++sequence
+ if(!restore){
+  rows.value=next
+  lastId=Math.max(lastId,next.at(-1)?.id??0)
+ }
+ function finish(problem:string){
+  if(request!==sequence)return problem
+  status.value=problem||'Сохранено на устройстве'
+  if(restore){
+   restoring.value=false
+   if(problem)return problem
+   rows.value=next
+   lastId=Math.max(lastId,next.at(-1)?.id??0)
+   original.value=null
+  }
+  draft.value=!!problem
+  return problem
+ }
+ const result=store.persist(next,restore)
+ if(typeof result==='string')return finish(result)
+ restoring.value=restore
+ status.value='Сохранение…'
+ return result.then(finish)
 }
 function restore(next:Diary){return commit(next,true)}
 const anchor=computed(()=>noon(selected.value))
@@ -52,7 +70,7 @@ const tasks=computed(()=>rows.value.filter((r):r is Extract<Entry,{kind:'task'}>
 const panel=ref<HTMLElement>()
 const workoutKey=ref(0)
 function changeTraining(data:Training){
- try{commit(save(rows.value,anchor.value,data))}
+ try{commit(save(rows.value,anchor.value,data,undefined,lastId))}
  catch(e){
   status.value=(e as Error).message
   workoutKey.value++ // Revert native controls when no row could be created.
@@ -111,9 +129,9 @@ function submit(){
    const end=instant(anchor.value,to.value,false)
    const now=props.now()
    if(end>now)throw Error('Подъём ещё не наступил')
-   commit(save(rows.value,now,{kind:key,start,end},editing.value))
+   commit(save(rows.value,now,{kind:key,start,end},editing.value,lastId))
   }else{
-   commit(save(rows.value,anchor.value,{kind:key,title:title.value,done:done.value,importance:importance.value},editing.value))
+   commit(save(rows.value,anchor.value,{kind:key,title:title.value,done:done.value,importance:importance.value},editing.value,lastId))
   }
   kind.value=undefined
   tab.value=0
@@ -127,7 +145,7 @@ function submit(){
 
 <template>
 <Signal/>
-<main @click.capture="feedback" :class="{tuning:transition>0}">
+<main :inert="restoring" @click.capture="feedback" :class="{tuning:transition>0}">
  <div v-if="tab===0&&!kind" class="beam" aria-hidden="true"></div>
  <div v-if="transition" :key="transition" class="static" @animationend.self="transition=0" aria-hidden="true"></div>
  <header><button v-if="home" class="home" @click="home">‹ Поляна</button><b v-else>Pip-Boy</b>

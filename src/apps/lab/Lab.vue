@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import {ref} from 'vue'
+import {ref,shallowRef} from 'vue'
 import {calendarDate,clock,minute} from '../../core/time'
-import {localFile} from '../../core/local-file'
-import {journal} from '../../modules/special/ui'
+import {progress} from '../progress/session'
+
 import {initial,sample,encode,Preview} from '../../modules/special/demo'
 import Shell from '../Shell.vue'
 const clockKey='idle2.lab.clock.v1'
@@ -15,23 +15,31 @@ function advance(){
 const epoch=ref(0)
 const now=()=>time.value
 const key='idle2.lab.fellaria.v1'
-function openDiary(date:string){
- const file=localFile(key)
- return journal(date,{read:()=>file.read()??encode(sample(1)),write:file.write})
+const chapter=ref(1)
+function create(){
+ return progress({name:'idle2.lab.progress.v2',read:()=>localStorage.getItem(key)??encode(sample(1)),now,seed:()=>42,chapter:()=>chapter.value})
 }
+const profile=shallowRef(create())
 function reset(){
- localStorage.removeItem(key)
- localStorage.removeItem(clockKey)
- time.value=initial
- epoch.value++
+ profile.value.close()
+ const request=indexedDB.deleteDatabase('idle2.lab.progress.v2')
+ request.onsuccess=()=>{
+  localStorage.removeItem(key)
+  localStorage.removeItem(clockKey)
+  time.value=initial
+  chapter.value=1
+  profile.value=create()
+  epoch.value++
+ }
 }
 </script>
 <template>
  <section>
-  <Shell :key="epoch" :today="calendarDate(time)" :now="now" :open-diary="openDiary" :extra="{title:'Развитие',panel:Preview}" />
+  <Shell :key="epoch" :today="calendarDate(time)" :now="now" :progress="profile" :extra="{title:'Развитие',panel:Preview}" />
  </section>
  <nav aria-label="Лаборатория">
-  <span>Лаборатория · {{clock(time)}}</span>
+  <span>{{clock(time)}}</span>
+  <button @click="chapter++">Гл. {{chapter}} +</button>
   <button @click="advance">+1 час</button>
   <button @click="reset">Сброс</button>
  </nav>
