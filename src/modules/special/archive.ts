@@ -1,6 +1,6 @@
 import {calendarDate,minute} from '../../core/time'
 import {noon} from '../../core/calendar'
-import {levels,type Diary,type Entry} from './index'
+import {levels,validEntryId,type Diary,type Entry} from './index'
 import {active,validateTraining} from './training'
 
 export const encode=(rows:Diary)=>JSON.stringify({format:'idle2-diary',version:1,rows})
@@ -17,7 +17,7 @@ export function decode(text:string,today:string):Diary{
  for(const row of data.rows){
   check(!!row&&typeof row==='object')
   const {date,id,kind}=row
-  check(Number.isSafeInteger(id)&&id>(rows.at(-1)?.id??0)&&id<Number.MAX_SAFE_INTEGER)
+  check(validEntryId(id)&&id>(rows.at(-1)?.id??0))
   check(typeof date==='string'&&/^\d{4}-\d\d-\d\d$/.test(date)&&date<=today&&calendarDate(noon(date))===date)
   if(kind==='task'){
    const {importance,title,done}=row

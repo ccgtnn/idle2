@@ -1,3 +1,4 @@
+import {save} from '../src/modules/special/index'
 import {expect,it} from 'vitest'
 import {journal} from '../src/modules/special/journal'
 import {initial,sample} from '../src/modules/special/lab'
@@ -43,4 +44,19 @@ it('keeps a future diary exportable even after a requested v1 restore',()=>{
  expect(session.persist(rows,true)).toContain('Новая версия')
  expect(session.original).toBe(original)
  expect(writes).toBe(0)
+})
+it('accepts the last v1 id, permits edits, and refuses overflow before persisting',()=>{
+ const max=Number.MAX_SAFE_INTEGER-1
+ const task={kind:'task',title:'Последняя',done:false,importance:1} as const
+ const load=(id:number)=>importDiary(encode([{...task,date:today,id}]),initial)
+ const full=load(max)
+ expect(save(load(max-1),initial,task).at(-1)?.id).toBe(max)
+ expect(()=>load(max+1)).toThrow()
+ const changed=save(full,initial,{...task,done:true},max)
+ expect(importDiary(encode(changed),initial)).toEqual(changed)
+ let writes=0
+ const session=journal(today,{read:()=>encode(full),write:()=>{writes++;return true}})
+ expect(()=>session.persist(save(session.rows,initial,task))).toThrow('Закончились номера')
+ expect(writes).toBe(0)
+ expect(session.rows).toEqual(full)
 })

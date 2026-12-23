@@ -3,7 +3,7 @@ import {ref,shallowRef} from 'vue'
 import {downloadJSON} from '../../core/local-file'
 import {encode,importDiary} from './archive'
 import type {Diary} from './index'
-const props=defineProps<{now:()=>number,rows:Diary,today:string,original:string|null,blocked:boolean,future:boolean,restore:(rows:Diary)=>string}>()
+const props=defineProps<{now:()=>number,rows:Diary,draft:boolean,today:string,original:string|null,blocked:boolean,future:boolean,restore:(rows:Diary)=>string}>()
 
 const recovering=props.original!==null
 const pending=shallowRef<Diary>()
@@ -30,11 +30,15 @@ function confirmRestore(){
  <details :open="recovering">
   <summary>Резервная копия</summary>
   <p>Перед сменой браузера или файла HTML скачайте дневник. В копии личные данные без шифрования.</p>
-  <button @click="downloadJSON('Idle-II-'+today+'.json',encode(rows))">Скачать JSON</button>
   <template v-if="original!==null">
    <p v-if="future">Для изменения записей откройте более новую версию игры.</p>
    <p v-else>Не удалось прочитать дневник. Сохраните исходный файл перед заменой. Записи этого сеанса тоже будут заменены.</p>
    <button @click="downloadJSON('Idle-II-original-'+today+'.json',original)">Скачать исходный файл</button>
+  </template>
+  <button v-else-if="!blocked&&!draft" @click="downloadJSON('Idle-II-'+today+'.json',encode(rows))">Скачать JSON</button>
+  <template v-if="draft">
+   <p v-if="original!==null||blocked">В черновике только записи этого сеанса. Он не заменяет исходный файл.</p>
+   <button @click="downloadJSON('Idle-II-draft-'+today+'.json',encode(rows))">Скачать несохранённый черновик (JSON)</button>
   </template>
   <p v-if="blocked">Восстановление недоступно. Разрешите хранение данных и откройте файл заново.</p>
   <label v-else-if="!future">Открыть копию<input type="file" accept=".json,application/json" @change="inspect($event.target as HTMLInputElement)"></label>

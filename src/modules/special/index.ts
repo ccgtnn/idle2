@@ -9,6 +9,7 @@ export type RecordData =
  | Training
  | {kind:'sleep', start:number, end:number}
 export type Entry = RecordData & {id:number, date:string}
+export const validEntryId=(id:number)=>Number.isSafeInteger(id)&&id>0&&id<Number.MAX_SAFE_INTEGER
 export type Diary = readonly Entry[]
 export const kinds = ['sleep','training','task'] as const
 export const stages = ['Начало дня','Первый результат','Два результата','Все три результата']
@@ -40,7 +41,9 @@ export function save(rows:Diary, now:number, data:RecordData, id?:number):Diary 
   if(!title||title.length>60)throw Error('Введите название до 60 символов')
   data={...data,title}
  }
- const entry={...data,date,id:id??(rows.at(-1)?.id??0)+1}
+ const entryId=id??(rows.at(-1)?.id??0)+1
+ if(!validEntryId(entryId))throw Error('Нельзя добавить запись. Закончились номера записей дневника.')
+ const entry={...data,date,id:entryId}
  return previous?rows.map(r=>r.id===id?entry:r):[...rows,entry]
 }
 

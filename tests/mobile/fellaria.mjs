@@ -75,7 +75,7 @@ try{
  await click('История')
  await page.locator('summary').click()
  const download=page.waitForEvent('download')
- await click('Скачать JSON')
+ await click('Скачать несохранённый черновик (JSON)')
  const buffer=readFileSync(await (await download).path())
  assert.equal(JSON.parse(buffer).rows[1].pushups,2)
  await page.reload()
@@ -102,6 +102,41 @@ try{
  await isolated()
  await page.goto(base)
  assert.equal(await read(personal),restored)
+ // Neither a corrupt snapshot nor an unsupported version is an empty v1 diary.
+ const draftLabel='Скачать несохранённый черновик (JSON)'
+ async function downloadText(label,prefix){
+  const pending=page.waitForEvent('download')
+  await click(label)
+  const file=await pending
+  assert(file.suggestedFilename().startsWith(prefix))
+  return readFileSync(await file.path(),'utf8')
+ }
+ for(const original of ['{сломано', '{"format":"idle2-diary","version":2,"rows":[],"extra":"Будущее"}\n']){
+  await page.evaluate(([key,value])=>localStorage.setItem(key,value),[personal,original])
+  await page.goto(base+'diary.html')
+  await click('История')
+  const buttons=page.locator('details button')
+  assert.deepEqual(await buttons.allTextContents(),['Скачать исходный файл'])
+  assert.equal(await downloadText('Скачать исходный файл','Idle-II-original-'),original)
+  await click('Сегодня')
+  await page.getByLabel('Силовая').check()
+  await click('История')
+  assert.deepEqual(await buttons.allTextContents(),['Скачать исходный файл',draftLabel])
+  assert.equal(await downloadText('Скачать исходный файл','Idle-II-original-'),original)
+  const draft=JSON.parse(await downloadText(draftLabel,'Idle-II-draft-'))
+  assert.equal(draft.rows[0].strength,true)
+  assert.equal(await read(personal),original)
+ }
+ const full=JSON.stringify({format:'idle2-diary',version:1,rows:[{
+  id:Number.MAX_SAFE_INTEGER-1,kind:'task',title:'Лимит',done:false,importance:1,date:'2026-12-23'
+ }]})
+ await page.evaluate(([key,value])=>localStorage.setItem(key,value),[personal,full])
+ await page.reload()
+ await page.getByLabel('Силовая').click()
+ await page.getByText(/Закончились номера/).waitFor()
+ assert.equal(await page.getByLabel('Силовая').isChecked(),false)
+ assert.equal(await read(personal),full)
+ await isolated()
  assert.deepEqual(requests,[])
  await page.goto(new URL('../../dist/index.html',import.meta.url).href)
  await enter()
