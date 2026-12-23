@@ -82,3 +82,20 @@ it('rejects separate intervals on one wake date, including edits across dates',(
  expect(summary(edited,date).night?.id).toBe(1)
  expect(summary(edited,date).sleep).toBe(222)
 })
+
+import {monthDays,noon,previousDate,shiftMonth} from '../src/core/calendar'
+import {sleepTime} from '../src/modules/diary/calendar'
+it('calendar handles leap years, Monday start and year boundaries',()=>{
+ expect(previousDate('2026-01-01')).toBe('2025-12-31')
+ expect(shiftMonth('2026-01-31',-1)).toBe('2025-12-01')
+ expect(monthDays('2024-02-01').at(-1)).toBe('2024-02-29')
+ expect(monthDays('2026-12-23').slice(0,2)).toEqual(['','2026-12-01'])
+ expect(sleepTime(442)).toBe('7:22')
+})
+it('isolates all entries by selected date including early waking across New Year',()=>{
+ const t=noon('2026-01-01')
+ const rows=save(sample(3),t,{kind:'sleep',start:instant(t,'20:08',true),end:instant(t,'03:30',false)})
+ expect(summary(rows,'2026-01-01')).toMatchObject({sleep:442,stage:1,total:0,rewardWeight:0,training:{strength:false}})
+ expect(summary(rows,'2025-12-31').stage).toBe(0)
+ expect(summary(rows,date)).toEqual(summary(sample(3),date))
+})

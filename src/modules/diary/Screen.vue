@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import {computed,ref} from 'vue'
-import {calendarDate,day,clock} from '../../core/time'
+import {computed,ref,watch} from 'vue'
+import {day,clock} from '../../core/time'
 import {initial,instant,sample} from './lab'
+import Calendar from './Calendar.vue'
+import {noon,previousDate} from '../../core/calendar'
+import {label,sleepTime} from './calendar'
 import Workout from './Training.vue'
 import {type Training,active} from './training'
 import {poses,poorSleepBelow} from './status'
@@ -15,11 +18,22 @@ const paths={
  training:'M2 10v4m3-8v12m3-10v8m0-4h8m0-4v8m3-10v12m3-8v4',
  task:'M20 12v8H4V4h11M9 10l4 4 9-10'
 }
-const tabs=['Сегодня','История','Развитие']
+const props=defineProps<{today:string}>()
+const selected=ref(props.today),calendarOpen=ref(false)
+const tabs=computed(()=>[selected.value===props.today?'Сегодня':'День','История','Развитие'])
 const tab=ref(0), rows=ref<Diary>([]), preview=ref(0)
-const labNow=ref(initial)
-const result=computed(()=>summary(rows.value,day(labNow.value),calendarDate(labNow.value)))
-const demo=computed(()=>summary(sample(preview.value),day(initial),calendarDate(initial)))
+const anchor=computed(()=>noon(selected.value))
+const marked=computed(()=>new Set(rows.value.map(r=>r.date)))
+const result=computed(()=>summary(rows.value,selected.value))
+const demo=computed(()=>summary(sample(preview.value),day(initial)))
+function choose(date:string){
+ selected.value=date
+ calendarOpen.value=false
+ tab.value=0
+}
+watch(()=>props.today,(next,old)=>{
+ if(selected.value===old&&!kind.value&&!calendarOpen.value)selected.value=next
+})
 const duration=(m:number)=>m? (m>=60?Math.floor(m/60)+' ч ':'')+(m%60?m%60+' мин':''):'—'
 const kind=ref<Entry['kind']>(), editing=ref<number>(), error=ref('')
 const title=ref(''),done=ref(true),importance=ref<Importance>(1)
@@ -32,6 +46,7 @@ function readTimes(){
 }
 const yesterday=computed(()=>from.value>to.value)
 function open(key:Entry['kind'],r?:Entry){
+ if(r)selected.value=r.date
  if(key==='sleep')r??=result.value.night
  kind.value=key;editing.value=r?.id;error.value=''
  title.value=r?.kind==='task'?r.title:''
@@ -52,13 +67,12 @@ function submit(){
    readTimes()
    if(!from.value||!to.value)throw Error('Укажите время отбоя и подъёма')
    if(from.value===to.value)throw Error('Отбой и подъём не могут совпадать')
-   const start=instant(initial,from.value,yesterday.value)
-   const end=instant(initial,to.value,false)
-   const now=Math.max(labNow.value,end)
+   const start=instant(anchor.value,from.value,yesterday.value)
+   const end=instant(anchor.value,to.value,false)
+   const now=Math.max(anchor.value,end)
    rows.value=save(rows.value,now,{kind:key,start,end},editing.value)
-   labNow.value=now
   }else{
-   rows.value=save(rows.value,labNow.value,{kind:key,title:title.value,done:done.value,importance:importance.value},editing.value)
+   rows.value=save(rows.value,anchor.value,{kind:key,title:title.value,done:done.value,importance:importance.value},editing.value)
   }
   kind.value=undefined
   tab.value=0
@@ -74,12 +88,12 @@ function submit(){
  <div class="panel">
  <form v-if="kind" @submit.prevent="submit">
   <template v-if="kind==='sleep'">
-   <label>Отбой · {{yesterday?'22 декабря':'23 декабря'}}<input type="time" required ref="bedField" v-model="from" @change="readTimes"></label>
-   <label>Подъём · 23 декабря<input type="time" required ref="wakeField" v-model="to" @change="readTimes"></label>
-   <p>Если время отбоя позже подъёма, отбой относится ко вчерашнему дню. Цель 23:00–09:00, минимум 7 ч. Ниже {{poorSleepBelow}} баллов — плохой сон.</p>
+   <label>Отбой · {{label(yesterday?previousDate(selected):selected)}}<input type="time" required ref="bedField" v-model="from" @change="readTimes"></label>
+   <label>Подъём · {{label(selected)}}<input type="time" required ref="wakeField" v-model="to" @change="readTimes"></label>
+   <p>Если время отбоя позже подъёма, отбой относится к предыдущему дню. Цель 23:00–09:00, минимум 7 ч. Ниже {{poorSleepBelow}} баллов — плохой сон.</p>
   </template>
   <template v-else>
-   <label>Название<input required maxlength="60" v-model="title" @keydown.enter.prevent="submit" :placeholder="kind==='task'?'Прочитать главу':'Зарядка'"></label>
+   <label>Название · {{label(selected)}}<input required maxlength="60" v-model="title" @keydown.enter.prevent="submit" :placeholder="kind==='task'?'Прочитать главу':'Зарядка'"></label>
    <p>Важность дела</p>
    <nav aria-label="Важность"><button v-for="n in levels" :key="n" type="button" :class="{on:importance===n}" :aria-pressed="importance===n" @click="importance=n">{{n}}</button></nav>
    <p>Вес для награды за выполнение ×{{importance}}</p>
@@ -90,11 +104,17 @@ function submit(){
  </form>
  <template v-else-if="tab===0">
   <div class="scan">
-   <div>Дата<b>23 дек</b></div><Scout :state="result.character"/><div>Тест · Екб<b>{{clock(labNow)}}</b></div>
+   <div class="date">
+    <button class="pick" aria-haspopup="dialog" :aria-label="'Выбрать дату · '+selected" @click="calendarOpen=true">Дата ▾<b>{{label(selected,true)}}</b></button>
+    <button v-if="selected!==today" class="today" @click="choose(today)">Сегодня</button>
+   </div>
+   <Scout :state="result.character"/>
+   <div>Сон<b class="sleep-time">{{sleepTime(result.sleep)}}</b></div>
   </div>
+  <Calendar v-if="calendarOpen" :today="today" :selected="selected" :marked="marked" @close="calendarOpen=false" @choose="choose"/>
   <h2>Дневник <span>Вес дел · {{result.rewardWeight}}</span></h2>
   <template v-for="k in kinds" :key="k">
-  <Workout v-if="k==='training'" :value="result.training" @change="rows=save(rows,labNow,$event)"/>
+  <Workout v-if="k==='training'" :value="result.training" @change="rows=save(rows,anchor,$event)"/>
   <button v-else class="tile"  @click="open(k)">
    <svg viewBox="0 0 24 24"><path :d="paths[k]"/></svg><div>{{names[k]}}<span class="times" v-if="k==='sleep'&&result.night">{{clock(result.night.start)}} – {{clock(result.night.end)}}</span></div>
    <b><output>{{k==='task'?result.task+' / '+result.total:duration(result[k])}}</output><span v-if="k==='sleep'&&result.score!==null" class="score">{{result.score.toFixed(1).replace('.',',')}} / 10</span></b><em>{{k==='sleep'&&result.night?'✎':'＋'}}</em>
@@ -103,14 +123,14 @@ function submit(){
  </template>
  <template v-else-if="tab===1">
   <h2>История</h2>
-  <p v-if="!rows.length">Пока нет записей. Добавьте первую в разделе «Сегодня».</p>
+  <p v-if="!rows.length">Пока нет записей. Добавьте первую в дневнике.</p>
   <template v-for="r in [...rows].reverse()" :key="r.id">
-   <button v-if="r.kind==='training'" @click="tab=0">
-    {{describe(r)}}<span>Изменить в разделе «Сегодня»</span>
+   <button v-if="r.kind==='training'" @click="choose(r.date)">
+    {{describe(r)}}<span>{{label(r.date)}} {{r.date.slice(0,4)}} · Изменить</span>
    </button>
    <button v-else @click="open(r.kind,r)">
     {{r.kind==='sleep'?'Сон · '+clock(r.start)+' – '+clock(r.end):r.title+' · '+(r.done?'Выполнено':'В плане')}}
-    <span>{{r.date.slice(8)}} декабря · {{r.kind==='task'?'Важность '+r.importance+' · ':''}}Изменить</span>
+    <span>{{label(r.date)}} {{r.date.slice(0,4)}} · {{r.kind==='task'?'Важность '+r.importance+' · ':''}}Изменить</span>
    </button>
   </template>
  </template>
