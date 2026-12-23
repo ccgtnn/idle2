@@ -29,7 +29,13 @@ export function check(root='src'){
     const [a,m]=target.split('/')
     if(target==='style.css')return
     if(pure&&a!=='core'&&!(area==='modules'&&a===area&&m===mod))throw Error('boundary '+file+' -> '+target)
-    if(!pure&&a==='modules'&&target!=='modules/'+m+'/index.ts')throw Error('private '+target)
+    if(!pure&&a==='modules'&&target!=='modules/'+m+'/index.ts'){
+     const allowed=target==='modules/special/ui.ts'||
+      (file.startsWith('apps/game/')&&target==='modules/special/personal.ts')||
+      (file.startsWith('apps/lab/')&&target==='modules/special/demo.ts')
+     if(!allowed)throw Error('private '+target)
+    }
+    if(area==='apps'&&a==='apps'&&['game','lab'].includes(m)&&m!==mod)throw Error('boundary '+file+' -> '+target)
     links.push(target)
    }
    ts.forEachChild(n,visit)

@@ -35,3 +35,12 @@ it('imports sleep at wake time but not one minute before',()=>{
  expect(importDiary(encode(rows),initial)).toEqual(rows)
  expect(importDiary(encode(rows),initial+1440*minute)).toEqual(rows)
 })
+it('keeps a future diary exportable even after a requested v1 restore',()=>{
+ const original=JSON.stringify({format:'idle2-diary',version:2,rows})
+ let writes=0
+ const session=journal(today,{read:()=>original,write:()=>{writes++;return true}})
+ expect(session.future).toBe(true)
+ expect(session.persist(rows,true)).toContain('Новая версия')
+ expect(session.original).toBe(original)
+ expect(writes).toBe(0)
+})

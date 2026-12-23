@@ -74,8 +74,6 @@ aside{text-align:center;font-size:11px;letter-spacing:0}
 .date .pick:active b,.date .pick:focus-visible b{color:var(--black)}
 .scan .date .today{font-size:12px;min-height:36px;margin-top:4px;border-color:var(--dim)}
 @media(max-height:620px){.scan{height:clamp(108px,20dvh,124px)}}
-.poses{display:grid;grid-template-columns:repeat(4,1fr);margin-top:15px;text-align:center;font-size:12px;gap:4px}
-.poses img{display:block;width:100%;height:clamp(70px,13dvh,122px);object-fit:contain;mix-blend-mode:screen;margin-bottom:6px}
 @media(max-width:350px){
  .tile{gap:6px;padding:0 5px}
  .tile b{font-size:14px;white-space:nowrap}
@@ -84,3 +82,4 @@ aside{text-align:center;font-size:11px;letter-spacing:0}
 @media(min-height:621px){
  .scan.compact{height:clamp(90px,16dvh,210px)}
 }
+header .home{width:auto;margin:0;padding:0 10px;border-color:var(--line);font-size:14px}

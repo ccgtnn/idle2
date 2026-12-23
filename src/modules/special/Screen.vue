@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import {computed,ref,watch,nextTick} from 'vue'
-import {day,clock} from '../../core/time'
-import {initial,instant,sample} from './lab'
-import {journal} from './journal'
-import {currentTime} from '../../core/live-clock'
-import Backup from './Backup.vue'
+import {clock} from '../../core/time'
+import {instant} from './instant'
+import type {journal} from './journal'
+import type {Component} from 'vue'
 import Signal from './Signal.vue'
 import DayTasks from './DayTasks.vue'
 import TimeField from './TimeField.vue'
@@ -14,11 +13,9 @@ import {noon,previousDate} from '../../core/calendar'
 import {label,sleepTime} from './calendar'
 import Workout from './Training.vue'
 import History from './History.vue'
-import {active} from './training'
-import {poses,poorSleepBelow} from './status'
-import * as art from './art'
+import {poorSleepBelow} from './status'
 import Scout from './Scout.vue'
-import {levels,type Importance,kinds,save,stages,summary,type Diary,type Entry} from './index'
+import {levels,type Importance,kinds,save,summary,type Diary,type Entry} from './index'
 
 const names={sleep:'Сон',training:'Тренировки',task:'Дела'}
 const paths={
@@ -26,18 +23,21 @@ const paths={
  training:'M2 10v4m3-8v12m3-10v8m0-4h8m0-4v8m3-10v12m3-8v4',
  task:'M20 12v8H4V4h11M9 10l4 4 9-10'
 }
-const props=defineProps<{today:string}>()
+const props=defineProps<{today:string,now:()=>number,session:ReturnType<typeof journal>,
+ extra?:{title:string,panel:Component},home?:()=>void,backup?:Component}>()
 const selected=ref(props.today),calendarOpen=ref(false)
-const tabs=computed(()=>[selected.value===props.today?'Сегодня':'День','История','Развитие'])
-const store=journal(props.today)
-const tab=ref(0), rows=ref<Diary>(store.rows), preview=ref(0)
+const tabs=computed(()=>[selected.value===props.today?'Сегодня':'День','История',...(props.extra?[props.extra.title]:[])])
+const store=props.session
+const tab=ref(0), rows=ref<Diary>(store.rows)
 const original=ref(store.original)
-const status=ref(store.blocked?'Только сеанс · хранилище недоступно':
+const draft=ref(false)
+const status=ref(store.future?'Новая версия дневника · скачайте исходный файл в истории':store.blocked?'Только сеанс · хранилище недоступно':
  original.value!==null?'Только сеанс · восстановите копию в истории':'Автосохранение на устройстве')
 function commit(next:Diary,restore=false){
  const problem=store.persist(next,restore)
  status.value=problem||'Сохранено на устройстве'
  if(restore&&problem)return problem
+ draft.value=!!problem
  if(restore)original.value=null
  rows.value=next
  return ''
@@ -52,7 +52,6 @@ const panel=ref<HTMLElement>()
 function toggleTask(t:Extract<Entry,{kind:'task'}>){
  commit(save(rows.value,anchor.value,{kind:'task',title:t.title,importance:t.importance,done:!t.done},t.id))
 }
-const demo=computed(()=>summary(sample(preview.value),day(initial)))
 function choose(date:string){
  selected.value=date
  calendarOpen.value=false
@@ -101,7 +100,7 @@ function submit(){
    if(from.value===to.value)throw Error('Отбой и подъём не могут совпадать')
    const start=instant(anchor.value,from.value,yesterday.value)
    const end=instant(anchor.value,to.value,false)
-   const now=currentTime()
+   const now=props.now()
    if(end>now)throw Error('Подъём ещё не наступил')
    commit(save(rows.value,now,{kind:key,start,end},editing.value))
   }else{
@@ -122,12 +121,12 @@ function submit(){
 <main @click.capture="feedback" :class="{tuning:transition>0}">
  <div v-if="tab===0&&!kind" class="beam" aria-hidden="true"></div>
  <div v-if="transition" :key="transition" class="static" @animationend.self="transition=0" aria-hidden="true"></div>
- <header><b>01 · special</b>
+ <header><button v-if="home" class="home" @click="home">‹ Поляна</button><b v-else>Чемоданчик</b>
   <button class="sound" :aria-pressed="audible" aria-label="Звук" @click="toggleAudio">
    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3Z"/>
     <path v-if="audible" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path v-else d="m15 9 6 6m0-6-6 6"/></svg>
   </button>
-  <span>● {{tab===2?'Пример':'Дневник'}}</span></header>
+  <span>● {{tab===2?'Обзор':'Дневник'}}</span></header>
  <nav v-if="!kind" class="tabs"><button v-for="(label,n) in tabs" :key="label" :aria-pressed="tab===n" @click="tab=n">{{label}}</button></nav>
  <nav v-else class="tabs"><button @click="kind=undefined">‹ Назад</button><h1>{{names[kind]}}</h1></nav>
  <div class="panel" ref="panel">
@@ -141,7 +140,6 @@ function submit(){
    <label>Название · {{label(selected)}}<input required maxlength="60" v-model="title" @keydown.enter.prevent="submit" :placeholder="kind==='task'?'Прочитать главу':'Зарядка'"></label>
    <p>Важность дела</p>
    <nav aria-label="Важность"><button v-for="n in levels" :key="n" type="button" :class="{on:importance===n}" :aria-pressed="importance===n" @click="importance=n">{{n}}</button></nav>
-   <p>Вес для награды за выполнение ×{{importance}}</p>
    <label><input type="checkbox" v-model="done"> Выполнено</label>
   </template>
   <p role="alert">{{error}}</p>
@@ -168,23 +166,16 @@ function submit(){
   <DayTasks :tasks="tasks" @edit="open('task',$event)" @toggle="toggleTask"/>
  </template>
  <template v-else-if="tab===1">
- <Backup :rows="rows" :today="today" :restore="restore" :original="original" :blocked="store.blocked"/>
+ <component :is="backup" v-if="backup" :now="now" :rows="rows" :today="today" :restore="restore" :original="original" :blocked="store.blocked" :future="store.future"/>
  <History :rows="rows" @choose="choose" @edit="open($event.kind,$event)"/>
  </template>
  <template v-else>
-  <h2>Развитие</h2>
-  <p>Пример дня. Ваши записи сохранятся при просмотре.</p>
-  <nav><button v-for="(s,n) in stages" :key="s" :class="{on:preview===n}" @click="preview=n">{{n}} / 3</button></nav>
-  <div class="poses">
-   <div v-for="(label,key) in poses" :key="key"><img :src="art[key]" alt="">{{label}}</div>
-  </div>
-  <strong>{{stages[preview]}}</strong>
-  <p v-for="k in kinds" :key="k" class="line">{{names[k]}}<b><output>{{k==='task'?demo.task:k==='training'?(active(demo.training)?'✓':'—'):duration(demo.sleep)}}</output></b></p>
+  <component :is="extra?.panel"/>
  </template>
  </div>
  <footer>
   <div class="line">Прогресс дня <div class="meter"><i v-for="n in 3" :key="n" :class="{lit:n<=result.stage}"></i></div><b>{{result.stage}} / 3</b></div>
-  <aside role="status">{{status}}</aside>
+  <aside role="status"><strong v-if="draft">Черновик не сохранён · </strong><span>{{status}}</span></aside>
  </footer>
 </main>
 </template>

@@ -22,7 +22,7 @@ page.on('pageerror',e=>errors.push(e.message))
 const requests=[]
 page.on('request',r=>requests.push(new URL(r.url()).pathname.slice(1)))
 async function serve(root,fn){
- const server=await preview({root,configFile:false,preview:{host:'127.0.0.1',port:0}})
+ const server=await preview({root,build:{outDir:root==='.'?'dist-sandboxes':'dist'},configFile:false,preview:{host:'127.0.0.1',port:0}})
  try{await fn(server.resolvedUrls.local[0])}
  finally{await server.close()}
 }
@@ -85,7 +85,7 @@ try{
   }finally{rmSync(root,{recursive:true,force:true})}
  }
  // Exercise the downloaded artifact with an incorrect transport encoding.
- const download=readFileSync('dist/Idle-II-Inventory.html')
+ const download=readFileSync('dist-sandboxes/Idle-II-Inventory.html')
  assert(download.subarray(0,1024).includes('<meta charset="utf-8">'))
  await page.route('https://offline.test/inventory',route=>route.fulfill({
   contentType:'text/html; charset=windows-1252',body:download
@@ -108,7 +108,7 @@ try{
  await page.setViewportSize({width:360,height:707})
  await page.setContent('<iframe sandbox="allow-scripts" width="350" height="690"></iframe>')
  await page.locator('iframe').evaluate((frame,html)=>{frame.srcdoc=html},
-   readFileSync('dist/Idle-II-special.html','utf8'))
+   readFileSync('dist-sandboxes/Idle-II-special.html','utf8'))
  const special=page.frameLocator('iframe')
  const sleep=special.locator('.tile').first()
  for(const [bed,expected] of [['23:10','23:10 – 08:30'],['01:45','01:45 – 08:30']]){
@@ -122,8 +122,8 @@ try{
  assert.equal(await special.getByText(/^Сон ·/).count(),1)
  await special.getByText(/Только сеанс/).waitFor()
  // The standalone file must survive reopening, and stale edits must not overwrite another tab.
- const url=new URL('../dist/Idle-II-special.html',import.meta.url).href
- assert(readFileSync('dist/Idle-II-special.html').subarray(0,1024).includes('<meta charset="utf-8">'))
+ const url=new URL('../dist-sandboxes/Idle-II-special.html',import.meta.url).href
+ assert(readFileSync('dist-sandboxes/Idle-II-special.html').subarray(0,1024).includes('<meta charset="utf-8">'))
  await page.goto(url)
  await page.getByLabel('Силовая').check()
  await see('Сохранено на устройстве')
