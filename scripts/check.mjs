@@ -16,7 +16,7 @@ export function check(root='src'){
   const links=[]
   edges.set(file,links)
   function visit(n){
-   if(ts.isIdentifier(n)&&area==='modules'&&/^(window|document|globalThis|indexedDB|localStorage|sessionStorage|Date|random|fetch|crypto)$/.test(n.text))throw Error('global '+file)
+   if(ts.isIdentifier(n)&&area==='modules'&&/^(window|document|globalThis|indexedDB|localStorage|sessionStorage|Date|performance|random|fetch|crypto)$/.test(n.text))throw Error('global '+file)
    if(n.kind===ts.SyntaxKind.ImportKeyword||ts.isIdentifier(n)&&n.text==='require')throw Error('dynamic '+file)
    if(n.moduleSpecifier){
     const p=n.moduleSpecifier.text

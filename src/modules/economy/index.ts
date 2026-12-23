@@ -10,16 +10,17 @@ export const periods=[1,30,365] as const
 export const weights=[0,1,2,3] as const
 
 // A scenario repeats one day at a fixed level. No automatic upgrades or balances.
-export function forecast(level:number,days:number,weight:number){
- const stage=stages.find(s=>s.level===level)
+type Stage={level:number,rate:number,price:number|null}
+export function forecast(level:number,days:number,weight:number,catalog:readonly Stage[]=stages){
+ const stage=catalog.find(s=>s.level===level)
  if(!stage||!periods.some(d=>d===days)||!weights.some(w=>w===weight))
   throw Error('Недопустимый сценарий')
  const {rate,price}=stage
  const base=rate*24*days
  const reward=rate*weight*days
  const total=base+reward
- const upgrade=price===null?null:{
-  price,after:total-price,nextRate:stages[level].rate
- }
+ const next=catalog.find(s=>s.level===level+1)
+ if(price!==null&&!next)throw Error('Отсутствует следующий уровень')
+ const upgrade=price!==null&&next?{price,after:total-price,nextRate:next.rate}:null
  return {rate,base,reward,total,upgrade}
 }
