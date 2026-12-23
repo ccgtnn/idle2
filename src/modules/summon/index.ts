@@ -1,10 +1,14 @@
 // Isolated fixture pool. Only the receiving collection decides ownership and stars.
 export const pool={
- cel:{name:'Селестия',rank:'SSR'},tiger:{name:'Райна',rank:'SSR'},
- wolf:{name:'Эйра',rank:'SR'},fox:{name:'Лисса',rank:'SR'},cat:{name:'Мира',rank:'R'}
+ cel:{name:'Селестия',weight:1,rank:'SSR'},tiger:{name:'Райна',weight:1,rank:'SSR'},
+ wolf:{name:'Эйра',weight:1,rank:'SR'},fox:{name:'Лисса',weight:1,rank:'SR'},cat:{name:'Мира',weight:1,rank:'R'}
 } as const
 export type Hero=keyof typeof pool
-export type Banner='normal'|'cel'|'tiger'
+type Rank=typeof pool[Hero]['rank']
+type Featured={[K in Hero]:typeof pool[K]['rank'] extends 'SSR'?K:never}[Hero]
+export type Banner='normal'|Featured
+export const heroes=Object.keys(pool) as Hero[]
+export const featured=heroes.filter((id):id is Featured=>pool[id].rank==='SSR')
 export const family=(b:Banner)=>b==='normal'?'normal':'featured'
 export const limit=50
 export const chances={SSR:2.5,SR:30,R:67.5,featured:75}
@@ -18,31 +22,47 @@ function roll(seed:number){
  t^=t+Math.imul(t^(t>>>7),t|61)
  return {next,value:((t^(t>>>14))>>>0)/4294967296}
 }
-function celShare(b:Banner){
- return b==='normal'?50:b==='cel'?chances.featured:100-chances.featured
+// Reserve the featured share, then split the rest by positive weights.
+export function weighted<T extends string>(entries:readonly {id:T,weight:number}[],focus?:T){
+ if(!entries.length||entries.some(e=>!Number.isFinite(e.weight)||e.weight<=0)||
+    (focus!==undefined&&!entries.some(e=>e.id===focus)))throw Error('Некорректный пул')
+ const total=entries.reduce((n,e)=>e.id===focus?n:n+e.weight,0)
+ if(!Number.isFinite(total))throw Error('Сумма весов слишком велика')
+ const reserved=focus===undefined?0:entries.length===1?100:chances.featured
+ return entries.map(e=>({id:e.id,percent:e.id===focus?reserved:e.weight/total*(100-reserved)}))
 }
-export function odds(id:Hero,source:Banner|'chest'){
+function group(rank:Rank,b:Banner){
+ const entries=heroes.filter(id=>pool[id].rank===rank).map(id=>({id,weight:pool[id].weight}))
+ return weighted(entries,rank==='SSR'&&b!=='normal'?b:undefined)
+}
+function pick<T extends string>(list:readonly {id:T,percent:number}[],value:number){
+ let threshold=0
+ for(const e of list){
+  threshold+=e.percent
+  if(value<threshold/100)return e.id
+ }
+ return list[list.length-1].id
+}
+const ranks=(['SSR','SR','R'] as const).map(id=>({id,percent:chances[id]}))
+export function odds(id:Hero,source:Banner|'chest',pity=0){
  const rank=pool[id].rank
- if(source==='chest')return rank==='SSR'?50:0
- if(rank==='R')return chances.R
- if(rank==='SR')return chances.SR/2
- const share=celShare(source)
- return chances.SSR*(id==='cel'?share:100-share)/100
-}
-function ssr(b:Banner,r:number):Hero{
- return r<celShare(b)/100?'cel':'tiger'
+ const guaranteed=source==='chest'||pity===limit-1
+ const chance=guaranteed?(rank==='SSR'?100:0):chances[rank]
+ const entry=group(rank,source==='chest'?'normal':source).find(e=>e.id===id)!
+ return chance*entry.percent/100
 }
 export function draw(c:Cursor,b:Banner,count:number){
- if(!Number.isInteger(count)||count<1||count>10000||!['normal','cel','tiger'].includes(b)||
+ if(!Number.isInteger(count)||count<1||count>10000||(b!=='normal'&&!featured.includes(b))||
     !Number.isInteger(c.seed)||c.seed<0||c.seed>4294967295||
     [c.normal,c.featured].some(n=>!Number.isInteger(n)||n<0||n>=limit))throw Error('Неверные параметры призыва')
+ const groups={SSR:group('SSR',b),SR:group('SR',b),R:group('R',b)}
  const cursor={...c},key=family(b),hits:Hit[]=[]
  for(let i=0;i<count;i++){
   const forced=cursor[key]===limit-1
   const rarity=roll(cursor.seed),who=roll(rarity.next)
   cursor.seed=who.next
-  const id=forced||rarity.value<chances.SSR/100?ssr(b,who.value)
-   :rarity.value<(chances.SSR+chances.SR)/100?(who.value<.5?'wolf':'fox'):'cat'
+  const rank=forced?'SSR':pick(ranks,rarity.value)
+  const id=pick(groups[rank],who.value)
   cursor[key]=pool[id].rank==='SSR'?0:cursor[key]+1
   hits.push({id,forced,source:b})
  }
@@ -54,16 +74,34 @@ export function issue(c:Chests){
  if(!Number.isSafeInteger(c.issued+1))throw Error('Лимит сундуков')
  return {...c,issued:c.issued+1}
 }
+const chestPool=group('SSR','normal')
+function chestDraw(seed:number){
+ const {next,value}=roll(seed)
+ const hit:Hit={source:'chest',forced:false,id:pick(chestPool,value)}
+ return {next,hit}
+}
 export function openChest(c:Chests,request:number){
  if(!Number.isSafeInteger(request)||request<1||request>c.issued)throw Error('Нет сундука')
  const previous=c.receipts[request]
  if(previous)return {state:c,hit:previous,repeated:true}
- const {next,value}=roll(c.seed)
- const hit:Hit={source:'chest',forced:false,id:ssr('normal',value)}
+ const {next,hit}=chestDraw(c.seed)
  return {state:{...c,seed:next,receipts:{...c.receipts,[request]:hit}},hit,repeated:false}
 }
+function counts(){
+ return Object.fromEntries(heroes.map(id=>[id,0])) as Record<Hero,number>
+}
+export function simulateChests(seed:number,count:number){
+ if(!Number.isInteger(count)||count<1||count>10000||!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Неверная серия')
+ const byHero=counts()
+ for(let i=0;i<count;i++){
+  const {next,hit}=chestDraw(seed)
+  seed=next
+  byHero[hit.id]++
+ }
+ return byHero
+}
 export function simulate(c:Cursor,b:Banner,count:number){
- const result={SSR:0,SR:0,R:0,forced:0,cel:0,tiger:0,longest:0}
+ const result={SSR:0,SR:0,R:0,forced:0,byHero:counts(),longest:0}
  let gap=c[family(b)]
  for(const h of draw(c,b,count).hits){
   const rank=pool[h.id].rank
@@ -71,7 +109,7 @@ export function simulate(c:Cursor,b:Banner,count:number){
   if(h.forced)result.forced++
   result.longest=Math.max(result.longest,++gap)
   if(rank==='SSR')gap=0
-  if(h.id==='cel'||h.id==='tiger')result[h.id]++
+  result.byHero[h.id]++
  }
  return result
 }

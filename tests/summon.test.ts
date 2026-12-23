@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest'
-import {odds,initial,draw,simulate,empty,openChest,issue,pool} from '../src/modules/summon'
+import {weighted,simulateChests,odds,initial,draw,simulate,empty,openChest,issue,pool} from '../src/modules/summon'
 it('carries pity only within a family and resets on SSR',()=>{
  const c=draw(initial(1),'cel',49).cursor
  expect(c.featured).toBe(49)
@@ -35,7 +35,7 @@ it('matches 10 singles even across forced pulls',()=>{
 it('simulates real repeatable draws without consuming progress',()=>{
  const c=Object.freeze(initial())
  const s=simulate(c,'cel',10000)
- expect(s).toEqual({SSR:333,SR:2950,R:6717,forced:114,cel:244,tiger:89,longest:50})
+ expect(s).toEqual({SSR:333,SR:2950,R:6717,forced:114,byHero:{cel:244,tiger:89,wolf:1457,fox:1493,cat:6717},longest:50})
  expect(c).toEqual(initial())
  for(const count of [0,1.5,10001,NaN])expect(()=>draw(c,'normal',count)).toThrow()
  expect(()=>draw({...c,normal:50},'normal',1)).toThrow()
@@ -48,4 +48,29 @@ it('exposes normalized rates for each source',()=>{
  expect(odds('cel','cel')).toBe(1.875)
  expect(odds('cel','tiger')).toBe(.625)
  expect(odds('wolf','chest')).toBe(0)
+})
+it('uses next-draw percentages only for the matching guarantee',()=>{
+ const rates=(n:number)=>(Object.keys(pool) as (keyof typeof pool)[]).map(id=>odds(id,'cel',n))
+ expect(rates(48)).toEqual([1.875,.625,15,15,67.5])
+ expect(rates(49)).toEqual([75,25,0,0,0])
+ expect(odds('tiger','normal',49)).toBe(50)
+ expect(odds('tiger','chest',49)).toBe(50)
+})
+it('splits the non-featured share across a growing weighted pool',()=>{
+ const entries=[{id:'a',weight:1},{id:'b',weight:3},{id:'c',weight:1}]
+ expect(weighted(entries).map(x=>x.percent)).toEqual([20,60,20])
+ expect(weighted(entries,'a').map(x=>x.percent)).toEqual([75,18.75,6.25])
+ expect(weighted([entries[0]],'a')[0].percent).toBe(100)
+ expect(()=>weighted([{id:'a',weight:0}])).toThrow()
+})
+it('simulates chests with the real opening sequence',()=>{
+ let c=empty()
+ const counts={cel:0,tiger:0,wolf:0,fox:0,cat:0}
+ for(let i=1;i<=100;i++){
+  const opened=openChest(issue(c),i)
+  counts[opened.hit.id]++
+  c=opened.state
+ }
+ expect(simulateChests(empty().seed,100)).toEqual(counts)
+ expect(counts.cel+counts.tiger).toBe(100)
 })

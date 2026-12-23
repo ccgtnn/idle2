@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import {ref,computed} from 'vue'
-import {odds,initial,draw,limit,family,pool,empty,issue,openChest,simulate,chances,type Banner,type Hit} from './index'
+import {featured,simulateChests,odds,initial,draw,limit,family,pool,empty,issue,openChest,simulate,chances,type Banner,type Hit} from './index'
 import * as art from './art'
 const online=['http:','https:'].includes(location.protocol)
 const options={normal:'Обычный',featured:'Избранный',chest:'Сокровища'}
-const tab=ref<keyof typeof options>('featured'),focus=ref<'cel'|'tiger'>('cel')
+const tab=ref<keyof typeof options>('featured'),focus=ref<typeof featured[number]>('cel')
 const banner=computed<Banner>(()=>tab.value==='normal'?'normal':focus.value)
 const cursor=ref(initial()),pity=computed(()=>cursor.value[family(banner.value)])
 const chests=ref(empty()),opened=computed(()=>Object.keys(chests.value.receipts).length)
@@ -12,7 +12,9 @@ const log=ref<Hit[]>([]),results=ref<Hit[]>([]),repeat=ref(false)
 const modal=ref<''|'История'|'Шансы'|'Лаборатория'|'Результат'>('')
 const page=ref(0),amount=ref(10000),seed=ref(42)
 const valid=computed(()=>Number.isInteger(seed.value)&&seed.value>=0&&seed.value<=4294967295)
-const report=computed(()=>modal.value==='Лаборатория'&&valid.value?simulate(initial(seed.value),banner.value,amount.value):null)
+const report=computed(()=>modal.value==='Лаборатория'&&tab.value!=='chest'&&valid.value?simulate(initial(seed.value),banner.value,amount.value):null)
+const chestReport=computed(()=>modal.value==='Лаборатория'&&tab.value==='chest'&&valid.value?simulateChests(seed.value,amount.value):null)
+const titles:Partial<Record<Banner,string>>={cel:'Хранительница Фелларии',tiger:'Тигрица рассвета'}
 const history=computed(()=>log.value.slice(Math.max(0,log.value.length-(page.value+1)*20),log.value.length-page.value*20).reverse())
 function show(hits:Hit[],again=false){
  results.value=hits
@@ -46,7 +48,7 @@ function restart(){
  chests.value=empty()
  log.value=[]
  modal.value=''
- if(tab.value==='chest')tab.value='featured'
+
 }
 function boundary(){
  reset()
@@ -63,14 +65,14 @@ function source(h:Hit){
 <header><a v-if="online" href="./index.html" aria-label="Назад">‹</a><h1>Призывы</h1><small>Тест · до выхода</small><button @click="reset">↻ Сбросить</button></header>
 <nav><button v-for="(title,key) in options" :key="key" :aria-pressed="tab===key" @click="tab=key">{{title}}</button></nav>
 <section :style="{backgroundImage:'url('+art.altar+')'}" :class="{veil:tab!=='featured'||focus!=='cel'}">
-<h2>{{tab==='chest'?'Сундук героини':tab==='normal'?'Алтарь Фелларии':focus==='cel'?'Хранительница Фелларии':'Тигрица рассвета'}}</h2>
+<h2>{{tab==='chest'?'Сундук героини':tab==='normal'?'Алтарь Фелларии':(titles[focus]??pool[focus].name)}}</h2>
 <img v-if="tab==='chest'" class="treasure" :src="art.chest" alt="">
 <div v-else-if="tab==='normal'" class="pair"><img :src="art.cel" alt="Селестия"><img :src="art.tiger" alt="Райна"></div>
-<img v-else-if="focus==='tiger'" class="solo" :src="art.tiger" alt="">
+<img v-else-if="focus!=='cel'" class="solo" :src="art[focus]" alt="">
 <div class="caption">
-<div><strong>SSR</strong> {{tab==='chest'?'Гарантирована':tab==='normal'?'Селестия и Райна':pool[focus].name}}
+<div><strong>SSR</strong> {{tab==='chest'?'Гарантирована':tab==='normal'?featured.map(id=>pool[id].name).join(' и '):pool[focus].name}}
 <p>{{tab==='chest'?'Не влияет на счётчик призывов':tab==='normal'?'Равные шансы среди SSR':chances.featured+'% среди выпавших SSR'}}</p></div>
-<button v-if="tab==='featured'" @click="focus=focus==='cel'?'tiger':'cel'">Сменить ↻</button>
+<button v-if="tab==='featured'" @click="focus=featured[(featured.indexOf(focus)+1)%featured.length]">Сменить ↻</button>
 </div>
 </section>
 <div class="console">
@@ -104,25 +106,34 @@ function source(h:Hit){
 <div class="buttons" v-if="log.length>20"><button :disabled="(page+1)*20>=log.length" @click="page++">Раньше</button><button :disabled="!page" @click="page--">Позже</button></div>
 </template>
 <template v-else-if="modal==='Шансы'">
-<p>Тестовый состав · возможны повторы</p>
-<div v-for="(h,k) in pool" :key="k" class="row record" v-show="tab!=='chest'||h.rank==='SSR'">
+<p v-if="tab!=='chest'">{{pity===limit-1?'Следующий призыв гарантирует SSR':'До гарантированной SSR · '+(limit-pity)}}</p>
+<div class="rates"><span>Героиня</span><span>{{tab==='chest'?'Сундук':'База'}}</span><span v-if="tab!=='chest'">Следующий</span></div>
+<div v-for="(h,k) in pool" :key="k" class="rates record" v-show="tab!=='chest'||h.rank==='SSR'">
 <b :class="h.rank">{{h.rank}} · {{h.name}}</b>
-<span>{{odds(k,tab==='chest'?'chest':banner).toLocaleString('ru-RU')}}%</span></div>
+<span>{{odds(k,tab==='chest'?'chest':banner).toLocaleString('ru-RU')}}%</span>
+<b v-if="tab!=='chest'">{{odds(k,banner,pity).toLocaleString('ru-RU')}}%</b></div>
 <p v-if="tab==='chest'">В каждом сундуке одна SSR. Ни один счётчик не изменится.</p>
 <template v-else><p>Базовый шанс SSR — {{chances.SSR.toLocaleString('ru-RU')}}%. После {{limit-1}} неудач следующий призыв даёт SSR. Любая SSR обнуляет счётчик своего типа.</p>
 <p>Обычный и избранный счётчики раздельные. При смене избранной героини прогресс остаётся. Гарант сохраняет шансы внутри SSR.</p></template>
 </template>
 <template v-else>
-<p>Симуляция с нуля · {{banner==='normal'?'Обычный':pool[banner].name}}. История и гарант не изменятся до сброса.</p>
+<p v-if="tab==='chest'">Симуляция сундуков SSR · без расхода сундуков и записей в историю</p>
+<p v-else>Симуляция с нуля · {{banner==='normal'?'Обычный':pool[banner].name}}. История и гарант не изменятся до сброса.</p>
 <label>Код серии <input type="number" min="0" max="4294967295" v-model.number="seed"></label>
 <div class="buttons"><button v-for="n in [100,1000,10000]" :key="n" :aria-pressed="amount===n" @click="amount=n">{{n}}</button></div>
-<template v-if="report">
+<template v-if="chestReport">
+<div v-for="id in featured" :key="id" class="row record"><b>{{pool[id].name}}</b><span>{{chestReport[id]}} · {{(100*chestReport[id]/amount).toLocaleString('ru-RU')}}%</span></div>
+<p>Открыто в симуляции · {{amount}}. Гарант призывов не меняется.</p>
+</template>
+<template v-else-if="report">
 <div v-for="rank in (['SSR','SR','R'] as const)" :key="rank" class="row record"><b :class="rank">{{rank}}</b><span>{{report[rank]}} · {{(100*report[rank]/amount).toLocaleString('ru-RU')}}%</span></div>
-<p>Селестия {{report.cel}} · Райна {{report.tiger}}<br>Срабатываний гаранта · {{report.forced}}<br>Макс. ожидание SSR · {{report.longest}}</p>
+<p>{{featured.map(id=>pool[id].name+' '+report?.byHero[id]).join(' · ')}}<br>Срабатываний гаранта · {{report.forced}}<br>Макс. ожидание SSR · {{report.longest}}</p>
 </template><p v-else>Введите целое число от 0 до 4 294 967 295.</p>
+<template v-if="tab!=='chest'">
 <button class="wide" :disabled="!valid" @click="restart">Сбросить и играть эту серию</button>
 <hr><p>Сценарий сбросит опыт и выполнит 49 избранных призывов без SSR.</p>
 <button class="gold wide" @click="boundary">Начать с 49 / 50</button>
+</template>
 </template>
 </article></div>
 </main>
@@ -176,4 +187,7 @@ footer{justify-content:space-around}
 .wide{width:100%}
 hr{border:0;border-top:1px solid #ba9d6744}
 @media(max-width:350px){nav button,header button,.buttons button{font-size:12px}.caption{font-size:15px}.record{font-size:11px}}
+.rates{display:grid;grid-template-columns:1fr 20% 31%;text-align:right;align-items:center;font-size:clamp(11px,3.4vw,14px);font-variant-numeric:tabular-nums}
+.rates :first-child{text-align:left}
+.rates :last-child{grid-column:3;color:#84eac7}
 </style>
