@@ -1,3 +1,4 @@
+import {transfer} from './transfer.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {preview} from 'vite'
@@ -11,7 +12,9 @@ try{
  for(const [port,outDir] of [[4180,'dist'],[4181,'dist-lab']]){
   servers.push(await preview({configFile:false,build:{outDir},preview:{host:'127.0.0.1',strictPort:true,port}}))
  }
- const page=await browser.newPage({isMobile:true,hasTouch:true})
+ await transfer(browser,base)
+ const context=await browser.newContext({isMobile:true,hasTouch:true})
+ const page=await context.newPage()
  page.setDefaultTimeout(4500)
  const errors=[],requests=[]
  page.on('pageerror',e=>errors.push(e.message))
@@ -30,6 +33,25 @@ try{
    }
   }
  },{personal,lab})
+ await page.route(base+'fixture.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+ async function fixture(raw){
+  await page.goto(base+'fixture.html')
+  await page.evaluate(([key,text])=>new Promise((resolve,reject)=>{
+   localStorage.setItem(key,text)
+   const req=indexedDB.deleteDatabase('idle2.game.v2')
+   req.onsuccess=()=>resolve()
+   req.onerror=()=>reject(req.error)
+  }),[personal,raw])
+ }
+ const state=()=>page.evaluate(()=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open(location.port==='4181'?'idle2.lab.progress.v2':'idle2.game.v2')
+  req.onsuccess=()=>{
+   const db=req.result,r=db.transaction('records').objectStore('records').get('current')
+   r.onsuccess=()=>{db.close();resolve(r.result)}
+   r.onerror=()=>reject(r.error)
+  }
+ }))
+ const savedStatus=()=>page.getByText('Сохранено на устройстве',{exact:true}).waitFor()
  const click=name=>page.getByRole('button',{name,exact:true}).click()
  const enter=()=>click('Pip-Boy')
  const read=key=>page.evaluate(k=>localStorage.getItem(k),key)
@@ -51,26 +73,34 @@ try{
  }
  assert.equal(await read(personal),null)
  // Same synthetic night as the lab fixture, including row identity.
- await page.evaluate(key=>{
-  const end=1797997320000
-  localStorage.setItem(key,JSON.stringify({format:'idle2-diary',version:1,rows:[{kind:'sleep',id:1,date:'2026-12-23',start:end-492*60000,end}]}))
- },personal)
- await page.reload()
+ const end=1797997320000
+ const baseline=JSON.stringify({format:'idle2-diary',version:1,rows:[{kind:'sleep',id:1,date:'2026-12-23',start:end-492*60000,end}]})
+ await fixture(baseline)
+ await page.goto(base)
  async function action(key){
   await enter()
   await page.getByLabel('Силовая').check()
   await click('Добавить · Отжимания')
   await isolated()
-  return JSON.parse(await read(key)).rows.find(r=>r.kind==='training')
+  await savedStatus()
+  const result=await state()
+  assert.equal(result.wallet.crystals,401)
+  assert.equal(result.recent.length,2)
+  return result.rows.find(r=>r.kind==='training')
  }
  const expected=await action(personal)
  assert.equal(expected.pushups,1)
  const saved=await read(personal)
+ assert.equal(saved,baseline)
+ await click('‹ Поляна')
+ await click('Запасы')
+ assert.equal(await page.locator('dialog [data-item=crystals] b').first().innerText(),'401')
+ await click('Закрыть')
  for(const url of ['diary.html','special.html']){
   await page.goto(base+url)
   assert(await page.getByLabel('Силовая').isChecked())
  }
- await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error('Quota')}})
+ await page.evaluate(()=>{IDBObjectStore.prototype.put=()=>{throw new DOMException('Quota','QuotaExceededError')}})
  await click('Добавить · Отжимания')
  await page.getByText(/Черновик не сохранён/).waitFor()
  await click('‹ Поляна');await enter()
@@ -92,16 +122,52 @@ try{
  assert.equal(await read(personal),saved)
  await upload(buffer)
  await click('Заменить дневник')
+ await savedStatus()
  await page.reload()
  assert.equal(await page.locator('#pushups').inputValue(),'2')
  await isolated()
  const restored=await read(personal)
- assert.deepEqual(JSON.parse(restored),JSON.parse(buffer))
+ assert.equal(restored,baseline)
+ assert.deepEqual((await state()).rows,JSON.parse(buffer).rows)
+ assert.equal((await state()).wallet.crystals,401)
+ await click('Добавить · Отжимания')
+ await savedStatus()
+ assert.equal((await state()).wallet.crystals,402)
+ // Another tab commits while this tab still has three pushups.
+ const writer=await context.newPage()
+ await writer.addInitScript(()=>{Date.now=()=>1797997320000+performance.now()})
+ await writer.goto(base+'diary.html')
+ await writer.getByRole('button',{name:'Добавить · Отжимания'}).click()
+ await writer.getByText('Сохранено на устройстве',{exact:true}).waitFor()
+ await writer.close()
+ const committed=await state()
+ // Let the previous successful award finish its exit transition before testing the conflict.
+ await page.locator('.award').waitFor({state:'detached',timeout:8000})
+ await click('Убавить · Отжимания')
+ await page.locator('footer').getByText(/Другая вкладка/).waitFor()
+ await click('История')
+ const discard='Отменить черновик и загрузить актуальные записи'
+ await click(discard)
+ await click('Оставить черновик')
+ await page.locator('summary').click()
+ const exported=await downloadText('Скачать несохранённый черновик (JSON)','Idle-II-draft-')
+ assert.equal(JSON.parse(exported).rows[1].pushups,2)
+ await click(discard)
+ await click('Удалить черновик и загрузить записи')
+ await page.getByText('Актуальные записи загружены',{exact:true}).waitFor()
+ assert.deepEqual(await state(),committed)
+ assert.equal(await page.locator('.award').count(),0)
+ await click('Сегодня')
+ assert.equal(await page.locator('#pushups').inputValue(),'4')
+ await click('Добавить · Отжимания')
+ await savedStatus()
+ assert.equal((await state()).wallet.crystals,committed.wallet.crystals+1)
  await page.goto(sandbox)
  assert.deepEqual(await action(lab),expected)
  await click('История')
  assert.equal(await page.locator('input[type=file]').count(),0)
  await click('Сброс')
+ await page.locator('.case').waitFor()
  assert.equal(await read(lab),null)
  await isolated()
  await page.goto(base)
@@ -116,7 +182,7 @@ try{
   return readFileSync(await file.path(),'utf8')
  }
  for(const original of ['{сломано', '{"format":"idle2-diary","version":2,"rows":[],"extra":"Будущее"}\n']){
-  await page.evaluate(([key,value])=>localStorage.setItem(key,value),[personal,original])
+  await fixture(original)
   await page.goto(base+'diary.html')
   await click('История')
   const buttons=page.locator('details button')
@@ -134,8 +200,8 @@ try{
  const full=JSON.stringify({format:'idle2-diary',version:1,rows:[{
   id:Number.MAX_SAFE_INTEGER-1,kind:'task',title:'Лимит',done:false,importance:1,date:'2026-12-23'
  }]})
- await page.evaluate(([key,value])=>localStorage.setItem(key,value),[personal,full])
- await page.reload()
+ await fixture(full)
+ await page.goto(base+'diary.html')
  await page.getByLabel('Силовая').click()
  await page.getByText(/Закончились номера/).waitFor()
  assert.equal(await page.getByLabel('Силовая').isChecked(),false)

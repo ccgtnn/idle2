@@ -1,0 +1,114 @@
+import {shallowRef} from 'vue'
+import {calendarDate} from '../../core/time'
+import {decode,encode,journal,type Session} from '../../modules/special/ui'
+import type {Diary} from '../../modules/special'
+import {commit,migrate,openProgress,readCurrent,snapshot} from './storage'
+import {initialGame,settle,validateGame,type Game,type Receipt} from './settle'
+import {balance} from '../../modules/economy/earned'
+
+type Options={name:string,read:()=>string|null,now:()=>number,seed:()=>number,chapter?:()=>number}
+export function progress({name,read,now,seed,chapter}:Options){
+ const current=shallowRef<Game>()
+ const reward=shallowRef<Receipt[]>([])
+ const warning=shallowRef('')
+ let db:IDBDatabase|undefined
+ let tail=Promise.resolve()
+ let closed=false
+ const today=()=>calendarDate(now())
+ const message=(e:unknown)=>e instanceof Error&&!(e instanceof DOMException)?e.message:'Ошибка хранилища. Скачайте копию в истории.'
+ async function start(replacement?:Diary){
+  db??=await openProgress(name)
+  const state=await migrate(db,read,raw=>{
+   const rows=replacement??(raw===null?[]:decode(raw,today()))
+   if(encode(decode(encode(rows),today()))!==encode(rows))throw Error('Не удалось проверить копию дневника')
+   const game=initialGame(rows,seed())
+   if(replacement)game.revision++
+   return game
+  },s=>validateGame(s,today()))
+  if(state.frozen)throw Error('Сохранение остановлено для отката')
+  if(replacement&&encode(state.rows)!==encode(replacement))throw Error('Другая вкладка уже восстановила данные')
+  current.value=state
+ }
+ async function write(rows:Diary,restore:boolean,at:number,id:string,level:number){
+  const s=current.value!
+  // Bind operation keys to the whole request without copying personal text into the log.
+  const bytes=new TextEncoder().encode(JSON.stringify([rows,restore,at,level]))
+  const signature=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).join('.')
+  const committed=await commit<Game,Receipt[]>(db!,read,{id,revision:s.revision,signature},
+   state=>settle(state,{rows,restore,at,id,chapter:level}))
+  current.value=committed.state
+  if(!committed.replay&&committed.result.length)reward.value=committed.result
+ }
+ function persist(next:Diary,restore=false){
+  const at=now(),level=chapter?.()??balance.startChapter
+  const serialized=encode(next)
+  const job=tail.then(async()=>{
+   try{
+    const rows=decode(serialized,calendarDate(at))
+    if(!current.value){
+     if(!restore)throw Error(warning.value||'Восстановите дневник')
+     await start(rows)
+    }else await write(rows,restore,at,crypto.randomUUID(),level)
+    warning.value=''
+    return ''
+   }catch(e){return warning.value=message(e)}
+  })
+  tail=job.then(()=>{})
+  return job
+ }
+ function reload(){
+  const job=tail.then(async()=>{
+   try{
+    const state=await readCurrent<Game>(db!,read)
+    validateGame(state,today())
+    current.value=state
+    reward.value=[]
+    warning.value=''
+    return {rows:state.rows,lastId:state.limits.lastId}
+   }catch(e){
+    warning.value=message(e)
+    throw Error(warning.value)
+   }
+  })
+  tail=job.then(()=>{},()=>{})
+  return job
+ }
+ async function load():Promise<Session>{
+  try{
+   await start()
+   if(closed)db?.close()
+   const s=current.value!
+   return {rows:s.rows,lastId:s.limits.lastId,blocked:false,future:false,original:null,persist,reload}
+  }catch(e){
+   warning.value=message(e)
+   const fallback=journal(today(),{read,write:()=>false})
+   // A late v1 writer must never replace the migrated state, even after a reload.
+   if(db){
+    try{
+     const saved=(await snapshot<Game>(db)).current
+     validateGame(saved,today())
+     current.value=saved
+    }catch{ /* no readable game snapshot */ }
+   }
+   if(current.value){
+    let original:string|null=null
+    try{original=read()}catch{ /* legacy storage may be unavailable */ }
+    return {...fallback,rows:current.value.rows,original,blocked:true,notice:warning.value,persist:()=>warning.value}
+   }
+   return {...fallback,notice:warning.value,persist}
+  }
+ }
+ async function archive(){
+  await tail
+  const copy=await snapshot<Game>(db!)
+  const text=JSON.stringify(copy)
+  const parsed=JSON.parse(text)
+  validateGame(parsed.current,today())
+  if(encode(parsed.current.rows)!==encode(copy.current.rows)||parsed.operations.length!==copy.operations.length)
+   throw Error('Проверка копии не прошла')
+  return text
+ }
+ function close(){closed=true;db?.close()}
+ return {current,reward,warning,load,archive,close}
+}
+export type Progress=ReturnType<typeof progress>

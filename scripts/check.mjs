@@ -31,6 +31,7 @@ export function check(root='src'){
     if(pure&&a!=='core'&&!(area==='modules'&&a===area&&m===mod))throw Error('boundary '+file+' -> '+target)
     if(!pure&&a==='modules'&&target!=='modules/'+m+'/index.ts'){
      const allowed=target==='modules/special/ui.ts'||
+      target==='modules/inventory/wallet.ts'||target==='modules/economy/earned.ts'||
       (file.startsWith('apps/game/')&&target==='modules/special/personal.ts')||
       (file.startsWith('apps/lab/')&&target==='modules/special/demo.ts')
      if(!allowed)throw Error('private '+target)

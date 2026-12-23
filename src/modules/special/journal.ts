@@ -33,3 +33,10 @@ export function journal(today:string,file:{read:()=>string|null,write:(text:stri
  }
  return {rows,original,blocked,future,persist}
 }
+
+export type Session=Omit<ReturnType<typeof journal>,'persist'>&{
+ lastId?:number
+ reload?:()=>Promise<{rows:Diary,lastId:number}>
+ notice?:string
+ persist:(next:Diary,restore?:boolean)=>string|Promise<string>
+}

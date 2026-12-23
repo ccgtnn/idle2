@@ -3,7 +3,7 @@ import {ref,shallowRef} from 'vue'
 import {downloadJSON} from '../../core/local-file'
 import {encode,importDiary} from './archive'
 import type {Diary} from './index'
-const props=defineProps<{now:()=>number,rows:Diary,draft:boolean,today:string,original:string|null,blocked:boolean,future:boolean,restore:(rows:Diary)=>string}>()
+const props=defineProps<{now:()=>number,rows:Diary,draft:boolean,today:string,original:string|null,blocked:boolean,future:boolean,restore:(rows:Diary)=>string|Promise<string>}>()
 
 const recovering=props.original!==null
 const pending=shallowRef<Diary>()
@@ -18,9 +18,9 @@ async function inspect(input:HTMLInputElement){
   pending.value=importDiary(await file.text(),props.now())
  }catch{message.value='Файл не подходит. Дневник не изменён.'}
 }
-function confirmRestore(){
+async function confirmRestore(){
  if(!pending.value)return
- const issue=props.restore(pending.value)
+ const issue=await props.restore(pending.value)
  if(issue){message.value='Замена не выполнена. '+issue;return}
  pending.value=undefined
  message.value='Дневник восстановлен и сохранён.'
@@ -43,7 +43,7 @@ function confirmRestore(){
   <p v-if="blocked">Восстановление недоступно. Разрешите хранение данных и откройте файл заново.</p>
   <label v-else-if="!future">Открыть копию<input type="file" accept=".json,application/json" @change="inspect($event.target as HTMLInputElement)"></label>
   <template v-if="pending">
-   <p>Заменить весь дневник? Сейчас записей — {{rows.length}}, в копии — {{pending.length}}. Отменить замену нельзя.</p>
+   <p>Заменить весь дневник? Импорт не выдаёт наград. Сейчас записей — {{rows.length}}, в копии — {{pending.length}}. Отменить замену нельзя.</p>
    <button @click="confirmRestore">Заменить дневник</button>
    <button @click="pending=undefined">Отмена</button>
   </template>

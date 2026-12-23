@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {terminal} from './art'
 import {ref} from 'vue'
 defineProps<{music?:string}>()
 defineEmits<{open:[]}>()
@@ -25,20 +26,7 @@ async function toggle(){
    <button class="music" :aria-pressed="playing" aria-label="Музыка" @click="toggle">♫</button>
   </template>
   <button class="case" @click="$emit('open')">
-   <svg viewBox="0 0 88 72" aria-hidden="true">
-    <defs>
-     <linearGradient id="brass" x2="0" y2="1"><stop stop-color="#fff2bb"/><stop offset=".48" stop-color="#e8b663"/><stop offset="1" stop-color="#9e5c2e"/></linearGradient>
-     <linearGradient id="enamel" x2="0" y2="1"><stop stop-color="#61d6c9"/><stop offset=".45" stop-color="#218884"/><stop offset="1" stop-color="#104245"/></linearGradient>
-    </defs>
-    <g stroke="#402b22" stroke-width="2" fill="url(#brass)">
-     <path d="M28 21v-8q0-7 8-7h16q8 0 8 7v8h-7v-7q0-2-3-2H38q-3 0-3 2v7Z"/>
-     <rect x="6" y="18" width="76" height="48" rx="9"/>
-     <rect x="10" y="22" width="68" height="40" rx="6" fill="url(#enamel)"/>
-     <path d="M7 37h74v6H7zM19 18h7v47h-7zm43 0h7v47h-7z"/>
-     <path d="M44 25l6 9 8 6-8 6-6 10-6-10-8-6 8-6Z"/>
-     <path d="M44 32l6 8-6 9-6-9Z" fill="#85ffeb" stroke="#1a5655"/>
-    </g>
-   </svg>
+   <img :src="terminal" alt="">
    Pip-Boy
   </button>
  </main>
@@ -55,7 +43,7 @@ i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fffee1;bo
 @media(prefers-reduced-motion:reduce){i,.sun{animation:none}i{opacity:.45}}
 button{position:absolute;right:max(16px,env(safe-area-inset-right));color:#fff4d2;font-weight:650;font-size:15px;text-shadow:0 2px 3px #031417,0 0 4px #031417}
 .case{bottom:max(16px,env(safe-area-inset-bottom));padding:5px 10px 10px;background:radial-gradient(ellipse at 50% 85%,#09252cb8,transparent 72%);border:0}
-.case svg{width:66px;margin:0 auto 3px;filter:drop-shadow(0 3px 3px #031720a8)}
+.case img{display:block;width:64px;height:64px;margin:0 auto 3px;filter:drop-shadow(0 3px 3px #031720a8)}
 .case:active{transform:scale(.94)}
 .music{top:max(16px,env(safe-area-inset-top));border-radius:50%;width:44px;font-size:22px}
 </style>
