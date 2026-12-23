@@ -29,3 +29,13 @@ it('Перед рассветом → 04:00, then one hour and a flash',()=>{
  const s=apply(apply(apply(w,next(1)),next(61)),{kind:'light'})
  expect([day(s.time),s.work/minute,s.flashes]).toEqual(['2026-12-23',58,1])
 })
+import {serial} from '../src/app/queue'
+it('continues in order after the fifth command fails',async()=>{
+ const enqueue=serial(), log:number[]=[]
+ const results=await Promise.allSettled(Array.from({length:10},(_,i)=>enqueue(async()=>{
+   if(i===4)throw Error('failed')
+   log.push(i+1)
+ })))
+ expect(results[4].status).toBe('rejected')
+ expect(log).toEqual([1,2,3,4,6,7,8,9,10])
+})

@@ -1,3 +1,4 @@
+import {names} from './modules.mjs'
 import {chromium} from 'playwright-core'
 import {build,preview} from 'vite'
 import vue from '@vitejs/plugin-vue'
@@ -21,13 +22,10 @@ const see=text=>page.getByText(text,{exact:true}).waitFor()
 async function check(base,m){
  requests.length=0
  await page.goto(base+m+'.html')
- if(m==='grove'){
-  await click('5');await click('Собрать за минуту');await see('5 кап.')
- }else{
-  await click('Зажечь маяк');await see('Запас росы · 147 кап.')
- }
+ const exercise=await import('../tests/mobile/'+m+'.mjs')
+ await exercise.default({click,see,page})
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),360)
- const other=m==='grove'?'beacon':'grove'
+ for(const other of names.filter(name=>name!==m))
  for(const path of requests){
   assert(!path.includes(other),path)
   const modules=chunks[path]??[]
@@ -42,12 +40,18 @@ try{
    for(const [name,out] of Object.entries(bundle))if(out.type==='chunk')chunks[name]=Object.keys(out.modules)
  }}]})
  await serve('.',async base=>{
-  for(const m of ['grove','beacon'])await check(base,m)
+  for(const m of names)await check(base,m)
   await page.goto(base+'session.html')
   await see('03:59')
   const burst=async button=>{
-   await page.getByText(button,{exact:true}).evaluate(el=>{for(let i=0;i<10;i++)el.click()})
-   await page.locator('main[aria-busy=false]').waitFor()
+   const blocked=await page.getByText(button,{exact:true}).evaluate(async el=>{
+    for(let i=0;i<10;i++)el.click()
+    await Promise.resolve()
+    return !document.querySelector('main a')?.hasAttribute('href')
+   })
+   assert(blocked)
+
+   await page.locator('main[aria-busy=false] a[href]').waitFor()
   }
   await burst('+1 мин');await see('04:09');await see('10')
   await click('+1 час');await see('70')
@@ -55,7 +59,7 @@ try{
   await see('40');await see('10')
   await page.reload();await see('40');await see('10')
  })
- for(const m of ['grove','beacon']){
+ for(const m of names){
   const root=mkdtempSync(resolve('node_modules','test-idle-'))
   try{
    copyFileSync(m+'.html',root+'/'+m+'.html')
