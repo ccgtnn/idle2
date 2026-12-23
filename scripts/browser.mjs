@@ -1,3 +1,4 @@
+import {setTime} from '../tests/mobile/time-field.mjs'
 import {names} from './modules.mjs'
 import {chromium} from 'playwright-core'
 import {build,preview} from 'vite'
@@ -97,10 +98,7 @@ try{
  const sleep=diary.locator('.tile').first()
  for(const [bed,expected] of [['23:10','23:10 – 08:30'],['01:45','01:45 – 08:30']]){
   await sleep.click()
-  await diary.locator('input[type=time]').first().evaluate((el,value)=>{
-   el.value=value
-   el.dispatchEvent(new Event('change',{bubbles:true}))
-  },bed)
+  await setTime(diary,'Отбой',bed)
   await diary.getByText('Сохранить',{exact:true}).click()
   await sleep.getByText(expected,{exact:true}).waitFor()
  }

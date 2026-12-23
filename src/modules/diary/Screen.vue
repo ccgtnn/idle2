@@ -2,6 +2,8 @@
 import {computed,ref,watch} from 'vue'
 import {day,clock} from '../../core/time'
 import {initial,instant,sample} from './lab'
+import TimeField from './TimeField.vue'
+import {terminalAudio} from './sound'
 import Calendar from './Calendar.vue'
 import {noon,previousDate} from '../../core/calendar'
 import {label,sleepTime} from './calendar'
@@ -38,11 +40,20 @@ const duration=(m:number)=>m? (m>=60?Math.floor(m/60)+' ч ':'')+(m%60?m%60+' м
 const kind=ref<Entry['kind']>(), editing=ref<number>(), error=ref('')
 const title=ref(''),done=ref(true),importance=ref<Importance>(1)
 const from=ref('00:30'),to=ref('08:30')
-const bedField=ref<HTMLInputElement>()
-const wakeField=ref<HTMLInputElement>()
-function readTimes(){
- from.value=bedField.value?.value??''
- to.value=wakeField.value?.value??''
+const audible=ref(true),transition=ref(0)
+const sound=terminalAudio()
+function feedback(event:MouseEvent){
+ const target=event.target as HTMLElement
+ if(target.closest('.sound'))return
+ const button=target.closest('button')
+ if(!button&&!target.matches('input[type=checkbox]'))return
+ const switching=!!button?.matches('.tabs [aria-pressed=false]')
+ if(switching)transition.value++
+ if(audible.value)sound(switching)
+}
+function toggleAudio(){
+ audible.value=!audible.value
+ if(audible.value)sound(false)
 }
 const yesterday=computed(()=>from.value>to.value)
 function open(key:Entry['kind'],r?:Entry){
@@ -64,7 +75,6 @@ function submit(){
   if(!key)return
   if(key==='training')return
   if(key==='sleep'){
-   readTimes()
    if(!from.value||!to.value)throw Error('Укажите время отбоя и подъёма')
    if(from.value===to.value)throw Error('Отбой и подъём не могут совпадать')
    const start=instant(anchor.value,from.value,yesterday.value)
@@ -81,15 +91,21 @@ function submit(){
 </script>
 
 <template>
-<main>
- <header><b>ФЕЛЛАРИЯ / 01</b><span>● Лаборатория</span></header>
+<main @click.capture="feedback">
+ <div v-if="transition" :key="transition" class="static" aria-hidden="true"></div>
+ <header><b>ФЕЛЛАРИЯ / 01</b>
+  <button class="sound" :aria-pressed="audible" aria-label="Звук" @click="toggleAudio">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3Z"/>
+    <path v-if="audible" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path v-else d="m15 9 6 6m0-6-6 6"/></svg>
+  </button>
+  <span>● Лаборатория</span></header>
  <nav v-if="!kind" class="tabs"><button v-for="(label,n) in tabs" :key="label" :aria-pressed="tab===n" @click="tab=n">{{label}}</button></nav>
  <nav v-else class="tabs"><button @click="kind=undefined">‹ Назад</button><h1>{{names[kind]}}</h1></nav>
  <div class="panel">
  <form v-if="kind" @submit.prevent="submit">
   <template v-if="kind==='sleep'">
-   <label>Отбой · {{label(yesterday?previousDate(selected):selected)}}<input type="time" required ref="bedField" v-model="from" @change="readTimes"></label>
-   <label>Подъём · {{label(selected)}}<input type="time" required ref="wakeField" v-model="to" @change="readTimes"></label>
+   <TimeField caption="Отбой" :date="label(yesterday?previousDate(selected):selected)" v-model="from"/>
+   <TimeField caption="Подъём" :date="label(selected)" v-model="to"/>
    <p>Если время отбоя позже подъёма, отбой относится к предыдущему дню. Цель 23:00–09:00, минимум 7 ч. Ниже {{poorSleepBelow}} баллов — плохой сон.</p>
   </template>
   <template v-else>
@@ -152,3 +168,4 @@ function submit(){
 </main>
 </template>
 <style scoped src="./terminal.css"></style>
+<style scoped src="./display.css"></style>

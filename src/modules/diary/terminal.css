@@ -39,7 +39,6 @@ main :deep(input){
 main :deep(input:focus){outline:2px solid var(--ink);outline-offset:-2px}
 main :deep(input::selection){background:var(--ink);color:var(--black)}
 input::placeholder{color:#70bb7a;opacity:1;text-shadow:none}
-input::-webkit-calendar-picker-indicator{filter:brightness(0) saturate(100%) invert(84%) sepia(57%) saturate(544%) hue-rotate(65deg)}
 input:autofill{box-shadow:inset 0 0 0 100px var(--field);-webkit-text-fill-color:var(--ink)}
 main :deep(input[type=checkbox]){
  appearance:none;-webkit-appearance:none;display:grid;place-items:center;
