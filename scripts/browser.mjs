@@ -42,6 +42,13 @@ try{
  }}]})
  await serve('.',async base=>{
   for(const m of names)await check(base,m)
+  // Both URLs share the original diary snapshot on the same origin.
+  await page.goto(base+'diary.html')
+  await see('Чтение')
+  assert.equal(await page.title(),'special · Idle II')
+  await page.getByLabel('Силовая').check()
+  await page.goto(base+'special.html')
+  assert(await page.getByLabel('Силовая').isChecked())
   await page.goto(base+'session.html')
   await see('03:59')
   const burst=async button=>{
@@ -93,22 +100,22 @@ try{
  await page.setViewportSize({width:360,height:707})
  await page.setContent('<iframe sandbox="allow-scripts" width="350" height="690"></iframe>')
  await page.locator('iframe').evaluate((frame,html)=>{frame.srcdoc=html},
-   readFileSync('dist/Idle-II-Diary.html','utf8'))
- const diary=page.frameLocator('iframe')
- const sleep=diary.locator('.tile').first()
+   readFileSync('dist/Idle-II-special.html','utf8'))
+ const special=page.frameLocator('iframe')
+ const sleep=special.locator('.tile').first()
  for(const [bed,expected] of [['23:10','23:10 – 08:30'],['01:45','01:45 – 08:30']]){
   await sleep.click()
-  await setTime(diary,'Отбой',bed)
-  await diary.getByText('Сохранить',{exact:true}).click()
+  await setTime(special,'Отбой',bed)
+  await special.getByText('Сохранить',{exact:true}).click()
   await sleep.getByText(expected,{exact:true}).waitFor()
  }
- await diary.getByText('История',{exact:true}).click()
- await diary.getByText(/^Сон · 01:45 – 08:30/).waitFor()
- assert.equal(await diary.getByText(/^Сон ·/).count(),1)
- await diary.getByText(/Только сеанс/).waitFor()
+ await special.getByText('История',{exact:true}).click()
+ await special.getByText(/^Сон · 01:45 – 08:30/).waitFor()
+ assert.equal(await special.getByText(/^Сон ·/).count(),1)
+ await special.getByText(/Только сеанс/).waitFor()
  // The standalone file must survive reopening, and stale edits must not overwrite another tab.
- const url=new URL('../dist/Idle-II-Diary.html',import.meta.url).href
- assert(readFileSync('dist/Idle-II-Diary.html').subarray(0,1024).includes('<meta charset="utf-8">'))
+ const url=new URL('../dist/Idle-II-special.html',import.meta.url).href
+ assert(readFileSync('dist/Idle-II-special.html').subarray(0,1024).includes('<meta charset="utf-8">'))
  await page.goto(url)
  await page.getByLabel('Силовая').check()
  await see('Сохранено на устройстве')
