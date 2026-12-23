@@ -1,32 +1,37 @@
 <script setup lang="ts">
+import {serial} from './queue'
 import {ref,computed,onMounted} from 'vue'
 import {stages as plants} from '../modules/grove'
 import {stages as lights} from '../modules/beacon'
 import {apply,dawn,initial,type Action} from './model'
 import {open,write,type Save} from './store'
 import {clock,day,minute} from '../core/time'
+const offline=location.protocol==="file:"
 const lab=location.hash!=='#game'
 const seed=lab?dawn():initial(Date.now())
-const data=ref<Save>(), msg=ref(''), busy=ref(false), name=ref('Перед рассветом')
+const data=ref<Save>(), msg=ref(''), pending=ref(0), name=ref('Перед рассветом')
 const tab=ref<'grove'|'beacon'>('grove')
 const world=computed(()=>data.value!.world)
 const rows=computed(()=>tab.value==='grove'?plants.map(s=>s.rate+' кап./ч'):lights.map(s=>s.radius+' м · '+s.cost+' кап.'))
 let db:IDBDatabase
-async function run(plan:(s:Save)=>void,note='Сохранено'){
- if(busy.value)return
- busy.value=true
+const enqueue=serial()
+function run(plan:(s:Save)=>void,note='Сохранено'){
+ const id=crypto.randomUUID(),now=Date.now()
+ pending.value++
+ return enqueue(async()=>{
  try{
    db??=await open(lab?'lab':'game')
-   data.value=await write(db,seed,crypto.randomUUID(),data.value?.rev??null,s=>{
-     if(!lab)s.world=apply(s.world,{kind:'advance',to:Date.now()})
+   data.value=await write(db,seed,id,data.value?.rev??null,s=>{
+     if(!lab)s.world=apply(s.world,{kind:'advance',to:now})
      plan(s)
    })
    msg.value=note
  }catch(e){msg.value=e instanceof Error?e.message:'Ошибка записи'}
- finally{busy.value=false}
+ finally{pending.value--}
+ })
 }
 const act=(a:Action)=>run(s=>s.world=apply(s.world,a))
-const jump=(minutes:number)=>act({kind:'advance',to:world.value.time+minutes*minute})
+const jump=(minutes:number)=>run(s=>s.world=apply(s.world,{kind:'advance',to:s.world.time+minutes*minute}))
 const restore=(key:string)=>run(s=>s.world=structuredClone(s.scenes[key]),"Сценарий восстановлен")
 function snapshot(){
  const key=name.value.trim()
@@ -37,9 +42,9 @@ function switchMode(){location.hash=lab?'game':'lab';location.reload()}
 onMounted(()=>run(()=>{},lab?'Тестовые часы остановлены':'Доход начисляется при входе и действиях'))
 </script>
 <template>
-<main>
-<header><strong>ФЕЛЛАРИЯ</strong><small>V0.1</small><button @click="switchMode">{{lab?'В игру':'В лабораторию'}} ↗</button></header>
-<h1>{{lab?'Лаборатория':'Лесная поляна'}}</h1>
+<main :aria-busy="pending>0">
+<header><strong>ФЕЛЛАРИЯ</strong><small>V0.1.1</small><button :disabled="pending>0" @click="switchMode">{{lab?'В игру':'В лабораторию'}} ↗</button></header>
+<a v-if="!offline" :aria-disabled="pending>0" :href="pending ? undefined : './index.html'" @click="pending && $event.preventDefault()" >← Все режимы</a><h1>{{lab?'Лаборатория':'Лесная поляна'}}</h1>
 <template v-if="data">
 <section class="hero">
 <svg viewBox="0 0 360 165" aria-hidden="true">
