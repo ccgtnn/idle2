@@ -23,7 +23,6 @@ h2{display:flex;justify-content:space-between;align-items:center;color:var(--dim
 .scan{display:grid;grid-template-columns:1fr 48% 1fr;align-items:center;height:clamp(78px,21dvh,255px);text-align:center}
 .scan div{color:var(--dim);font-size:13px;letter-spacing:1px}
 .scan b{display:block;font-size:clamp(16px,4.8vw,22px);margin-top:5px;color:var(--ink);letter-spacing:0}
-.scan svg{height:100%;min-height:0;filter:drop-shadow(0 0 4px #55ff633b)}
 .tile{display:flex;align-items:center;gap:10px;padding:0 9px;border:0;border-top:1px solid var(--line);min-height:clamp(46px,7dvh,70px);margin:0;font-weight:bold;font-size:clamp(16px,4.9vw,22px)}
 .tile:last-of-type{border-bottom:1px solid var(--line)}
 .tile svg{width:24px;fill:none;stroke:currentColor;stroke-width:2}

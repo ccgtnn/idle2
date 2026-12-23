@@ -10,6 +10,7 @@ async function controls(page){
 }
 export default async function({page,click,see}){
  await page.setViewportSize({width:360,height:707})
+ await page.locator(".scan img").evaluate(async img=>{await img.decode()})
  const add=label=>page.locator('.tile').filter({hasText:label}).click()
  await controls(page)
  await add('Сон');await controls(page);await click('Сохранить');await see('8 ч')
