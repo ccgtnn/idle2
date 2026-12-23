@@ -51,3 +51,10 @@ it('accepts all reachable stages and rejects impossible combinations',()=>{
  }
  expect(()=>validate('cat',{...start(),stars:4})).toThrow()
 })
+it('matches the independently calculated final stats for every rarity',()=>{
+ const expected={cel:[9475,2437,750,12.183],wolf:[12751,729,1457,7.286],cat:[4568,1035,365,7.308]}
+ for(const id of ids){
+  const final=stages(id,{cel:5,wolf:4,cat:3}[id]).at(-1)!
+  expect(stats(id,final)).toEqual(expected[id])
+ }
+})
