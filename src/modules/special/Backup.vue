@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import {ref,shallowRef} from 'vue'
 import {downloadJSON} from '../../core/local-file'
-import {encode,decode} from './archive'
+import {currentTime} from '../../core/live-clock'
+import {encode,importDiary} from './archive'
 import type {Diary} from './index'
-const props=defineProps<{rows:Diary,today:string}>()
-const emit=defineEmits<{restore:[value:Diary]}>()
+const props=defineProps<{rows:Diary,today:string,original:string|null,blocked:boolean,restore:(rows:Diary)=>string}>()
+
+const recovering=props.original!==null
 const pending=shallowRef<Diary>()
 const message=ref('')
 async function inspect(input:HTMLInputElement){
@@ -14,25 +16,31 @@ async function inspect(input:HTMLInputElement){
  pending.value=undefined
  message.value=''
  try{
-  pending.value=decode(await file.text(),props.today)
+  pending.value=importDiary(await file.text(),currentTime())
  }catch{message.value='Файл не подходит. Дневник не изменён.'}
 }
-function restore(){
+function confirmRestore(){
  if(!pending.value)return
- emit('restore',pending.value)
+ const issue=props.restore(pending.value)
+ if(issue){message.value='Замена не выполнена. '+issue;return}
  pending.value=undefined
- message.value='Копия открыта. Проверьте статус сохранения внизу.'
+ message.value='Дневник восстановлен и сохранён.'
 }
 </script>
 <template>
- <details>
+ <details :open="recovering">
   <summary>Резервная копия</summary>
   <p>Перед сменой браузера или файла HTML скачайте дневник. В копии личные данные без шифрования.</p>
   <button @click="downloadJSON('Idle-II-'+today+'.json',encode(rows))">Скачать JSON</button>
-  <label>Открыть копию<input type="file" accept=".json,application/json" @change="inspect($event.target as HTMLInputElement)"></label>
+  <template v-if="original!==null">
+   <p>Не удалось прочитать дневник. Сохраните исходный файл перед заменой. Записи этого сеанса тоже будут заменены.</p>
+   <button @click="downloadJSON('Idle-II-original-'+today+'.json',original)">Скачать исходный файл</button>
+  </template>
+  <p v-if="blocked">Восстановление недоступно. Разрешите хранение данных и откройте файл заново.</p>
+  <label v-else>Открыть копию<input type="file" accept=".json,application/json" @change="inspect($event.target as HTMLInputElement)"></label>
   <template v-if="pending">
    <p>Заменить весь дневник? Сейчас записей — {{rows.length}}, в копии — {{pending.length}}. Отменить замену нельзя.</p>
-   <button @click="restore">Заменить дневник</button>
+   <button @click="confirmRestore">Заменить дневник</button>
    <button @click="pending=undefined">Отмена</button>
   </template>
   <p role="status">{{message}}</p>

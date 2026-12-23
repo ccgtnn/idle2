@@ -44,3 +44,11 @@ export function decode(text:string,today:string):Diary{
  for(let i=1;i<intervals.length;i++)check(intervals[i-1].end<=intervals[i].start)
  return rows
 }
+
+// A transfer must not introduce a completed night before its wake time.
+// Existing local files still open when the device clock moves backwards.
+export function importDiary(text:string,now:number){
+ const rows=decode(text,calendarDate(now))
+ if(rows.some(r=>r.kind==='sleep'&&r.end>now))throw Error('Подъём ещё не наступил')
+ return rows
+}
