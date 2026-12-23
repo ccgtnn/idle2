@@ -17,7 +17,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  page.on('request',r=>{if(!r.isNavigationRequest())requests.push(r.url().slice(0,100))})
  await page.addInitScript(({personal,lab})=>{
-  Date.now=()=>1797997320000+Math.floor(performance.now())
+  if(location.protocol!=='file:')Date.now=()=>1797997320000+performance.now()
   const other=location.port==='4181'?personal:lab
   const storage=Storage.prototype
   storage.setItem.call(localStorage,other,'private sentinel')
@@ -106,6 +106,7 @@ try{
  await page.goto(new URL('../../dist/index.html',import.meta.url).href)
  await enter()
  await page.getByLabel('Силовая').check()
+ await page.getByText('Сохранено на устройстве',{exact:true}).waitFor()
  await page.reload()
  await enter()
  assert(await page.getByLabel('Силовая').isChecked())
