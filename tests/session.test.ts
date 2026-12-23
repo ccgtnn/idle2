@@ -1,0 +1,27 @@
+import 'fake-indexeddb/auto'
+import {it,expect} from 'vitest'
+import {apply,dawn} from '../src/app/model'
+import {open,write} from '../src/app/store'
+import {day,minute} from '../src/core/time'
+const w=dawn()
+const next=(n:number)=>({kind:'advance' as const,to:w.time+n*minute})
+it('day and reproducible offline income',()=>{
+ expect(day(w.time)).toBe('2026-12-22')
+ expect(day(next(1).to)).toBe('2026-12-23')
+ const end=apply(w,next(10080))
+ expect(apply(apply(w,next(.5)),next(10080))).toEqual(end)
+ expect(apply(end,next(1))).toEqual(end)
+})
+it('separate saves, replay, abort, two writers',async()=>{
+ const a=await open('lab'),b=await open('lab'),g=await open('game')
+ const init=await write(a,w,'start',0,s=>s.world=apply(w,next(10)))
+ const flash=s=>s.world=apply(s.world,{kind:'light'})
+ const results=await Promise.allSettled([write(a,w,'one',1,flash),write(b,w,'two',1,flash)])
+ expect(results.filter(r=>r.status==='fulfilled')).toHaveLength(1)
+ const id=results[0].status==='fulfilled'?'one':'two'
+ await expect(write(a,w,'err',2,s=>{flash(s);throw Error('abort')})).rejects.toThrow('abort')
+ const replay=await write(b,w,id,1,flash)
+ expect(replay.world).toEqual({...init.world,flashes:1,work:7*minute})
+ expect((await write(g,w,'start',0,()=>{})).world).toEqual(w)
+ a.close();b.close();g.close()
+})
