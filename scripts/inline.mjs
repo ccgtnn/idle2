@@ -1,7 +1,7 @@
 import vue from '@vitejs/plugin-vue'
 import {build} from 'vite'
 import fs from 'node:fs'
-for(const [entry,file] of [['heroes.html','Idle-II-Heroes.html'],['session.html','Idle-II.html'],['inventory.html','Idle-II-Inventory.html']]){
+for(const [entry,file] of [['summon.html','Idle-II-Summon.html'],['heroes.html','Idle-II-Heroes.html'],['session.html','Idle-II.html'],['inventory.html','Idle-II-Inventory.html']]){
 await build({configFile:false,base:'./',plugins:[vue()],build:{outDir:'node_modules/.idle-inline',rollupOptions:{input:entry}}})
 const html=fs.readFileSync('node_modules/.idle-inline/'+entry,'utf8')
 const read=p=>fs.readFileSync('node_modules/.idle-inline/'+p,'utf8')
