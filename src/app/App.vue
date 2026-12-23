@@ -43,7 +43,7 @@ onMounted(()=>run(()=>{},lab?'Тестовые часы остановлены':
 </script>
 <template>
 <main :aria-busy="pending>0">
-<header><strong>ФЕЛЛАРИЯ</strong><small>V0.1.1</small><button :disabled="pending>0" @click="switchMode">{{lab?'В игру':'В лабораторию'}} ↗</button></header>
+<header><strong>ФЕЛЛАРИЯ</strong><small>V0.2.0</small><button :disabled="pending>0" @click="switchMode">{{lab?'В игру':'В лабораторию'}} ↗</button></header>
 <a v-if="!offline" :aria-disabled="pending>0" :href="pending ? undefined : './index.html'" @click="pending && $event.preventDefault()" >← Все режимы</a><h1>{{lab?'Лаборатория':'Лесная поляна'}}</h1>
 <template v-if="data">
 <section class="hero">
