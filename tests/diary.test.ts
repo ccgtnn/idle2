@@ -45,3 +45,26 @@ it('weights only completed tasks and replaces the previous weight',()=>{
  expect(summary(save(edited,initial,{...task,done:false},4),date).rewardWeight).toBe(2)
  expect(()=>save([],initial,{...task,importance:4 as 1})).toThrow()
 })
+
+import {pose,sleepScore} from '../src/modules/diary/status'
+it.each([
+ ['22:30','08:00',10],['23:30','09:00',9],['23:40','07:20',8.7],
+ ['00:00','09:30',7],['01:00','09:00',6],['02:00','10:00',3],
+ ['03:00','12:00',0],['23:00','05:00',8]
+] as const)('shtab2 sleep %s–%s', (bed,wake,score)=>{
+ expect(sleepScore(instant(initial,bed,bed>=wake),instant(initial,wake,false))).toBe(score)
+})
+it('uses the longest sleep, reacts to edits, and ignores ordinary exercises',()=>{
+ expect(pose(false,null)).toBe('walking')
+ expect(pose(true,null)).toBe('strong')
+ expect(pose(false,7)).toBe('walking')
+ expect(pose(true,6.9)).toBe('both')
+ const strength=sample(2)
+ expect(summary(strength,date).character).toBe('strong')
+ const bad=save(strength,initial,{kind:'sleep',start:initial-300*minute,end:initial},1)
+ expect(summary(bad,date).character).toBe('both')
+ const tired=save(bad,initial,{...summary(bad,date).training,strength:false})
+ expect(summary(tired,date).character).toBe('tired')
+ const nap=save(tired,initial,{kind:'sleep',start:initial-400*minute,end:initial-310*minute})
+ expect(summary(nap,date).score).toBe(summary(tired,date).score)
+})

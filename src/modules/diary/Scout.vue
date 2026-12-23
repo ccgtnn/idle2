@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import {walking} from './art'
+import * as art from './art'
+import {poses} from './status'
+defineProps<{state:keyof typeof poses}>()
 </script>
 
 <template>
- <figure aria-hidden="true">
-  <img :src="walking" alt="">
+ <figure>
+  <img :src="art[state]" :alt="poses[state]" :data-pose="state">
  </figure>
 </template>
 

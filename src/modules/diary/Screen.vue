@@ -4,6 +4,8 @@ import {day,clock} from '../../core/time'
 import {initial,instant,sample} from './lab'
 import Workout from './Training.vue'
 import {type Training,active} from './training'
+import {poses,poorSleepBelow} from './status'
+import * as art from './art'
 import Scout from './Scout.vue'
 import {levels,type Importance,kinds,save,stages,summary,type Diary,type Entry} from './index'
 
@@ -57,7 +59,7 @@ function submit(){
    <label>Отбой<input type="time" required v-model="from"></label>
    <label><input type="checkbox" v-model="yesterday"> Накануне, 22 декабря</label>
    <label>Подъём сегодня<input type="time" required v-model="to"></label>
-   <p>Сон учитывается в день подъёма. Смена суток в 04:00 Екб.</p>
+   <p>Смена суток в 04:00 Екб. Оценка по самому длинному сну. Цель 23:00–09:00, минимум 7 ч. Ниже {{poorSleepBelow}} баллов — плохой сон.</p>
   </template>
   <template v-else>
    <label>Название<input required maxlength="60" v-model="title" :placeholder="kind==='task'?'Прочитать главу':'Зарядка'"></label>
@@ -71,14 +73,14 @@ function submit(){
  </form>
  <template v-else-if="tab===0">
   <div class="scan">
-   <div>Дата<b>23 дек</b></div><Scout/><div>Екб<b>{{clock(initial)}}</b></div>
+   <div>Дата<b>23 дек</b></div><Scout :state="result.character"/><div>Екб<b>{{clock(initial)}}</b></div>
   </div>
   <h2>Дневник <span>Вес дел · {{result.rewardWeight}}</span></h2>
   <template v-for="k in kinds" :key="k">
   <Workout v-if="k==='training'" :value="result.training" @change="rows=save(rows,initial,$event)"/>
   <button v-else class="tile"  @click="open(k)">
    <svg viewBox="0 0 24 24"><path :d="paths[k]"/></svg>{{names[k]}}
-   <b>{{k==='task'?result.task+' / '+result.total:duration(result[k])}}</b><em>＋</em>
+   <b><output>{{k==='task'?result.task+' / '+result.total:duration(result[k])}}</output><span v-if="k==='sleep'&&result.score!==null" class="score">{{result.score.toFixed(1).replace('.',',')}} / 10</span></b><em>＋</em>
   </button>
   </template>
  </template>
@@ -99,8 +101,11 @@ function submit(){
   <h2>Развитие</h2>
   <p>Пример дня. Ваши записи сохранятся при просмотре.</p>
   <nav><button v-for="(s,n) in stages" :key="s" :class="{on:preview===n}" @click="preview=n">{{n}} / 3</button></nav>
+  <div class="poses">
+   <div v-for="(label,key) in poses" :key="key"><img :src="art[key]" alt="">{{label}}</div>
+  </div>
   <strong>{{stages[preview]}}</strong>
-  <p v-for="k in kinds" :key="k" class="line">{{names[k]}}<b>{{k==='task'?demo.task:k==='training'?(active(demo.training)?'✓':'—'):duration(demo.sleep)}}</b></p>
+  <p v-for="k in kinds" :key="k" class="line">{{names[k]}}<b><output>{{k==='task'?demo.task:k==='training'?(active(demo.training)?'✓':'—'):duration(demo.sleep)}}</output></b></p>
  </template>
  </div>
  <footer>

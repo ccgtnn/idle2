@@ -1,3 +1,4 @@
+import {sleepScore,pose} from './status'
 import {day, minute} from '../../core/time'
 
 import {active,emptyTraining,validateTraining,type Training} from './training'
@@ -42,13 +43,18 @@ export function save(rows:Diary, now:number, data:RecordData, id?:number):Diary 
 }
 
 export function summary(rows:Diary,date:string){
+ let night:Extract<Entry,{kind:"sleep"}>|undefined
  let sleep=0, training:Training=emptyTraining(), rewardWeight=0, task=0, total=0
  for(const r of rows){
   if(r.date!==date)continue
-  if(r.kind==='sleep')sleep+=(r.end-r.start)/minute
+  if(r.kind==='sleep'){
+   sleep+=(r.end-r.start)/minute
+   if(!night||r.end-r.start>night.end-night.start)night=r
+  }
   if(r.kind==='training')training=r
   if(r.kind==='task'){total++; if(r.done){task++;rewardWeight+=r.importance}}
  }
  const stage=[sleep,Number(active(training)),task].filter(n=>n>0).length
- return {sleep,training,task,total,stage,rewardWeight}
+ const score=night?sleepScore(night.start,night.end):null
+ return {score,character:pose(training.strength,score),sleep,training,task,total,stage,rewardWeight}
 }
