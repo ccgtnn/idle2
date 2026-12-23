@@ -2,7 +2,7 @@ import {names} from './modules.mjs'
 import {chromium} from 'playwright-core'
 import {build,preview} from 'vite'
 import vue from '@vitejs/plugin-vue'
-import {cpSync,rmSync,mkdtempSync,copyFileSync} from 'node:fs'
+import {readFileSync,cpSync,rmSync,mkdtempSync,copyFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 const browser=await chromium.launch({executablePath:process.env.CHROME})
@@ -67,6 +67,26 @@ try{
    await build({configFile:false,plugins:[vue()],root,base:'./',logLevel:'error',build:{rollupOptions:{input:resolve(root,m+'.html')}}})
    await serve(root,base=>check(base,m))
   }finally{rmSync(root,{recursive:true,force:true})}
+ }
+ // Exercise the downloaded artifact with an incorrect transport encoding.
+ const download=readFileSync('dist/Idle-II-Inventory.html')
+ assert(download.subarray(0,1024).includes('<meta charset="utf-8">'))
+ await page.route('https://offline.test/inventory',route=>route.fulfill({
+  contentType:'text/html; charset=windows-1252',body:download
+ }))
+ await page.goto('https://offline.test/inventory')
+ await see('Сундук героини SSR')
+ await see('Ресурсы')
+ for(const [width,height] of [[360,707],[412,650],[320,568]]){
+  await page.setViewportSize({width,height})
+  const tiles=await page.locator('.grid button').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().toJSON()))
+  assert.equal(tiles.length,25)
+  if(width===360)assert(await page.locator(".grid").evaluate(el=>el.scrollHeight<=el.clientHeight))
+  for(const [i,t] of tiles.entries()){
+   assert(t.left>=0 && t.right<=width)
+   if(i>=5)assert(t.top>tiles[i-5].bottom,'Inventory rows overlap')
+  }
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
  }
  assert.deepEqual(errors,[])
 }finally{await browser.close()}
