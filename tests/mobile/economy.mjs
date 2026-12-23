@@ -1,7 +1,21 @@
 import assert from 'node:assert/strict'
-export default async function({page,click,see}){
+export default async function({page,see}){
+ const click=name=>page.getByRole("button",{name,exact:true}).click()
  await page.setViewportSize({width:360,height:604})
- await see('Лесопилка')
+ const paid=async n=>assert.equal(await page.locator('[data-paid]').innerText(),String(n))
+ await paid(0)
+ await click('2 · +20');await click('2 · +20');await paid(40)
+ await click('+10');await paid(50)
+ await page.getByLabel('Следующая глава').click()
+ await page.getByText('Повтор',{exact:true}).first().click()
+ await paid(50);await see('Уже выдано · +0')
+ await click('+10');await paid(61)
+ await click('Сон');await click('Сон');await paid(93)
+ await click('Силовая');await paid(114)
+ await page.reload();await paid(114)
+ await click('Сон');await paid(114)
+ await click('Следующий день →');await click('Сон');await paid(144)
+ await click('Прогноз');await see('Лесопилка')
  const total=async n=>assert.equal((await page.locator('[data-total]').innerText()).replace(/\s/g,''),String(n))
  await total(260)
  await click('Нет');await total(240);await see('Не хватает 60')
@@ -12,8 +26,8 @@ export default async function({page,click,see}){
   await see('УРОВЕНЬ '+i)
  }
  await see('Достигнут максимальный уровень')
- await click('Прогноз');await click('365 дней');await total(295650)
- await click('Сбросить ↺');await total(260)
+ await click('Прогноз');await click('365 дней');await total(273750)
+ await click('Сбросить прогноз ↺');await total(260)
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),360)
  await page.setViewportSize({width:360,height:800})
 }

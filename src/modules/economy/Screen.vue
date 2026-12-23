@@ -1,22 +1,36 @@
 <script setup lang="ts">
 import {computed,ref} from 'vue'
 import {forecast,stages,periods,weights} from './index'
+import Rewards from './Rewards.vue'
+import {payout} from './rewards'
 import Mill from './Mill.vue'
-const level=ref(1),days=ref(1),weight=ref(2),growth=ref(false)
-const result=computed(()=>forecast(level.value,days.value,weight.value))
+const level=ref(1),days=ref(1),weight=ref(2),tab=ref('Награды'),chapter=ref(1)
+const result=computed(()=>forecast(level.value,days.value,weight.value,chapter.value))
 const upgrade=computed(()=>result.value.upgrade)
 const fmt=(n:number)=>n.toLocaleString('ru-RU')
-function reset(){ level.value=1;days.value=1;weight.value=2;growth.value=false }
+function setChapter(input:HTMLInputElement){
+ const n=input.valueAsNumber
+ if(Number.isInteger(n)&&n>=1&&n<=100)chapter.value=n
+ input.value=String(chapter.value)
+}
+function reset(){ level.value=1;days.value=1;weight.value=2;tab.value='Прогноз';chapter.value=1 }
 </script>
 <template>
 <main>
- <header><strong>09 · ЭКОНОМИКА</strong><button @click="reset">Сбросить ↺</button></header>
+ <header><strong>09 · ЭКОНОМИКА</strong><button @click="reset">Сбросить прогноз ↺</button></header>
+ <nav><button v-for="t in ['Награды','Прогноз','Развитие']" :key="t" :aria-pressed="tab===t" @click="tab=t">{{t}}</button></nav>
+ <div class="chapter"><label for="chapter">Макс. глава приключения</label>
+  <button aria-label="Предыдущая глава" :disabled="chapter===1" @click="chapter--">−</button>
+  <input id="chapter" type="number" min="1" max="100" :value="chapter" @change="setChapter($event.target as HTMLInputElement)">
+  <button aria-label="Следующая глава" :disabled="chapter===100" @click="chapter++">+</button>
+ </div>
+ <Rewards v-show="tab==='Награды'" :chapter="chapter"/>
+ <template v-if="tab!=='Награды'">
  <section class="scene">
   <Mill :level="level"/>
   <div><small>УРОВЕНЬ {{level}}</small><h1>Лесопилка</h1><b>{{result.rate}} ед. дерева / ч</b></div>
  </section>
- <nav><button :aria-pressed="!growth" @click="growth=false">Прогноз</button><button :aria-pressed="growth" @click="growth=true">Развитие</button></nav>
- <template v-if="!growth">
+ <template v-if="tab==='Прогноз'">
   <nav aria-label="Период"><button v-for="n in periods" :key="n" :aria-pressed="days===n" @click="days=n">{{n===1?'Сутки':n+' дней'}}</button></nav>
   <p>Одно дело в день · важность</p>
   <nav aria-label="Важность дела"><button v-for="w in weights" :key="w" :aria-pressed="weight===w" @click="weight=w">{{w||'Нет'}}</button></nav>
@@ -34,9 +48,9 @@ function reset(){ level.value=1;days.value=1;weight.value=2;growth.value=false }
   <article>
    <small>ЗА ПЕРИОД · {{days}} СУТ.</small>
    <div class="line">Производство <b>{{result.rate}} × 24 × {{days}} = {{fmt(result.base)}}</b></div>
-   <div class="line">Награда <b>{{result.rate}} × {{weight}} × {{days}} = {{fmt(result.reward)}}</b></div>
+   <div class="line">Награда <b>{{payout('task',weight,chapter)}} × {{days}} = {{fmt(result.reward)}}</b></div>
    <div class="line">Всего <strong>{{fmt(result.total)}}</strong></div>
-   <p>Каждая единица важности добавляет час выработки в день. Период и важность меняются в прогнозе.</p>
+   <p>Дело сразу даёт древесину по главе и важности. Выработка лесопилки остаётся прежней.</p>
   </article>
  </template>
  <section class="price">
@@ -49,6 +63,7 @@ function reset(){ level.value=1;days.value=1;weight.value=2;growth.value=false }
   <b v-else>Достигнут максимальный уровень</b>
  </section>
  <p class="note">Пробный расчёт с нуля на одном уровне. Улучшение в конце периода. Запасы не меняются.</p>
+ </template>
 </main>
 </template>
 <style scoped>
@@ -72,4 +87,9 @@ article{padding:14px}
 .price .line:last-child{font-size:13px;color:#b5ded4}
 .note{font-size:12px;line-height:1.4}
 @media(max-height:650px){.scene{margin-bottom:7px}nav{margin-bottom:6px}article,.price{padding:10px 12px}.line,.price{margin-top:7px}p{margin:6px 0}.note{margin-bottom:0}main{padding-bottom:5px}}
+.chapter{display:flex;align-items:center;gap:4px;font-size:13px;margin-bottom:9px}
+.chapter label{flex:1}
+.chapter input,.chapter button{width:44px;padding:2px;text-align:center;font-size:16px}
+.chapter input{width:55px;appearance:textfield}
+.chapter button:disabled{opacity:.4}
 </style>
