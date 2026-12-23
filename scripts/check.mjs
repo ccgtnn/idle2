@@ -7,7 +7,7 @@ export function check(root='src'){
  const files=globSync('**/*',{cwd:root,withFileTypes:true}).filter(d=>d.isFile()).map(d=>relative(root,resolve(d.parentPath,d.name)))
  const edges=new Map()
  for(const file of files){
-  if(file.endsWith('.css'))continue
+  if(file.endsWith('.css')||file==='apps/fellaria.webp')continue
   if(!/\.(vue|ts)$/.test(file))throw Error(file)
   const source=readFileSync(resolve(root,file),'utf8')
   const desc=file.endsWith('.vue')?parse(source).descriptor:null

@@ -53,7 +53,7 @@ try{
   // Both URLs share the original diary snapshot on the same origin.
   await page.goto(base+'diary.html')
   await see('Чтение')
-  assert.equal(await page.title(),'special · Idle II')
+  assert.equal(await page.title(),'Pip-Boy · Idle II')
   await page.getByLabel('Силовая').check()
   await page.goto(base+'special.html')
   assert(await page.getByLabel('Силовая').isChecked())

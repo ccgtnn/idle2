@@ -31,12 +31,16 @@ try{
   }
  },{personal,lab})
  const click=name=>page.getByRole('button',{name,exact:true}).click()
- const enter=()=>click('Чемоданчик')
+ const enter=()=>click('Pip-Boy')
  const read=key=>page.evaluate(k=>localStorage.getItem(k),key)
  const isolated=async()=>assert.deepEqual(await page.evaluate(()=>window.cross),[])
  for(const height of [604,707,800]){
   await page.setViewportSize({width:360,height})
   await page.goto(base)
+  const scene=page.locator('.scene img')
+  await scene.evaluate(img=>img.decode())
+  assert(await scene.evaluate(img=>img.naturalWidth>0&&img.src.startsWith('data:image/webp;')&&
+   img.clientWidth===innerWidth&&img.clientHeight===innerHeight))
   const btn=await page.locator('.case').boundingBox()
   assert(btn.x>180&&btn.y+btn.height<=height&&btn.height>=44)
   await enter()

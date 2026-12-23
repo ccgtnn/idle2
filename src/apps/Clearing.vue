@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {ref} from 'vue'
-defineProps<{background?:string,music?:string}>()
+defineProps<{music?:string}>()
 defineEmits<{open:[]}>()
 const track=ref<HTMLAudioElement>()
 const playing=ref(false)
@@ -14,7 +14,7 @@ async function toggle(){
 <template>
  <main class="clearing" aria-label="Феллария">
   <div class="scene" aria-hidden="true">
-   <img v-if="background" :src="background" alt="">
+   <img src="./fellaria.webp" alt="">
    <slot name="buildings"/>
    <slot name="companions"/>
    <div class="sun"></div>
@@ -39,21 +39,21 @@ async function toggle(){
      <path d="M44 32l6 8-6 9-6-9Z" fill="#85ffeb" stroke="#1a5655"/>
     </g>
    </svg>
-   Чемоданчик
+   Pip-Boy
   </button>
  </main>
 </template>
 <style scoped>
 .clearing{position:relative;isolation:isolate;width:100%;max-width:none;height:var(--scene-height,100dvh);min-height:0;overflow:hidden;padding:0;background:#183e3e}
-.scene{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 55% 65%,#cfdb83 0%,#84aa59 21%,transparent 46%),radial-gradient(ellipse at 60% 26%,#d6f3c4,#428a77 32%,#164d48 58%,#082937 82%)}
-.scene img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+.scene{position:absolute;inset:0;pointer-events:none;background:#193f35}
+.scene img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:50% 58%}
 .scene::after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 78%,#03182180)}
 .sun{position:absolute;inset:0;background:linear-gradient(121deg,transparent 30%,#fff6c62b 34%,transparent 40%,#fff8ce25 42%,transparent 48%);animation:breathe 9s ease-in-out infinite alternate}
 i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fffee1;box-shadow:0 0 6px 2px #ffe66d99;animation:float 8s ease-in-out infinite}
 @keyframes float{0%,100%{opacity:0;transform:translate(0,16px)}42%{opacity:.9}85%{opacity:0;transform:translate(14px,-44px)}}
 @keyframes breathe{to{opacity:.35}}
 @media(prefers-reduced-motion:reduce){i,.sun{animation:none}i{opacity:.45}}
-button{position:absolute;right:max(16px,env(safe-area-inset-right));color:#fff4d2;font-weight:650;font-size:14px;text-shadow:0 2px 3px #031417,0 0 4px #031417}
+button{position:absolute;right:max(16px,env(safe-area-inset-right));color:#fff4d2;font-weight:650;font-size:15px;text-shadow:0 2px 3px #031417,0 0 4px #031417}
 .case{bottom:max(16px,env(safe-area-inset-bottom));padding:5px 10px 10px;background:radial-gradient(ellipse at 50% 85%,#09252cb8,transparent 72%);border:0}
 .case svg{width:66px;margin:0 auto 3px;filter:drop-shadow(0 3px 3px #031720a8)}
 .case:active{transform:scale(.94)}

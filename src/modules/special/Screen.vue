@@ -130,7 +130,7 @@ function submit(){
 <main @click.capture="feedback" :class="{tuning:transition>0}">
  <div v-if="tab===0&&!kind" class="beam" aria-hidden="true"></div>
  <div v-if="transition" :key="transition" class="static" @animationend.self="transition=0" aria-hidden="true"></div>
- <header><button v-if="home" class="home" @click="home">‹ Поляна</button><b v-else>Чемоданчик</b>
+ <header><button v-if="home" class="home" @click="home">‹ Поляна</button><b v-else>Pip-Boy</b>
   <button class="sound" :aria-pressed="audible" aria-label="Звук" @click="toggleAudio">
    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3Z"/>
     <path v-if="audible" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path v-else d="m15 9 6 6m0-6-6 6"/></svg>
