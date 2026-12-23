@@ -1,6 +1,7 @@
 import {globSync,readFileSync,existsSync} from 'node:fs'
 import {dirname,resolve,relative} from 'node:path'
 import ts from 'typescript'
+import {context} from './context.mjs'
 import {parse} from 'vue/compiler-sfc'
 export function check(root='src'){
  const files=globSync('**/*',{cwd:root,withFileTypes:true}).filter(d=>d.isFile()).map(d=>relative(root,resolve(d.parentPath,d.name)))
@@ -52,6 +53,6 @@ if(process.argv[1]===import.meta.filename){
   if(!existsSync('tests/'+name+'.test.ts'))throw Error('Missing test '+name)
  }
  if(process.argv[2]==='ctx'){
-  for(const [f,to] of edges)if([f,...to].some(x=>x.includes(process.argv[3]??'')))console.log(f,'→',to.join(', '))
+  console.log(context(edges,process.argv[3]).join('\n'))
  }else console.log('Границы проверены')
 }
