@@ -1,14 +1,15 @@
-import {items as atlas} from './art'
+import {items as atlas,skillBook} from './art'
 // Only earned quantities. The sandbox's opening amounts and copy counters stay outside.
 export const catalog={
  crystals:['Кристаллы',11],gold:['Золото',10],xp:['Опыт героинь',9],essence:['Эссенция',13],wood:['Древесина',15],
  gift:['Подарок',24],capsule:['Капсула времени',4],ticket_normal:['Билет призыва',6],
- ticket_gold:['Золотой билет',5],skill_book:['Книга навыков',22,3],chest_sr:['Сундук SR',1],chest_ssr:['Сундук SSR',0]
+ ticket_gold:['Золотой билет',5],skill_book:['Книга навыков',null],chest_sr:['Сундук SR',1],chest_ssr:['Сундук SSR',0]
 } as const
 export type Item=keyof typeof catalog
 export type Wallet=Partial<Record<Item,number>>
 export function icon(id:Item){
  const tile=catalog[id][1]
+ if(tile===null)return {backgroundImage:'url('+skillBook+')',backgroundSize:'100% 100%'}
  return {backgroundImage:'url('+atlas+')',backgroundPosition:(tile%5*25)+'% '+Math.floor(tile/5)*25+'%'}
 }
 export function credit(balance:Wallet,amounts:Wallet){

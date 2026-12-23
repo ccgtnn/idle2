@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {backpack} from '../art'
 import {computed,ref,watch,onUnmounted} from 'vue'
 import type {Progress} from './session'
 import {credit,catalog,type Wallet} from '../../modules/inventory/wallet'
@@ -19,11 +20,7 @@ onUnmounted(()=>clearTimeout(timer))
 </script>
 <template>
  <button v-if="!inside" class="stock" @click="panel?.showModal()" aria-label="Запасы">
-  <svg viewBox="0 0 60 54" aria-hidden="true">
-   <path fill="#163b39" stroke="#f4cd85" stroke-width="3" d="M5 26v-8q0-10 10-10h30q10 0 10 10v26H5Z"/>
-   <path stroke="#d19b58" stroke-width="4" d="M4 25h52M14 9v35M46 9v35"/>
-   <path fill="#8ffff0" stroke="#edcb82" stroke-width="2" d="m30 16 7 9-7 10-7-10Z"/>
-  </svg>Запасы
+  <img :src="backpack" alt="">Запасы
  </button>
  <Transition name="rise">
   <div v-if="reward.length" role="status" class="award">
@@ -51,7 +48,7 @@ onUnmounted(()=>clearTimeout(timer))
 </template>
 <style scoped>
 .stock{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));padding:5px 10px 10px;font-weight:650;color:#fff4d2;text-shadow:0 2px 4px black;border:0;background:radial-gradient(ellipse at 50% 85%,#09252cb8,transparent 72%)}
-.stock svg{width:59px;margin:auto auto 4px;filter:drop-shadow(0 3px 3px #031720a8)}
+.stock img{display:block;width:64px;height:64px;margin:0 auto 3px;filter:drop-shadow(0 3px 3px #031720a8)}
 .award,dialog{background:linear-gradient(155deg,#174e49fa,#091f29fa 75%);color:#fff1c6;border:1px solid #ecca85;border-radius:18px;box-shadow:0 10px 36px #00191ed9,inset 0 0 0 4px #10252a,inset 0 0 0 5px #a68b5159}
 .award{position:fixed;top:max(10px,env(safe-area-inset-top));left:4%;width:92%;text-align:center;z-index:8;pointer-events:none;padding:12px 8px 14px}
 .award strong{display:block;letter-spacing:1px;font:18px Georgia,serif;margin-bottom:9px;text-shadow:0 0 14px #ffbd56aa}

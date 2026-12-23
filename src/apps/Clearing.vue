@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {terminal} from './art'
 import {ref} from 'vue'
 defineProps<{music?:string}>()
 defineEmits<{open:[]}>()
@@ -25,21 +26,7 @@ async function toggle(){
    <button class="music" :aria-pressed="playing" aria-label="Музыка" @click="toggle">♫</button>
   </template>
   <button class="case" @click="$emit('open')">
-   <svg viewBox="0 0 88 72" aria-hidden="true">
-    <defs>
-     <linearGradient id="brass" x2="0" y2="1"><stop stop-color="#fff2bb"/><stop offset=".48" stop-color="#e8b663"/><stop offset="1" stop-color="#9e5c2e"/></linearGradient>
-    </defs>
-    <g stroke="#1a211c" stroke-width="2">
-     <rect x="21" y="2" width="41" height="68" rx="9" fill="#705236"/>
-     <path d="M29 4v63m24-63v63" stroke="#dfae6c" stroke-dasharray="3 3"/>
-     <rect x="4" y="11" width="80" height="50" rx="12" fill="url(#brass)"/>
-     <rect x="8" y="15" width="72" height="42" rx="8" fill="#394f46"/>
-     <rect x="12" y="19" width="49" height="34" rx="6" fill="#05271d"/>
-     <path d="M16 38h9l5-9 6 16 6-21 5 14h10" fill="none" stroke="#83ffac" stroke-width="2.6"/>
-     <circle cx="71" cy="28" r="7" fill="url(#brass)"/>
-     <circle cx="71" cy="46" r="5" fill="#73ffb7"/>
-    </g>
-   </svg>
+   <img :src="terminal" alt="">
    Pip-Boy
   </button>
  </main>
@@ -56,7 +43,7 @@ i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fffee1;bo
 @media(prefers-reduced-motion:reduce){i,.sun{animation:none}i{opacity:.45}}
 button{position:absolute;right:max(16px,env(safe-area-inset-right));color:#fff4d2;font-weight:650;font-size:15px;text-shadow:0 2px 3px #031417,0 0 4px #031417}
 .case{bottom:max(16px,env(safe-area-inset-bottom));padding:5px 10px 10px;background:radial-gradient(ellipse at 50% 85%,#09252cb8,transparent 72%);border:0}
-.case svg{width:66px;margin:0 auto 3px;filter:drop-shadow(0 3px 3px #031720a8)}
+.case img{display:block;width:64px;height:64px;margin:0 auto 3px;filter:drop-shadow(0 3px 3px #031720a8)}
 .case:active{transform:scale(.94)}
 .music{top:max(16px,env(safe-area-inset-top));border-radius:50%;width:44px;font-size:22px}
 </style>
