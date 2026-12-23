@@ -23,10 +23,4 @@ img,span{position:absolute;width:72%;height:88%;object-fit:contain;mix-blend-mod
 span{background:center / contain no-repeat;filter:blur(6px);opacity:.28;animation:halo 3.8s ease-in-out infinite alternate}
 @keyframes halo{from{opacity:.16}to{opacity:.52}}
 @media(prefers-reduced-motion:reduce){span{animation:none}}
-figure::before,figure::after{
- content:"";position:absolute;width:13%;height:clamp(2px,.48dvh,5px);
- background:var(--ink);box-shadow:0 0 5px #78ff8180;
-}
-figure::before{top:1%}
-figure::after{bottom:1%}
 </style>
