@@ -24,6 +24,12 @@ const duration=(m:number)=>m? (m>=60?Math.floor(m/60)+' ч ':'')+(m%60?m%60+' м
 const kind=ref<Entry['kind']>(), editing=ref<number>(), error=ref('')
 const title=ref(''),done=ref(true),importance=ref<Importance>(1)
 const from=ref('00:30'),to=ref('08:30')
+const bedField=ref<HTMLInputElement>()
+const wakeField=ref<HTMLInputElement>()
+function readTimes(){
+ from.value=bedField.value?.value??''
+ to.value=wakeField.value?.value??''
+}
 const yesterday=computed(()=>from.value>to.value)
 function open(key:Entry['kind'],r?:Entry){
  if(key==='sleep')r??=result.value.night
@@ -39,9 +45,13 @@ function describe(t:Training){
 }
 function submit(){
  try{
-  const key=kind.value!
+  const key=kind.value
+  if(!key)return
   if(key==='training')return
   if(key==='sleep'){
+   readTimes()
+   if(!from.value||!to.value)throw Error('Укажите время отбоя и подъёма')
+   if(from.value===to.value)throw Error('Отбой и подъём не могут совпадать')
    const start=instant(initial,from.value,yesterday.value)
    const end=instant(initial,to.value,false)
    const now=Math.max(labNow.value,end)
@@ -64,19 +74,19 @@ function submit(){
  <div class="panel">
  <form v-if="kind" @submit.prevent="submit">
   <template v-if="kind==='sleep'">
-   <label>Отбой · {{yesterday?'22 декабря':'23 декабря'}}<input type="time" required v-model="from"></label>
-   <label>Подъём · 23 декабря<input type="time" required v-model="to"></label>
+   <label>Отбой · {{yesterday?'22 декабря':'23 декабря'}}<input type="time" required ref="bedField" v-model="from" @change="readTimes"></label>
+   <label>Подъём · 23 декабря<input type="time" required ref="wakeField" v-model="to" @change="readTimes"></label>
    <p>Если время отбоя позже подъёма, отбой относится ко вчерашнему дню. Цель 23:00–09:00, минимум 7 ч. Ниже {{poorSleepBelow}} баллов — плохой сон.</p>
   </template>
   <template v-else>
-   <label>Название<input required maxlength="60" v-model="title" :placeholder="kind==='task'?'Прочитать главу':'Зарядка'"></label>
+   <label>Название<input required maxlength="60" v-model="title" @keydown.enter.prevent="submit" :placeholder="kind==='task'?'Прочитать главу':'Зарядка'"></label>
    <p>Важность дела</p>
    <nav aria-label="Важность"><button v-for="n in levels" :key="n" type="button" :class="{on:importance===n}" :aria-pressed="importance===n" @click="importance=n">{{n}}</button></nav>
    <p>Вес для награды за выполнение ×{{importance}}</p>
    <label><input type="checkbox" v-model="done"> Выполнено</label>
   </template>
   <p role="alert">{{error}}</p>
-  <button class="gold">Сохранить</button><button type="button" @click="kind=undefined">Отмена</button>
+  <button type="button" class="gold" @click="submit">Сохранить</button><button type="button" @click="kind=undefined">Отмена</button>
  </form>
  <template v-else-if="tab===0">
   <div class="scan">
