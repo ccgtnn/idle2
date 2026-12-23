@@ -20,11 +20,11 @@ h1,h2{font:700 16px monospace;letter-spacing:1px;margin:0}
 h1{flex:2;text-align:right}
 h2{display:flex;justify-content:space-between;align-items:center;color:var(--dim);margin:15px 0 9px;font-size:14px}
 .panel{flex:1;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-.scan{display:grid;grid-template-columns:1fr 48% 1fr;align-items:center;height:clamp(130px,32dvh,320px);text-align:center}
+.scan{display:grid;grid-template-columns:1fr 48% 1fr;align-items:center;height:clamp(78px,21dvh,255px);text-align:center}
 .scan div{color:var(--dim);font-size:13px;letter-spacing:1px}
 .scan b{display:block;font-size:clamp(16px,4.8vw,22px);margin-top:5px;color:var(--ink);letter-spacing:0}
 .scan svg{height:100%;min-height:0;filter:drop-shadow(0 0 4px #55ff633b)}
-.tile{display:flex;align-items:center;gap:10px;padding:0 9px;border:0;border-top:1px solid var(--line);min-height:clamp(48px,8.4dvh,78px);margin:0;font-weight:bold;font-size:clamp(16px,4.9vw,22px)}
+.tile{display:flex;align-items:center;gap:10px;padding:0 9px;border:0;border-top:1px solid var(--line);min-height:clamp(46px,7dvh,70px);margin:0;font-weight:bold;font-size:clamp(16px,4.9vw,22px)}
 .tile:last-of-type{border-bottom:1px solid var(--line)}
 .tile svg{width:24px;fill:none;stroke:currentColor;stroke-width:2}
 .tile b{margin-left:auto;font-size:15px}
@@ -43,4 +43,4 @@ footer{display:block;background:transparent;padding:0}
 i{flex:1;border:1px solid var(--dim)}
 .lit{background:var(--ink);box-shadow:0 0 7px #68ff7877}
 aside{text-align:center;font-size:11px;letter-spacing:0}
-@media(max-height:620px){.scan{height:24dvh}.tile{min-height:46px}h2{margin-top:6px}}
+@media(max-height:620px){.scan{height:13dvh}.tile{min-height:46px}h2{margin:4px 0}main{gap:3px;padding-top:6px;padding-bottom:4px}.line{padding:5px 0}}

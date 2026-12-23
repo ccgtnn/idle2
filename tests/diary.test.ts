@@ -17,7 +17,7 @@ it('counts sleep once on waking, including exactly 04:00',()=>{
 })
 it('corrects and replays a task without extra progress',()=>{
  const rows=sample(3)
- const task={kind:'task' as const,title:'Исправлено',done:false}
+ const task={kind:'task' as const,title:'Исправлено',done:false,importance:3 as const}
  const changed=save(rows,initial,task,3)
  expect(save(changed,initial,task,3)).toEqual(changed)
  expect(summary(changed,date)).toMatchObject({task:0,total:1,stage:2})
@@ -26,7 +26,22 @@ it('corrects and replays a task without extra progress',()=>{
 })
 it('updates training duration and previews every stage',()=>{
  for(let i=0;i<=3;i++)expect(summary(sample(i),date).stage).toBe(i)
- const training={kind:'training' as const,title:'Жим',minutes:25}
- expect(summary(save(sample(2),initial,training,2),date).training).toBe(25)
- expect(()=>save([],initial,{...training,minutes:-1})).toThrow()
+ const training={kind:'training' as const,strength:false,pushups:10,squats:0,abs:0}
+ const rows=save(sample(2),initial,training)
+ expect(rows).toHaveLength(2)
+ expect(summary(rows,date).training.pushups).toBe(10)
+ expect(()=>save(rows,initial,{...training,abs:-1})).toThrow()
+ expect(()=>save(rows,initial,{...training,squats:1.5})).toThrow()
+ const cleared=save(rows,initial,{...training,pushups:0})
+ expect(summary(cleared,date).stage).toBe(1)
+ expect(summary(save(cleared,initial,{...training,pushups:0,strength:true}),date).stage).toBe(2)
+})
+it('weights only completed tasks and replaces the previous weight',()=>{
+ const task={kind:'task' as const,title:'Книга',done:true,importance:1 as const}
+ const rows=save(sample(3),initial,task)
+ expect(summary(rows,date).rewardWeight).toBe(3)
+ const edited=save(rows,initial,{...task,importance:3},4)
+ expect(summary(edited,date).rewardWeight).toBe(5)
+ expect(summary(save(edited,initial,{...task,done:false},4),date).rewardWeight).toBe(2)
+ expect(()=>save([],initial,{...task,importance:4 as 1})).toThrow()
 })

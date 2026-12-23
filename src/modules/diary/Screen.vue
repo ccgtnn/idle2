@@ -2,8 +2,10 @@
 import {computed,ref} from 'vue'
 import {day,clock} from '../../core/time'
 import {initial,instant,sample} from './lab'
+import Workout from './Training.vue'
+import {type Training,active} from './training'
 import Scout from './Scout.vue'
-import {kinds,save,stages,summary,type Diary,type Entry} from './index'
+import {levels,type Importance,kinds,save,stages,summary,type Diary,type Entry} from './index'
 
 const names={sleep:'Сон',training:'Тренировки',task:'Дела'}
 const paths={
@@ -17,24 +19,27 @@ const result=computed(()=>summary(rows.value,day(initial)))
 const demo=computed(()=>summary(sample(preview.value),day(initial)))
 const duration=(m:number)=>m? (m>=60?Math.floor(m/60)+' ч ':'')+(m%60?m%60+' мин':''):'—'
 const kind=ref<Entry['kind']>(), editing=ref<number>(), error=ref('')
-const title=ref(''),done=ref(true),minutes=ref(30)
+const title=ref(''),done=ref(true),importance=ref<Importance>(1)
 const from=ref('00:30'),to=ref('08:30'),yesterday=ref(false)
 function open(key:Entry['kind'],r?:Entry){
  kind.value=key;editing.value=r?.id;error.value=''
- title.value=r&&r.kind!=='sleep'?r.title:''
+ title.value=r?.kind==='task'?r.title:''
  done.value=r?.kind==='task'?r.done:true
- minutes.value=r?.kind==='training'?r.minutes:30
+ importance.value=r?.kind==='task'?r.importance:1
  from.value=r?.kind==='sleep'?clock(r.start):'00:30'
  to.value=r?.kind==='sleep'?clock(r.end):'08:30'
  yesterday.value=r?.kind==='sleep'&&r.start<instant(initial,'00:00',false)
 }
+function describe(t:Training){
+ return [t.strength?'Силовая':'',t.pushups?'Отжимания '+t.pushups:'',t.squats?'Приседания '+t.squats:'',t.abs?'Пресс '+t.abs:''].filter(Boolean).join(' · ')
+}
 function submit(){
  try{
   const key=kind.value!
+  if(key==='training')return
   rows.value=save(rows.value,initial,key==='sleep'
    ?{kind:key,start:instant(initial,from.value,yesterday.value),end:instant(initial,to.value,false)}
-   :key==='training'?{kind:key,title:title.value,minutes:minutes.value}
-   :{kind:key,title:title.value,done:done.value},editing.value)
+   :{kind:key,title:title.value,done:done.value,importance:importance.value},editing.value)
   kind.value=undefined
   tab.value=0
  }catch(e){error.value=(e as Error).message}
@@ -56,8 +61,10 @@ function submit(){
   </template>
   <template v-else>
    <label>Название<input required maxlength="60" v-model="title" :placeholder="kind==='task'?'Прочитать главу':'Зарядка'"></label>
-   <label v-if="kind==='training'">Минуты<input type="number" inputmode="numeric" min="1" max="1440" required v-model.number="minutes"></label>
-   <label v-else><input type="checkbox" v-model="done"> Выполнено</label>
+   <p>Важность дела</p>
+   <nav aria-label="Важность"><button v-for="n in levels" :key="n" type="button" :class="{on:importance===n}" :aria-pressed="importance===n" @click="importance=n">{{n}}</button></nav>
+   <p>Вес для награды за выполнение ×{{importance}}</p>
+   <label><input type="checkbox" v-model="done"> Выполнено</label>
   </template>
   <p role="alert">{{error}}</p>
   <button class="gold">Сохранить</button><button type="button" @click="kind=undefined">Отмена</button>
@@ -66,27 +73,34 @@ function submit(){
   <div class="scan">
    <div>Дата<b>23 дек</b></div><Scout/><div>Екб<b>{{clock(initial)}}</b></div>
   </div>
-  <h2>Дневник <span>Добавить</span></h2>
-  <button v-for="k in kinds" :key="k" class="tile" @click="open(k)">
+  <h2>Дневник <span>Вес дел · {{result.rewardWeight}}</span></h2>
+  <template v-for="k in kinds" :key="k">
+  <Workout v-if="k==='training'" :value="result.training" @change="rows=save(rows,initial,$event)"/>
+  <button v-else class="tile"  @click="open(k)">
    <svg viewBox="0 0 24 24"><path :d="paths[k]"/></svg>{{names[k]}}
    <b>{{k==='task'?result.task+' / '+result.total:duration(result[k])}}</b><em>＋</em>
   </button>
-  <p>Исправить запись можно в истории.</p>
+  </template>
  </template>
  <template v-else-if="tab===1">
   <h2>История</h2>
   <p v-if="!rows.length">Пока нет записей. Добавьте первую в разделе «Сегодня».</p>
-  <button v-for="r in [...rows].reverse()" :key="r.id" @click="open(r.kind,r)">
-   {{r.kind==='sleep'?'Сон · '+clock(r.start)+' – '+clock(r.end):r.title+' · '+(r.kind==='training'?duration(r.minutes):r.done?'Выполнено':'В плане')}}
-   <span>{{r.date.slice(8)}} декабря · Изменить</span>
-  </button>
+  <template v-for="r in [...rows].reverse()" :key="r.id">
+   <button v-if="r.kind==='training'" @click="tab=0">
+    {{describe(r)}}<span>Изменить в разделе «Сегодня»</span>
+   </button>
+   <button v-else @click="open(r.kind,r)">
+    {{r.kind==='sleep'?'Сон · '+clock(r.start)+' – '+clock(r.end):r.title+' · '+(r.done?'Выполнено':'В плане')}}
+    <span>{{r.date.slice(8)}} декабря · {{r.kind==='task'?'Важность '+r.importance+' · ':''}}Изменить</span>
+   </button>
+  </template>
  </template>
  <template v-else>
   <h2>Развитие</h2>
   <p>Пример дня. Ваши записи сохранятся при просмотре.</p>
   <nav><button v-for="(s,n) in stages" :key="s" :class="{on:preview===n}" @click="preview=n">{{n}} / 3</button></nav>
   <strong>{{stages[preview]}}</strong>
-  <p v-for="k in kinds" :key="k" class="line">{{names[k]}}<b>{{k==='task'?demo.task:duration(demo[k])}}</b></p>
+  <p v-for="k in kinds" :key="k" class="line">{{names[k]}}<b>{{k==='task'?demo.task:k==='training'?(active(demo.training)?'✓':'—'):duration(demo.sleep)}}</b></p>
  </template>
  </div>
  <footer>

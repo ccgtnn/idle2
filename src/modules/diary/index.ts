@@ -1,8 +1,11 @@
 import {day, minute} from '../../core/time'
 
+import {active,emptyTraining,validateTraining,type Training} from './training'
+export const levels=[1,2,3] as const
+export type Importance=typeof levels[number]
 export type RecordData =
- | {kind:'task', title:string, done:boolean}
- | {kind:'training', title:string, minutes:number}
+ | {kind:'task', title:string, done:boolean, importance:Importance}
+ | Training
  | {kind:'sleep', start:number, end:number}
 export type Entry = RecordData & {id:number, date:string}
 export type Diary = readonly Entry[]
@@ -11,6 +14,10 @@ export const stages = ['Начало дня','Первый результат','
 
 // Sleep belongs to the game day of waking. Other entries keep their original day on edit.
 export function save(rows:Diary, now:number, data:RecordData, id?:number):Diary {
+ if(data.kind==='training'){
+  validateTraining(data)
+  id??=rows.find(r=>r.kind==='training'&&r.date===day(now))?.id
+ }
  const previous=rows.find(row=>row.id===id)
  if(id!==undefined && previous?.kind!==data.kind)throw Error('Запись не найдена')
  let date=previous?.date??day(now)
@@ -21,11 +28,13 @@ export function save(rows:Diary, now:number, data:RecordData, id?:number):Diary 
   if(rows.some(r=>r.id!==id&&r.kind==='sleep'&&r.start<end&&start<r.end))
    throw Error('Этот сон уже учтён полностью или частично')
   date=day(end)
+ }else if(data.kind==='training'){
+  if(!active(data))return rows.filter(r=>r.id!==id)
+  data={kind:'training',strength:data.strength,pushups:data.pushups,squats:data.squats,abs:data.abs}
  }else{
+  if(!levels.includes(data.importance))throw Error('Важность от 1 до 3')
   const title=data.title.trim()
   if(!title||title.length>60)throw Error('Введите название до 60 символов')
-  if(data.kind==='training'&&(!Number.isInteger(data.minutes)||data.minutes<1||data.minutes>1440))
-   throw Error('Укажите от 1 до 1440 целых минут')
   data={...data,title}
  }
  const entry={...data,date,id:id??(rows.at(-1)?.id??0)+1}
@@ -33,13 +42,13 @@ export function save(rows:Diary, now:number, data:RecordData, id?:number):Diary 
 }
 
 export function summary(rows:Diary,date:string){
- let sleep=0, training=0, task=0, total=0
+ let sleep=0, training:Training=emptyTraining(), rewardWeight=0, task=0, total=0
  for(const r of rows){
   if(r.date!==date)continue
   if(r.kind==='sleep')sleep+=(r.end-r.start)/minute
-  if(r.kind==='training')training+=r.minutes
-  if(r.kind==='task'){total++; if(r.done)task++}
+  if(r.kind==='training')training=r
+  if(r.kind==='task'){total++; if(r.done){task++;rewardWeight+=r.importance}}
  }
- const stage=[sleep,training,task].filter(n=>n>0).length
- return {sleep,training,task,total,stage}
+ const stage=[sleep,Number(active(training)),task].filter(n=>n>0).length
+ return {sleep,training,task,total,stage,rewardWeight}
 }
