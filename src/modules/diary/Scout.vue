@@ -15,9 +15,6 @@ defineProps<{state:keyof typeof poses}>()
 figure{
  margin:0;position:relative;height:100%;width:100%;min-height:0;
  display:grid;place-items:center;mix-blend-mode:screen;
- --bar:linear-gradient(var(--ink) 0 0);
- background:var(--bar) 5% 34%,var(--bar) 95% 34%,var(--bar) 5% 73%,var(--bar) 95% 73%;
- background-size:12% 3%;background-repeat:no-repeat;
 }
 img,span{position:absolute;width:72%;height:88%;object-fit:contain;mix-blend-mode:screen}
 span{background:center / contain no-repeat;filter:blur(6px);opacity:.28;animation:halo 3.8s ease-in-out infinite alternate}
