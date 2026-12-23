@@ -141,6 +141,8 @@ try{
  await writer.getByText('Сохранено на устройстве',{exact:true}).waitFor()
  await writer.close()
  const committed=await state()
+ // Let the previous successful award finish its exit transition before testing the conflict.
+ await page.locator('.award').waitFor({state:'detached',timeout:8000})
  await click('Убавить · Отжимания')
  await page.locator('footer').getByText(/Другая вкладка/).waitFor()
  await click('История')
