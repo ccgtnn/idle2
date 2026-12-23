@@ -1,0 +1,51 @@
+import {type Diary,type Fact} from '../../modules/special'
+import {decode,encode} from '../../modules/special/ui'
+import {balance,quote,type RateState} from '../../modules/economy/earned'
+import {credit,type Wallet} from '../../modules/inventory/wallet'
+import {day} from '../../core/time'
+import {advance,emptyLimits,type Limits} from './limits'
+import type {Snapshot} from './storage'
+
+export type Receipt=Fact&ReturnType<typeof quote>&{
+ from:number,at:number,day:string,chapter:number,rate:string,operation:string,revision:number
+}
+export type Game=Snapshot&{
+ rows:Diary,limits:Limits,maxReachedChapter:number,rates:RateState,wallet:Wallet,recent:Receipt[]
+}
+export function initialGame(rows:Diary,seed:number):Game{
+ const limits=emptyLimits()
+ advance(limits,rows,balance.excellent,true)
+ return {version:2,migrated:true,revision:0,frozen:false,rows,limits,maxReachedChapter:balance.startChapter,
+  rates:{seed,carry:{},reps:{}},wallet:{},recent:[]}
+}
+export function validateGame(s:Game,today:string){
+ decode(encode(s.rows),today)
+ credit({},s.wallet)
+ if(!Array.isArray(s.recent)||!s.limits?.paid||!s.limits.baseline||!s.rates?.carry||!s.rates.reps||
+  !Number.isSafeInteger(s.limits.lastId)||s.limits.lastId<(s.rows.at(-1)?.id??0)||
+  !Number.isSafeInteger(s.rates.seed)||!Number.isSafeInteger(s.maxReachedChapter)||s.maxReachedChapter<1)
+  throw Error('Не удалось проверить прогресс')
+}
+export type Update={rows:Diary,restore:boolean,at:number,id:string,chapter:number}
+// Only app code joins personal rows with economic facts. No personal text in receipts.
+export function settle(s:Game,update:Update){
+ const {rows,at,restore,id}=update
+ const existing=new Map(s.rows.map(r=>[r.id,r]))
+ for(const r of rows){
+  const old=existing.get(r.id)
+  if(old&&(r.kind!==old.kind||(restore&&r.kind==='task'&&old.kind==='task'&&(r.date!==old.date||r.title!==old.title))))
+   throw Error('Совпали номера разных записей. Сверьте копии дневника.')
+  if(!restore&&!old&&r.kind!=='training'&&r.id<=s.limits.lastId)throw Error('Номер уже использован')
+ }
+ s.maxReachedChapter=Math.max(s.maxReachedChapter,update.chapter)
+ const due=advance(s.limits,rows,balance.excellent,restore)
+ const receipts:Receipt[]=[]
+ for(const fact of due){
+  const grant=quote(s.rates,fact,s.maxReachedChapter)
+  s.wallet=credit(s.wallet,grant.amounts)
+  receipts.push({...fact,...grant,at,operation:id,revision:s.revision+1,day:day(at),chapter:s.maxReachedChapter,rate:balance.version})
+ }
+ s.recent=[...receipts,...s.recent].slice(0,60)
+ s.rows=rows
+ return receipts
+}
