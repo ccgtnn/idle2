@@ -25,3 +25,7 @@ it('separate saves, replay, abort, two writers',async()=>{
  expect((await write(g,w,'start',0,()=>{})).world).toEqual(w)
  a.close();b.close();g.close()
 })
+it('Перед рассветом → 04:00, then one hour and a flash',()=>{
+ const s=apply(apply(apply(w,next(1)),next(61)),{kind:'light'})
+ expect([day(s.time),s.work/minute,s.flashes]).toEqual(['2026-12-23',58,1])
+})

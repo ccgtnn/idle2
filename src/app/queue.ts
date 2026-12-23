@@ -1,0 +1,8 @@
+export function serial(){
+  let tail=Promise.resolve()
+  return (task:()=>Promise<void>)=>{
+    const current=tail.then(task)
+    tail=current.catch(()=>{})
+    return current
+  }
+}

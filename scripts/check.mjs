@@ -20,12 +20,13 @@ export function check(root='src'){
    if(n.kind===ts.SyntaxKind.ImportKeyword||ts.isIdentifier(n)&&n.text==='require')throw Error('dynamic '+file)
    if(n.moduleSpecifier){
     const p=n.moduleSpecifier.text
-    if(!pure&&p==='vue')return
+    if((!pure||file.endsWith('.vue')||file.endsWith('start.ts'))&&p==='vue')return
     if(!p.startsWith('.'))throw Error('external '+file)
     const base=relative(root,resolve(root,dirname(file),p))
     const target=[base,base+'.ts',base+'/index.ts'].find(x=>files.includes(x))
     if(!target)throw Error('unknown '+p)
     const [a,m]=target.split('/')
+    if(target==='style.css')return
     if(pure&&a!=='core'&&!(area==='modules'&&a===area&&m===mod))throw Error('boundary '+file+' -> '+target)
     if(!pure&&a==='modules'&&target!=='modules/'+m+'/index.ts')throw Error('private '+target)
     links.push(target)

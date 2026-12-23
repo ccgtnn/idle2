@@ -1,6 +1,6 @@
 {
   "name": "idle2",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "private": true,
   "scripts": {
@@ -8,7 +8,8 @@
     "ctx": "node scripts/check.mjs ctx",
     "test": "vitest run",
     "build": "vue-tsc --noEmit && vite build && node scripts/inline.mjs",
-    "verify": "node scripts/check.mjs && npm test && npm run build"
+    "verify": "node scripts/check.mjs && npm test && npm run build",
+    "mobile": "node scripts/browser.mjs"
   },
   "dependencies": {
     "vue": "^3.5.48"
@@ -16,6 +17,7 @@
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.1.2",
     "fake-indexeddb": "^6.2.9",
+    "playwright-core": "^1.66.1",
     "typescript": "^5.9.3",
     "vite": "^7.3.8",
     "vitest": "^4.1.12",
