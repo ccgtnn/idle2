@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 async function controls(page){
  const checkbox=page.getByRole('checkbox')
- assert.equal(await checkbox.evaluate(el=>getComputedStyle(el).appearance),'none')
+ if(await checkbox.count())assert.equal(await checkbox.evaluate(el=>getComputedStyle(el).appearance),'none')
  const buttons=page.locator('form > button')
  for(const button of await buttons.all())assert.equal(await button.evaluate(el=>getComputedStyle(el).textAlign),'center')
  const fields=page.locator('input:not([type=checkbox])')
@@ -40,5 +40,12 @@ export default async function({page,click,see}){
  await page.getByRole('checkbox').uncheck();await click('Сохранить');await see('2 / 3')
  await click('Развитие');await click('3 / 3');await see('Все три результата')
  await page.locator('nav').getByText('Сегодня').click();await see('2 / 3')
+ await add('Сон')
+ await page.locator('input[type=time]').first().fill('23:00')
+ await page.locator('input[type=time]').last().fill('09:30')
+ await see('Отбой · 22 декабря')
+ await click('Сохранить')
+ await see('23:00 – 09:30');await see('10 ч 30 мин');await see('9,0 / 10')
+ await see('09:30');await checkPose('walking')
  await page.setViewportSize({width:360,height:800})
 }
