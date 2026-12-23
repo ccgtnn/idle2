@@ -1,5 +1,5 @@
 import {sleepScore,pose} from './status'
-import {day, minute} from '../../core/time'
+import {calendarDate, day, minute} from '../../core/time'
 
 import {active,emptyTraining,validateTraining,type Training} from './training'
 export const levels=[1,2,3] as const
@@ -13,7 +13,7 @@ export type Diary = readonly Entry[]
 export const kinds = ['sleep','training','task'] as const
 export const stages = ['Начало дня','Первый результат','Два результата','Все три результата']
 
-// Sleep belongs to the game day of waking. Other entries keep their original day on edit.
+// Sleep belongs to the calendar date of waking. Other entries keep their original day on edit.
 export function save(rows:Diary, now:number, data:RecordData, id?:number):Diary {
  if(data.kind==='training'){
   validateTraining(data)
@@ -26,9 +26,11 @@ export function save(rows:Diary, now:number, data:RecordData, id?:number):Diary 
   const {start,end}=data
   if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start>=end||end>now||end-start>1440*minute)
    throw Error('Проверьте время сна и пробуждения')
+  date=calendarDate(end)
+  if(rows.some(r=>r.id!==id&&r.kind==='sleep'&&r.date===date))
+   throw Error('Сон за эту дату уже записан. Откройте его для правки.')
   if(rows.some(r=>r.id!==id&&r.kind==='sleep'&&r.start<end&&start<r.end))
    throw Error('Этот сон уже учтён полностью или частично')
-  date=day(end)
  }else if(data.kind==='training'){
   if(!active(data))return rows.filter(r=>r.id!==id)
   data={kind:'training',strength:data.strength,pushups:data.pushups,squats:data.squats,abs:data.abs}
@@ -42,19 +44,16 @@ export function save(rows:Diary, now:number, data:RecordData, id?:number):Diary 
  return previous?rows.map(r=>r.id===id?entry:r):[...rows,entry]
 }
 
-export function summary(rows:Diary,date:string){
- let night:Extract<Entry,{kind:"sleep"}>|undefined
- let sleep=0, training:Training=emptyTraining(), rewardWeight=0, task=0, total=0
+export function summary(rows:Diary,date:string,wakeDate=date){
+ const night=rows.find((r):r is Extract<Entry,{kind:'sleep'}>=>r.kind==='sleep'&&r.date===wakeDate)
+ const sleep=night?(night.end-night.start)/minute:0
+ let training:Training=emptyTraining(), rewardWeight=0, task=0, total=0
  for(const r of rows){
   if(r.date!==date)continue
-  if(r.kind==='sleep'){
-   sleep+=(r.end-r.start)/minute
-   if(!night||r.end-r.start>night.end-night.start)night=r
-  }
   if(r.kind==='training')training=r
   if(r.kind==='task'){total++; if(r.done){task++;rewardWeight+=r.importance}}
  }
  const stage=[sleep,Number(active(training)),task].filter(n=>n>0).length
  const score=night?sleepScore(night.start,night.end):null
- return {score,character:pose(training.strength,score),sleep,training,task,total,stage,rewardWeight}
+ return {night,score,character:pose(training.strength,score),sleep,training,task,total,stage,rewardWeight}
 }

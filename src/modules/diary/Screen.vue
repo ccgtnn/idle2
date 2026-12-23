@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed,ref} from 'vue'
-import {day,clock} from '../../core/time'
+import {calendarDate,day,clock} from '../../core/time'
 import {initial,instant,sample} from './lab'
 import Workout from './Training.vue'
 import {type Training,active} from './training'
@@ -17,13 +17,14 @@ const paths={
 }
 const tabs=['Сегодня','История','Развитие']
 const tab=ref(0), rows=ref<Diary>([]), preview=ref(0)
-const result=computed(()=>summary(rows.value,day(initial)))
-const demo=computed(()=>summary(sample(preview.value),day(initial)))
+const result=computed(()=>summary(rows.value,day(initial),calendarDate(initial)))
+const demo=computed(()=>summary(sample(preview.value),day(initial),calendarDate(initial)))
 const duration=(m:number)=>m? (m>=60?Math.floor(m/60)+' ч ':'')+(m%60?m%60+' мин':''):'—'
 const kind=ref<Entry['kind']>(), editing=ref<number>(), error=ref('')
 const title=ref(''),done=ref(true),importance=ref<Importance>(1)
 const from=ref('00:30'),to=ref('08:30'),yesterday=ref(false)
 function open(key:Entry['kind'],r?:Entry){
+ if(key==='sleep')r??=result.value.night
  kind.value=key;editing.value=r?.id;error.value=''
  title.value=r?.kind==='task'?r.title:''
  done.value=r?.kind==='task'?r.done:true
@@ -59,7 +60,7 @@ function submit(){
    <label>Отбой<input type="time" required v-model="from"></label>
    <label><input type="checkbox" v-model="yesterday"> Накануне, 22 декабря</label>
    <label>Подъём сегодня<input type="time" required v-model="to"></label>
-   <p>Смена суток в 04:00 Екб. Оценка по самому длинному сну. Цель 23:00–09:00, минимум 7 ч. Ниже {{poorSleepBelow}} баллов — плохой сон.</p>
+   <p>Одна ночь на дату подъёма по Екатеринбургу. Цель 23:00–09:00, минимум 7 ч. Ниже {{poorSleepBelow}} баллов — плохой сон.</p>
   </template>
   <template v-else>
    <label>Название<input required maxlength="60" v-model="title" :placeholder="kind==='task'?'Прочитать главу':'Зарядка'"></label>
@@ -80,7 +81,7 @@ function submit(){
   <Workout v-if="k==='training'" :value="result.training" @change="rows=save(rows,initial,$event)"/>
   <button v-else class="tile"  @click="open(k)">
    <svg viewBox="0 0 24 24"><path :d="paths[k]"/></svg>{{names[k]}}
-   <b><output>{{k==='task'?result.task+' / '+result.total:duration(result[k])}}</output><span v-if="k==='sleep'&&result.score!==null" class="score">{{result.score.toFixed(1).replace('.',',')}} / 10</span></b><em>＋</em>
+   <b><output>{{k==='task'?result.task+' / '+result.total:duration(result[k])}}</output><span v-if="k==='sleep'&&result.score!==null" class="score">{{result.score.toFixed(1).replace('.',',')}} / 10</span></b><em>{{k==='sleep'&&result.night?'✎':'＋'}}</em>
   </button>
   </template>
  </template>

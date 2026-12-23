@@ -4,11 +4,13 @@ import {initial,instant,sample} from '../src/modules/diary/lab'
 import {day,minute} from '../src/core/time'
 
 const date=day(initial)
-it('counts sleep once on waking, including exactly 04:00',()=>{
+it('wake date stays the same at 03:59 and 04:00',()=>{
  const end=instant(initial,'04:00',false)
  const sleep={kind:'sleep' as const,start:instant(initial,'23:30',true),end}
  const before=save([],initial,{...sleep,end:end-minute})
- expect(summary(before,date).sleep).toBe(0)
+ expect(summary(before,date).sleep).toBe(269)
+ expect(summary(before,day(end-minute),date).night?.id).toBe(1)
+ expect(summary(before,day(end-minute)).sleep).toBe(0)
  const rows=save(before,initial,sleep,1)
  expect(summary(rows,date).sleep).toBe(270)
  expect(rows).toHaveLength(1)
@@ -54,7 +56,7 @@ it.each([
 ] as const)('shtab2 sleep %s–%s', (bed,wake,score)=>{
  expect(sleepScore(instant(initial,bed,bed>=wake),instant(initial,wake,false))).toBe(score)
 })
-it('uses the longest sleep, reacts to edits, and ignores ordinary exercises',()=>{
+it('reacts to edits, and ignores ordinary exercises',()=>{
  expect(pose(false,null)).toBe('walking')
  expect(pose(true,null)).toBe('strong')
  expect(pose(false,7)).toBe('walking')
@@ -65,6 +67,18 @@ it('uses the longest sleep, reacts to edits, and ignores ordinary exercises',()=
  expect(summary(bad,date).character).toBe('both')
  const tired=save(bad,initial,{...summary(bad,date).training,strength:false})
  expect(summary(tired,date).character).toBe('tired')
- const nap=save(tired,initial,{kind:'sleep',start:initial-400*minute,end:initial-310*minute})
- expect(summary(nap,date).score).toBe(summary(tired,date).score)
+})
+it('rejects separate intervals on one wake date, including edits across dates',()=>{
+ const night={kind:'sleep' as const,start:instant(initial,'23:00',true),end:instant(initial,'03:59',false)}
+ const first=save([],initial,night)
+ const other={kind:'sleep' as const,start:instant(initial,'05:00',false),end:initial}
+ expect(()=>save(first,initial,other)).toThrow('уже записан')
+ const previous=save(first,initial,{...night,start:night.start-480*minute,end:night.start})
+ expect(()=>save(previous,initial,other,2)).toThrow('уже записан')
+ expect(previous).toHaveLength(2)
+ expect(summary(previous,date).sleep).toBe(299)
+ const edited=save(first,initial,other,1)
+ expect(edited).toHaveLength(1)
+ expect(summary(edited,date).night?.id).toBe(1)
+ expect(summary(edited,date).sleep).toBe(222)
 })
