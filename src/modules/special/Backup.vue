@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import {ref,shallowRef} from 'vue'
 import {downloadJSON} from '../../core/local-file'
-import {currentTime} from '../../core/live-clock'
 import {encode,importDiary} from './archive'
 import type {Diary} from './index'
-const props=defineProps<{rows:Diary,today:string,original:string|null,blocked:boolean,restore:(rows:Diary)=>string}>()
+const props=defineProps<{now:()=>number,rows:Diary,draft:boolean,today:string,original:string|null,blocked:boolean,future:boolean,restore:(rows:Diary)=>string}>()
 
 const recovering=props.original!==null
 const pending=shallowRef<Diary>()
@@ -16,7 +15,7 @@ async function inspect(input:HTMLInputElement){
  pending.value=undefined
  message.value=''
  try{
-  pending.value=importDiary(await file.text(),currentTime())
+  pending.value=importDiary(await file.text(),props.now())
  }catch{message.value='Файл не подходит. Дневник не изменён.'}
 }
 function confirmRestore(){
@@ -31,13 +30,18 @@ function confirmRestore(){
  <details :open="recovering">
   <summary>Резервная копия</summary>
   <p>Перед сменой браузера или файла HTML скачайте дневник. В копии личные данные без шифрования.</p>
-  <button @click="downloadJSON('Idle-II-'+today+'.json',encode(rows))">Скачать JSON</button>
   <template v-if="original!==null">
-   <p>Не удалось прочитать дневник. Сохраните исходный файл перед заменой. Записи этого сеанса тоже будут заменены.</p>
+   <p v-if="future">Для изменения записей откройте более новую версию игры.</p>
+   <p v-else>Не удалось прочитать дневник. Сохраните исходный файл перед заменой. Записи этого сеанса тоже будут заменены.</p>
    <button @click="downloadJSON('Idle-II-original-'+today+'.json',original)">Скачать исходный файл</button>
   </template>
+  <button v-else-if="!blocked&&!draft" @click="downloadJSON('Idle-II-'+today+'.json',encode(rows))">Скачать JSON</button>
+  <template v-if="draft">
+   <p v-if="original!==null||blocked">В черновике только записи этого сеанса. Он не заменяет исходный файл.</p>
+   <button @click="downloadJSON('Idle-II-draft-'+today+'.json',encode(rows))">Скачать несохранённый черновик (JSON)</button>
+  </template>
   <p v-if="blocked">Восстановление недоступно. Разрешите хранение данных и откройте файл заново.</p>
-  <label v-else>Открыть копию<input type="file" accept=".json,application/json" @change="inspect($event.target as HTMLInputElement)"></label>
+  <label v-else-if="!future">Открыть копию<input type="file" accept=".json,application/json" @change="inspect($event.target as HTMLInputElement)"></label>
   <template v-if="pending">
    <p>Заменить весь дневник? Сейчас записей — {{rows.length}}, в копии — {{pending.length}}. Отменить замену нельзя.</p>
    <button @click="confirmRestore">Заменить дневник</button>

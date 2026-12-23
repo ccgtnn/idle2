@@ -1,21 +1,26 @@
-import {localFile} from '../../core/local-file'
 import {decode,encode} from './archive'
 import type {Diary} from './index'
 
-export function journal(today:string,file=localFile('idle2.diary.personal')){
- let rows:Diary=[], original:string|null=null, blocked=false
+export function journal(today:string,file:{read:()=>string|null,write:(text:string)=>boolean}){
+ let rows:Diary=[], original:string|null=null, blocked=false, future=false
  try{
   original=file.read()
  }catch{blocked=true}
  if(original!==null){
+  const raw=original
   try{
    rows=decode(original,today)
    original=null
   }catch{
-   // Keep unreadable bytes intact until the owner explicitly confirms recovery.
+   // A newer format may be valid. Never replace it with a v1 restore.
+   try{
+    const data=JSON.parse(raw)
+    future=data?.format==='idle2-diary'&&data.version>1
+   }catch{ /* Damaged JSON can still be downloaded and explicitly restored. */ }
   }
  }
  function persist(next:Diary,restore=false){
+  if(future)return 'Новая версия дневника · доступен экспорт исходного файла'
   if(blocked)return 'Только сеанс · хранилище недоступно'
   if(original!==null&&!restore)return 'Только сеанс · восстановите копию в истории'
   try{
@@ -26,5 +31,5 @@ export function journal(today:string,file=localFile('idle2.diary.personal')){
    return 'Не сохранено · скачайте копию в истории'
   }
  }
- return {rows,original,blocked,persist}
+ return {rows,original,blocked,future,persist}
 }

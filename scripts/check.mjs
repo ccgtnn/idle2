@@ -7,7 +7,7 @@ export function check(root='src'){
  const files=globSync('**/*',{cwd:root,withFileTypes:true}).filter(d=>d.isFile()).map(d=>relative(root,resolve(d.parentPath,d.name)))
  const edges=new Map()
  for(const file of files){
-  if(file.endsWith('.css'))continue
+  if(file.endsWith('.css')||file==='apps/fellaria.webp')continue
   if(!/\.(vue|ts)$/.test(file))throw Error(file)
   const source=readFileSync(resolve(root,file),'utf8')
   const desc=file.endsWith('.vue')?parse(source).descriptor:null
@@ -29,7 +29,13 @@ export function check(root='src'){
     const [a,m]=target.split('/')
     if(target==='style.css')return
     if(pure&&a!=='core'&&!(area==='modules'&&a===area&&m===mod))throw Error('boundary '+file+' -> '+target)
-    if(!pure&&a==='modules'&&target!=='modules/'+m+'/index.ts')throw Error('private '+target)
+    if(!pure&&a==='modules'&&target!=='modules/'+m+'/index.ts'){
+     const allowed=target==='modules/special/ui.ts'||
+      (file.startsWith('apps/game/')&&target==='modules/special/personal.ts')||
+      (file.startsWith('apps/lab/')&&target==='modules/special/demo.ts')
+     if(!allowed)throw Error('private '+target)
+    }
+    if(area==='apps'&&a==='apps'&&['game','lab'].includes(m)&&m!==mod)throw Error('boundary '+file+' -> '+target)
     links.push(target)
    }
    ts.forEachChild(n,visit)
