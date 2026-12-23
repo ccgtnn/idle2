@@ -1,0 +1,16 @@
+export default async({page,click,see})=>{
+ const close=()=>page.getByRole('button',{name:'Закрыть'}).click()
+ await click('Призвать ×10');await click('Продолжить');await see('История · 10')
+ await click('Лаборатория');await see('333 · 3,33%')
+ await click('Начать с 49 / 50');await see('49 / 50')
+ await click('Сокровища');await click('Выдать сундук');await click('Открыть')
+ await click('Продолжить');await click('Повторить запрос №1')
+ await see('Уже открыто · повторной выдачи нет');await close()
+ await see('История · 50');await click('Избранный');await click('Сменить ↻')
+ await see('49 / 50');await click('Призвать ×1');await see('Сработал гарант SSR')
+ await close();await see('0 / 50');await click('История · 51');await click('Раньше');await close()
+ await click('Шансы');await see('1,875%');await close()
+ await click('Лаборатория');await page.getByLabel('Код серии').fill('1')
+ await click('Сбросить и играть эту серию')
+ await click('Призвать ×10');await click('Продолжить');await see('10 / 50')
+}
