@@ -10,6 +10,7 @@ export const maxStars=(id:Id)=>({R:3,SR:4,SSR:5})[roster[id].rarity]
 export type Progress={stars:number,level:number,breaks:number[]}
 export const start=():Progress=>({stars:1,level:1,breaks:[]})
 export function duplicate(id:Id,p:Progress){
+ validate(id,p)
  return p.stars>=maxStars(id)?{hero:p,shards:1}:{hero:{...p,stars:p.stars+1},shards:0}
 }
 export const cap=(p:Progress)=>p.stars===5&&p.breaks.includes(95)?100:20+15*p.stars
@@ -18,7 +19,20 @@ export function action(p:Progress){
  if(p.level>=cap(p))return 'limit'
  return p.level%10===0&&!p.breaks.includes(p.level)?'break':'level'
 }
-export function advance(p:Progress):Progress{
+export function validate(id:Id,p:Progress){
+ if(!ids.includes(id)||!p||!Number.isInteger(p.stars)||p.stars<1||p.stars>maxStars(id)||
+    !Number.isInteger(p.level)||p.level<1||!Array.isArray(p.breaks)||p.level>cap(p))
+  throw Error('Недоступная стадия')
+ let index=0
+ for(const threshold of [10,20,30,40,50,60,70,80,90,95]){
+  if(threshold>p.level||threshold>=20+15*p.stars&&threshold!==95)break
+  if(threshold===p.level&&index===p.breaks.length)break
+  if(p.breaks[index++]!==threshold)throw Error('Пропущен прорыв')
+ }
+ if(index!==p.breaks.length)throw Error('Лишний прорыв')
+}
+export function advance(id:Id,p:Progress):Progress{
+ validate(id,p)
  switch(action(p)){
   case 'break':return {...p,breaks:[...p.breaks,p.level]}
   case 'level':return {...p,level:p.level+1}
@@ -27,16 +41,17 @@ export function advance(p:Progress):Progress{
 }
 // Replay the same transitions, retaining both sides of each breakthrough.
 export function stages(id:Id,stars:number){
- if(!Number.isInteger(stars)||stars<1||stars>maxStars(id))throw Error('Недоступная звезда')
+ if(!ids.includes(id)||!Number.isInteger(stars)||stars<1||stars>maxStars(id))throw Error('Недоступная звезда')
  let p={...start(),stars}
  const all=[p]
  while(action(p)!=='limit'){
-  p=advance(p)
+  p=advance(id,p)
   all.push(p)
  }
  return all
 }
 export function stats(id:Id,p:Progress){
+ validate(id,p)
  const {base,rarity}=roster[id]
  const factor={R:1,SR:1.15,SSR:1.3}[rarity]
  const bonus=(1+p.stars*.15)*(1+(p.level-1)*.05)

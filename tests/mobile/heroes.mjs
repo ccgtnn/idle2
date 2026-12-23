@@ -15,4 +15,8 @@ export default async({page,click,see})=>{
  assert.equal(await page.locator('.steps button').count(),3)
  await click('↻ Сбросить')
  await see('Ур. 1 / 35')
+ await click('Развитие');await click('До предела');await click('Закрепить');await click('2★')
+ for(const gain of ['+368','+94','+29','+0,474'])await see(gain)
+ await click('Закрепить');await click('1★');await see('-368')
+ await click('Коллекция');await see('Ур. 1 / 35')
 }

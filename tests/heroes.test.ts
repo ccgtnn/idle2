@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest'
-import {ids,start,duplicate,stages,action,advance,stats,cap} from '../src/modules/heroes'
+import {validate,ids,start,duplicate,stages,action,advance,stats,cap} from '../src/modules/heroes'
 it('uses copies up to the rarity limit, then awards shards',()=>{
  for(const id of ids){
   const max={cel:5,wolf:4,cat:3}[id]
@@ -19,7 +19,7 @@ it('has every level, including breaks at former star caps',()=>{
   const all=stages('cel',i+1)
   expect(new Set(all.map(p=>p.level)).size).toBe(last)
   const p=all.at(-1)!
-  expect(advance(p)).toBe(p)
+  expect(advance('cel',p)).toBe(p)
   if(last===50||last===80)expect(action(duplicate('cel',p).hero)).toBe('break')
  }
  const both=stages('cel',5).filter(p=>p.level===95)
@@ -29,4 +29,25 @@ it('has every level, including breaks at former star caps',()=>{
 })
 it('matches Idle 1 mage stats',()=>{
  expect(stats('cel',start())).toEqual([1047,269,83,1.346])
+})
+it('accepts all reachable stages and rejects impossible combinations',()=>{
+ for(const id of ids){
+  const all=Array.from({length:{cel:5,wolf:4,cat:3}[id]},(_,i)=>stages(id,i+1)).flat()
+  expect(all.length).toBe({cel:360,wolf:250,cat:163}[id])
+  for(const p of all){
+   validate(id,p)
+   validate(id,duplicate(id,p).hero)
+  }
+ }
+ for(const bad of [
+  {...start(),level:0},{...start(),stars:1.5},{...start(),level:11},
+  {...start(),breaks:[10]},{stars:2,level:50,breaks:[10,20,30,40,50]},
+  {stars:2,level:22,breaks:[20,10]},{stars:2,level:21,breaks:[10,10]},
+  {stars:5,level:96,breaks:[10,20,30,40,50,60,70,80,90]}
+ ]){
+  expect(()=>advance('cel',bad)).toThrow()
+  expect(()=>duplicate('cel',bad)).toThrow()
+  expect(()=>stats('cel',bad)).toThrow()
+ }
+ expect(()=>validate('cat',{...start(),stars:4})).toThrow()
 })

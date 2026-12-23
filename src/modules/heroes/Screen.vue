@@ -34,12 +34,18 @@ function choose(n:number){
  const index=path.value.findIndex(s=>s.level===p.level&&s.breaks.includes(p.level)===p.breaks.includes(p.level))
  step.value=index<0?path.value.length-1:index
 }
+const reference=ref<Progress>(start())
+const previous=computed(()=>stats(id.value,reference.value))
+const fmt=(v:number)=>v.toLocaleString('ru-RU',{maximumFractionDigits:3})
+const delta=(v:number,i:number)=>Math.round((v-previous.value[i])*1000)/1000
 function explore(){
+ if(preview.value)return
+ reference.value=view.value
  choose(owned.value?.stars??1)
  preview.value=true
 }
 function train(){
- if(owned.value)book.value[id.value]=advance(owned.value)
+ if(owned.value)book.value[id.value]=advance(id.value,owned.value)
 }
 </script>
 <template>
@@ -63,10 +69,15 @@ function train(){
 <button aria-label="Вперёд на шаг" :disabled="step===path.length-1" @click="step++">+</button></div>
 </div>
 <div class="level"><strong>Ур. {{view.level}} / {{cap(view)}}</strong><span>{{'★'.repeat(view.stars)}}<i>{{'☆'.repeat(maxStars(id)-view.stars)}}</i></span></div>
-<div class="stats"><div v-for="(label,i) in labels" :key="label">{{label}} <b>{{values[i].toLocaleString('ru-RU')}}</b></div></div>
+<div v-if="!preview" class="stats"><div v-for="(label,i) in labels" :key="label">{{label}} <b>{{values[i].toLocaleString('ru-RU')}}</b></div></div>
 <template v-if="preview">
+<table>
+<thead><tr><th>Уровень</th><th>{{reference.stars}}★ · {{reference.level}}</th><th>{{view.stars}}★ · {{view.level}}</th><th>Разница</th></tr></thead>
+<tbody><tr v-for="(v,i) in values" :key="i"><th>{{labels[i]}}</th><td>{{fmt(previous[i])}}</td><td>{{fmt(v)}}</td>
+<td :class="{up:delta(v,i)>0,down:delta(v,i)<0}">{{delta(v,i)>0?'+':''}}{{fmt(delta(v,i))}}</td></tr></tbody>
+</table>
 <p>{{view.breaks.includes(view.level)?'Прорыв выполнен':action(view)==='break'?'Перед прорывом':action(view)==='limit'?'Предел стадии':'Просмотр без изменений'}} · {{step+1}} из {{path.length}}</p>
-<div class="actions"><button @click="step=0">К началу</button><button class="gold" @click="step=path.length-1">До предела</button></div>
+<div class="actions"><button @click="step=0">К началу</button><button @click="reference=view">Закрепить</button><button class="gold" @click="step=path.length-1">До предела</button></div>
 </template>
 <template v-else>
 <p>{{owned?'Тестовые копии · Осколки '+shards:'Первая тестовая копия откроет героиню'}}</p>
@@ -115,4 +126,10 @@ p{text-align:center;margin:10px 0;font-size:12px}
 .actions .gold{flex:1.28;background:linear-gradient(#ffe5a5,#cc9037);color:#422710;font-weight:bold}
 button:disabled{opacity:.55}
 @media(max-height:640px){.panel{padding:0 9px 8px}.cards,.inspect{height:100px}.cards img{height:49px}.level,p{margin:5px 0}.stats{padding:8px;gap:6px 10px}nav{margin-bottom:6px}section{min-height:142px}}
+table{width:100%;font-size:13px;text-align:right;font-variant-numeric:tabular-nums;border-spacing:0;background:#081e2b99;border-radius:9px;padding:4px}
+th,td{padding:2px 4px;font-weight:400}
+th:first-child{text-align:left;color:#a8ccc8}
+thead th{color:#ffdc97;border-bottom:1px solid #38616a}
+.up{color:#75edb3}.down{color:#ffad99}
+@media(max-width:350px){table,.actions button{font-size:12px}th,td{padding:1px 2px}}
 </style>
