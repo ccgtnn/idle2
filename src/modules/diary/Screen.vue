@@ -10,7 +10,8 @@ import Calendar from './Calendar.vue'
 import {noon,previousDate} from '../../core/calendar'
 import {label,sleepTime} from './calendar'
 import Workout from './Training.vue'
-import {type Training,active} from './training'
+import History from './History.vue'
+import {active} from './training'
 import {poses,poorSleepBelow} from './status'
 import * as art from './art'
 import Scout from './Scout.vue'
@@ -74,9 +75,6 @@ function open(key:Entry['kind'],r?:Entry){
  from.value=r?.kind==='sleep'?clock(r.start):'00:30'
  to.value=r?.kind==='sleep'?clock(r.end):'08:30'
 }
-function describe(t:Training){
- return [t.strength?'Силовая':'',t.pushups?'Отжимания '+t.pushups:'',t.squats?'Приседания '+t.squats:'',t.abs?'Пресс '+t.abs:''].filter(Boolean).join(' · ')
-}
 function submit(){
  try{
   const key=kind.value
@@ -105,6 +103,7 @@ function submit(){
 <template>
 <Signal/>
 <main @click.capture="feedback" :class="{tuning:transition>0}">
+ <div v-if="tab===0&&!kind" class="beam" aria-hidden="true"></div>
  <div v-if="transition" :key="transition" class="static" @animationend.self="transition=0" aria-hidden="true"></div>
  <header><b>ФЕЛЛАРИЯ / 01</b>
   <button class="sound" :aria-pressed="audible" aria-label="Звук" @click="toggleAudio">
@@ -151,19 +150,7 @@ function submit(){
   </template>
   <DayTasks :tasks="tasks" @edit="open('task',$event)" @toggle="toggleTask"/>
  </template>
- <template v-else-if="tab===1">
-  <h2>История</h2>
-  <p v-if="!rows.length">Пока нет записей. Добавьте первую в дневнике.</p>
-  <template v-for="r in [...rows].reverse()" :key="r.id">
-   <button v-if="r.kind==='training'" @click="choose(r.date)">
-    {{describe(r)}}<span>{{label(r.date)}} {{r.date.slice(0,4)}} · Изменить</span>
-   </button>
-   <button v-else @click="open(r.kind,r)">
-    {{r.kind==='sleep'?'Сон · '+clock(r.start)+' – '+clock(r.end):r.title+' · '+(r.done?'Выполнено':'В плане')}}
-    <span>{{label(r.date)}} {{r.date.slice(0,4)}} · {{r.kind==='task'?'Важность '+r.importance+' · ':''}}Изменить</span>
-   </button>
-  </template>
- </template>
+ <History v-else-if="tab===1" :rows="rows" @choose="choose" @edit="open($event.kind,$event)"/>
  <template v-else>
   <h2>Развитие</h2>
   <p>Пример дня. Ваши записи сохранятся при просмотре.</p>

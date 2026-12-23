@@ -42,3 +42,19 @@ header .sound:active,header .sound:focus-visible{color:var(--black);background:v
  main::before{animation:none;opacity:.18}
  .static{display:none}
 }
+/* One soft raster sweep, then a long pause. Keep the controls interactive. */
+@media(prefers-reduced-motion:no-preference){
+ .beam{
+  position:fixed;top:0;left:0;right:0;height:16dvh;pointer-events:none;z-index:2;
+  background:linear-gradient(transparent,#6aff790e 44%,#9bffac26 59%,#7dfa8212 63%,transparent);
+  backdrop-filter:brightness(1.4);
+  mask-image:linear-gradient(transparent,#000 58%,transparent);
+  animation:roll 14s linear infinite;
+ }
+}
+@keyframes roll{
+ 0%,19%{transform:translateY(-100%);opacity:0}
+ 20%{opacity:1}
+ 36%{opacity:1}
+ 37%,100%{transform:translateY(100dvh);opacity:0}
+}

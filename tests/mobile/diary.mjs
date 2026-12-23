@@ -69,6 +69,8 @@ export default async function({page,click,see}){
  await page.locator('.today').click();await see('Чтение');assert.equal(await page.locator('[data-task]').count(),1);await see('10:30');await see('Вес дел · 0')
  await checkPose('walking')
  assert.equal(await page.locator('.today').count(),0)
+ await click('История');assert.equal(await page.locator('[data-day]').count(),2)
+ await page.locator('[data-day] .date').last().click();await see('8:00')
  await click('История');await page.getByText(/^В прошлом месяце ·/).click()
  await click('Сохранить');await see('8:00');await checkPose('strong')
  await pick.click();await dialog.getByLabel('Закрыть').click();await see('8:00')

@@ -57,3 +57,17 @@ export function summary(rows:Diary,date:string,wakeDate=date){
  const score=night?sleepScore(night.start,night.end):null
  return {night,score,character:pose(training.strength,score),sleep,training,task,total,stage,rewardWeight}
 }
+
+export function historyByDay(rows:Diary){
+ const groups=new Map<string,Entry[]>()
+ for(const row of rows){
+  const entries=groups.get(row.date)??[]
+  entries.push(row)
+  groups.set(row.date,entries)
+ }
+ return [...groups.keys()].sort().reverse().map(date=>{
+  const entries=groups.get(date)!
+  entries.sort((a,b)=>kinds.indexOf(a.kind)-kinds.indexOf(b.kind)||b.id-a.id)
+  return {date,entries,stats:summary(entries,date)}
+ })
+}

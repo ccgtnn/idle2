@@ -6,6 +6,7 @@ defineProps<{state:keyof typeof poses}>()
 
 <template>
  <figure>
+  <span aria-hidden="true" :style="{backgroundImage:'url('+art[state]+')'}"></span>
   <img :src="art[state]" :alt="poses[state]" :data-pose="state">
  </figure>
 </template>
@@ -18,7 +19,10 @@ figure{
  background:var(--bar) 5% 34%,var(--bar) 95% 34%,var(--bar) 5% 73%,var(--bar) 95% 73%;
  background-size:12% 3%;background-repeat:no-repeat;
 }
-img{position:absolute;width:72%;height:88%;object-fit:contain}
+img,span{position:absolute;width:72%;height:88%;object-fit:contain;mix-blend-mode:screen}
+span{background:center / contain no-repeat;filter:blur(6px);opacity:.28;animation:halo 3.8s ease-in-out infinite alternate}
+@keyframes halo{from{opacity:.16}to{opacity:.52}}
+@media(prefers-reduced-motion:reduce){span{animation:none}}
 figure::before,figure::after{
  content:"";position:absolute;width:13%;height:clamp(2px,.48dvh,5px);
  background:var(--ink);box-shadow:0 0 5px #78ff8180;

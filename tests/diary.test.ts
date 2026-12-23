@@ -99,3 +99,13 @@ it('isolates all entries by selected date including early waking across New Year
  expect(summary(rows,'2025-12-31').stage).toBe(0)
  expect(summary(rows,date)).toEqual(summary(sample(3),date))
 })
+
+import {historyByDay} from '../src/modules/diary'
+it('groups by recorded date, keeps newer days first and totals independent',()=>{
+ const rows=save(sample(3),noon('2026-12-18'),{kind:'task',title:'План',importance:3,done:false})
+ const groups=historyByDay(rows)
+ expect(groups.map(g=>g.date)).toEqual([date,'2026-12-18'])
+ expect(groups[0].entries.map(r=>r.kind)).toEqual(['sleep','training','task'])
+ expect(groups[0].stats).toMatchObject({stage:3,rewardWeight:2})
+ expect(groups[1].stats).toMatchObject({stage:0,rewardWeight:0,total:1})
+})
