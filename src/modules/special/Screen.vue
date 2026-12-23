@@ -2,8 +2,8 @@
 import {computed,ref,watch,nextTick} from 'vue'
 import {day,clock} from '../../core/time'
 import {initial,instant,sample} from './lab'
-import {localFile} from '../../core/local-file'
-import {encode,decode} from './archive'
+import {journal} from './journal'
+import {currentTime} from '../../core/live-clock'
 import Backup from './Backup.vue'
 import Signal from './Signal.vue'
 import DayTasks from './DayTasks.vue'
@@ -29,25 +29,20 @@ const paths={
 const props=defineProps<{today:string}>()
 const selected=ref(props.today),calendarOpen=ref(false)
 const tabs=computed(()=>[selected.value===props.today?'Сегодня':'День','История','Развитие'])
-const tab=ref(0), rows=ref<Diary>([]), preview=ref(0)
-const storage=localFile('idle2.diary.personal')
-const status=ref('Автосохранение на устройстве')
-let writable=false
-try{
- const text=storage.read()
- if(text!==null)rows.value=decode(text,props.today)
- writable=true
-}catch{
- status.value='Только сеанс · дневник недоступен'
+const store=journal(props.today)
+const tab=ref(0), rows=ref<Diary>(store.rows), preview=ref(0)
+const original=ref(store.original)
+const status=ref(store.blocked?'Только сеанс · хранилище недоступно':
+ original.value!==null?'Только сеанс · восстановите копию в истории':'Автосохранение на устройстве')
+function commit(next:Diary,restore=false){
+ const problem=store.persist(next,restore)
+ status.value=problem||'Сохранено на устройстве'
+ if(restore&&problem)return problem
+ if(restore)original.value=null
+ rows.value=next
+ return ''
 }
-watch(rows,value=>{
- if(!writable)return
- try{
-  status.value=storage.write(encode(value))?'Сохранено на устройстве':'Конфликт · скачайте копию в истории'
- }catch{
-  status.value='Не сохранено · скачайте копию в истории'
- }
-},{flush:'sync'})
+function restore(next:Diary){return commit(next,true)}
 const anchor=computed(()=>noon(selected.value))
 const marked=computed(()=>new Set(rows.value.map(r=>r.date)))
 const result=computed(()=>summary(rows.value,selected.value))
@@ -55,7 +50,7 @@ const tasks=computed(()=>rows.value.filter((r):r is Extract<Entry,{kind:'task'}>
  r.kind==='task'&&r.date===selected.value).reverse())
 const panel=ref<HTMLElement>()
 function toggleTask(t:Extract<Entry,{kind:'task'}>){
- rows.value=save(rows.value,anchor.value,{kind:'task',title:t.title,importance:t.importance,done:!t.done},t.id)
+ commit(save(rows.value,anchor.value,{kind:'task',title:t.title,importance:t.importance,done:!t.done},t.id))
 }
 const demo=computed(()=>summary(sample(preview.value),day(initial)))
 function choose(date:string){
@@ -106,10 +101,11 @@ function submit(){
    if(from.value===to.value)throw Error('Отбой и подъём не могут совпадать')
    const start=instant(anchor.value,from.value,yesterday.value)
    const end=instant(anchor.value,to.value,false)
-   const now=Math.max(anchor.value,end)
-   rows.value=save(rows.value,now,{kind:key,start,end},editing.value)
+   const now=currentTime()
+   if(end>now)throw Error('Подъём ещё не наступил')
+   commit(save(rows.value,now,{kind:key,start,end},editing.value))
   }else{
-   rows.value=save(rows.value,anchor.value,{kind:key,title:title.value,done:done.value,importance:importance.value},editing.value)
+   commit(save(rows.value,anchor.value,{kind:key,title:title.value,done:done.value,importance:importance.value},editing.value))
   }
   kind.value=undefined
   tab.value=0
@@ -163,7 +159,7 @@ function submit(){
   <Calendar v-if="calendarOpen" :today="today" :selected="selected" :marked="marked" @close="calendarOpen=false" @choose="choose"/>
   <h2>Дневник <span>Вес дел · {{result.rewardWeight}}</span></h2>
   <template v-for="k in kinds" :key="k">
-  <Workout v-if="k==='training'" :value="result.training" @change="rows=save(rows,anchor,$event)"/>
+  <Workout v-if="k==='training'" :value="result.training" @change="commit(save(rows,anchor,$event))"/>
   <button v-else class="tile"  @click="open(k)">
    <svg viewBox="0 0 24 24"><path :d="paths[k]"/></svg><div>{{names[k]}}<span class="times" v-if="k==='sleep'&&result.night">{{clock(result.night.start)}} – {{clock(result.night.end)}}</span></div>
    <b><output>{{k==='task'?result.task+' / '+result.total:duration(result[k])}}</output><span v-if="k==='sleep'&&result.score!==null" class="score">{{result.score.toFixed(1).replace('.',',')}} / 10</span></b><em>{{k==='sleep'&&result.night?'✎':'＋'}}</em>
@@ -172,7 +168,7 @@ function submit(){
   <DayTasks :tasks="tasks" @edit="open('task',$event)" @toggle="toggleTask"/>
  </template>
  <template v-else-if="tab===1">
- <Backup :rows="rows" :today="today" @restore="rows=$event"/>
+ <Backup :rows="rows" :today="today" :restore="restore" :original="original" :blocked="store.blocked"/>
  <History :rows="rows" @choose="choose" @edit="open($event.kind,$event)"/>
  </template>
  <template v-else>

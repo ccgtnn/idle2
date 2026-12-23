@@ -11,6 +11,7 @@ export function localFile(key:string){
   write(text:string){
    if(!ready||localStorage.getItem(key)!==observed)return false
    localStorage.setItem(key,text)
+   if(localStorage.getItem(key)!==text)return false
    observed=text
    return true
   }

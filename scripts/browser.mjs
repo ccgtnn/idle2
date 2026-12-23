@@ -1,3 +1,4 @@
+import {recover} from '../tests/mobile/special-recovery.mjs'
 import {setTime} from '../tests/mobile/time-field.mjs'
 import {names} from './modules.mjs'
 import {chromium} from 'playwright-core'
@@ -9,6 +10,13 @@ import assert from 'node:assert/strict'
 const browser=await chromium.launch({executablePath:process.env.CHROME})
 const page=await browser.newPage({viewport:{width:360,height:800}})
 page.setDefaultTimeout(4000)
+// Keep the sleep scenarios independent of CI's local time, including the sandboxed iframe.
+await page.addInitScript(()=>{
+ if(!/(special|diary)\.html$/i.test(location.pathname)&&location.href!=='about:srcdoc')return
+ const hour=location.protocol==='file:'?'06':'15'
+ const time=Date.parse('2026-12-23T'+hour+':00:00+05:00')
+ Date.now=()=>time+Math.floor(performance.now())
+})
 const errors=[]
 page.on('pageerror',e=>errors.push(e.message))
 const requests=[]
@@ -126,8 +134,9 @@ try{
  await page.getByLabel('Силовая').uncheck()
  await see('Конфликт · скачайте копию в истории')
  await page.reload()
- await see('Только сеанс · дневник недоступен')
+ await see('Только сеанс · восстановите копию в истории')
  await page.getByLabel('Силовая').check()
  assert.equal(await page.evaluate(()=>localStorage.getItem('idle2.diary.personal')),'broken')
+ await recover({page,click,see})
  assert.deepEqual(errors,[])
 }finally{await browser.close()}
