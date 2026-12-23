@@ -1,6 +1,6 @@
 import {it,expect} from 'vitest'
-import {save,summary} from '../src/modules/diary'
-import {initial,instant,sample} from '../src/modules/diary/lab'
+import {save,summary} from '../src/modules/special'
+import {initial,instant,sample} from '../src/modules/special/lab'
 import {day,minute} from '../src/core/time'
 
 const date=day(initial)
@@ -48,7 +48,7 @@ it('weights only completed tasks and replaces the previous weight',()=>{
  expect(()=>save([],initial,{...task,importance:4 as 1})).toThrow()
 })
 
-import {pose,sleepScore} from '../src/modules/diary/status'
+import {pose,sleepScore} from '../src/modules/special/status'
 it.each([
  ['22:30','08:00',10],['23:30','09:00',9],['23:40','07:20',8.7],
  ['00:00','09:30',7],['01:00','09:00',6],['02:00','10:00',3],
@@ -84,7 +84,7 @@ it('rejects separate intervals on one wake date, including edits across dates',(
 })
 
 import {monthDays,noon,previousDate,shiftMonth} from '../src/core/calendar'
-import {sleepTime} from '../src/modules/diary/calendar'
+import {sleepTime} from '../src/modules/special/calendar'
 it('calendar handles leap years, Monday start and year boundaries',()=>{
  expect(previousDate('2026-01-01')).toBe('2025-12-31')
  expect(shiftMonth('2026-01-31',-1)).toBe('2025-12-01')
@@ -100,7 +100,7 @@ it('isolates all entries by selected date including early waking across New Year
  expect(summary(rows,date)).toEqual(summary(sample(3),date))
 })
 
-import {historyByDay} from '../src/modules/diary'
+import {historyByDay} from '../src/modules/special'
 it('groups by recorded date, keeps newer days first and totals independent',()=>{
  const rows=save(sample(3),noon('2026-12-18'),{kind:'task',title:'План',importance:3,done:false})
  const groups=historyByDay(rows)
@@ -110,7 +110,7 @@ it('groups by recorded date, keeps newer days first and totals independent',()=>
  expect(groups[1].stats).toMatchObject({stage:0,rewardWeight:0,total:1})
 })
 
-import {encode,decode} from '../src/modules/diary/archive'
+import {encode,decode} from '../src/modules/special/archive'
 it('restores history with stable IDs after removing a workout',()=>{
  const rows=save(sample(3),initial,{kind:'training',strength:false,pushups:0,squats:0,abs:0})
  expect(decode(encode(rows),date)).toEqual(rows)
