@@ -1,0 +1,78 @@
+{
+  "faction": "Целительницы",
+  "rarity": "SSR",
+  "width": 1024,
+  "height": 1536,
+  "images": [
+    {
+      "number": 21,
+      "name": "Мэйлин",
+      "file": "meilin.webp",
+      "source": "1000051959.webp",
+      "sha256": "cb708881458862131a617fd6ef07855365bb492fe7c05319fcd339e9f1a64ae6"
+    },
+    {
+      "number": 22,
+      "name": "Нерис",
+      "file": "neris.webp",
+      "source": "1000051962.webp",
+      "sha256": "22c7cb4ccc09e49a3b818336455dc4d49937461a19b045d75e03f14761014be5"
+    },
+    {
+      "number": 23,
+      "name": "Флора",
+      "file": "flora.webp",
+      "source": "1000051963.webp",
+      "sha256": "3a7d8ee37e57f1d557e092a5a1d6827fbc260e3b68381f42db6c058f53178c41"
+    },
+    {
+      "number": 24,
+      "name": "Сана",
+      "file": "sana.webp",
+      "source": "1000051964.webp",
+      "sha256": "cac406a6b0a413d2e3d066334e068c35f6f4fd856cc3a1bd4412469d1f21f0f4"
+    },
+    {
+      "number": 25,
+      "name": "Беата",
+      "file": "beata.webp",
+      "source": "1000051966.webp",
+      "sha256": "08e5a33333edddc11b3424a4cd34f4a79f1491e27e7941abe2c5dbeb9f59f591"
+    },
+    {
+      "number": 26,
+      "name": "Тайра",
+      "file": "taira.webp",
+      "source": "1000051967.webp",
+      "sha256": "0acf302ce79b8b2a71dd6b3829b66861bf677523afd09cf93e6652da97c2bb7a"
+    },
+    {
+      "number": 27,
+      "name": "Ива",
+      "file": "iva.webp",
+      "source": "1000051968.webp",
+      "sha256": "2fba1829529e93168d53c612e1ddf98fc20e1c2b71a863936ee651cc0122815b"
+    },
+    {
+      "number": 28,
+      "name": "Кора",
+      "file": "kora.webp",
+      "source": "1000051969.webp",
+      "sha256": "6eef6754e29adc5850077bab995109efc4466db19ac46d2b9c4412b45f7dc14f"
+    },
+    {
+      "number": 29,
+      "name": "Люцетта",
+      "file": "lucetta.webp",
+      "source": "1000051970.webp",
+      "sha256": "9f49a970f49a2b11b6bbf21e0380ab0b92e883bf53138a9478b21e037f01aea1"
+    },
+    {
+      "number": 30,
+      "name": "Рената",
+      "file": "renata.webp",
+      "source": "1000051972.webp",
+      "sha256": "70949afab6e9a147bdda7473f44ad8daf18114dc79317ccfb3e48c0baeacc802"
+    }
+  ]
+}
