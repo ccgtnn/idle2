@@ -1,0 +1,79 @@
+{
+  "faction": "Исследовательницы",
+  "rarity": "SSR",
+  "width": 1024,
+  "height": 1536,
+  "images": [
+    {
+      "number": 11,
+      "name": "Селестия",
+      "file": "celestia.webp",
+      "source": "1000051947.webp",
+      "sha256": "b545938b4cc73c9b59e917fa292bd24e4c20926c8bbf5e1a6da633e9e11fa854",
+      "gameId": "cel"
+    },
+    {
+      "number": 12,
+      "name": "Тильда",
+      "file": "tilda.webp",
+      "source": "1000051948.webp",
+      "sha256": "aabec7be47a108bcb771d1ba227fbd0e4a73ccb72325e640085ee73739acb30a"
+    },
+    {
+      "number": 13,
+      "name": "Марен",
+      "file": "maren.webp",
+      "source": "1000051949.webp",
+      "sha256": "19b2fb828e6db9bf53fe4d8e52f2a823e949c3e772817c92041fc5935acad8f6"
+    },
+    {
+      "number": 14,
+      "name": "Одетта",
+      "file": "odetta.webp",
+      "source": "1000051950.webp",
+      "sha256": "76cc5d2cbdd9b61f20fb7e4bf25f8fc95b9ed6d31088fdb1b48af5593eae6ee7"
+    },
+    {
+      "number": 15,
+      "name": "Искра",
+      "file": "iskra.webp",
+      "source": "1000051951.webp",
+      "sha256": "fefa469419d37968eac466af0f6ca6d37aa7a5d2846069d9489ee4cbdd8b1f11"
+    },
+    {
+      "number": 16,
+      "name": "Виола",
+      "file": "viola.webp",
+      "source": "1000051953.webp",
+      "sha256": "bf2886c4f429c373cbea8b50f11453fa5f749c70e0a179eb1bb1514281c8cf35"
+    },
+    {
+      "number": 17,
+      "name": "Нелла",
+      "file": "nella.webp",
+      "source": "1000051954.webp",
+      "sha256": "3368657d134599d2b8a4c6cb0e8decefc45db3881894aebd94bd7ec761114cb6"
+    },
+    {
+      "number": 18,
+      "name": "Дара",
+      "file": "dara.webp",
+      "source": "1000051955.webp",
+      "sha256": "13fa93c0b2d8ff675838908df957465066a8b70f65b7a3778ae3f5a6e0a3dc75"
+    },
+    {
+      "number": 19,
+      "name": "Лиора",
+      "file": "liora.webp",
+      "source": "1000051956.webp",
+      "sha256": "b3fec2a4dc88f076ec4611f2c50fbff329a0272ea0e1e177bffd1f5774d625b5"
+    },
+    {
+      "number": 20,
+      "name": "Зора",
+      "file": "zora.webp",
+      "source": "1000051957.webp",
+      "sha256": "b1300734fa727c84b80e414b345f9abc38019472b652e45696301416392cf445"
+    }
+  ]
+}
