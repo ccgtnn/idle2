@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import {computed,ref} from 'vue'
 import {ids,roster,type Id,type Progress,start,stats,cap,action,advance,duplicate,stages,maxStars} from './index'
-import * as art from './art'
+import * as original from './art'
+import {fox,tiger} from '../../core/portraits'
+const art={...original,fox,tiger}
 const online=['https:','http:'].includes(location.protocol)
 const id=ref<Id>('cel'),book=ref<Partial<Record<Id,Progress>>>({cel:start()})
 const shards=ref(0),preview=ref(false),stars=ref(1),step=ref(0)
@@ -107,7 +109,7 @@ nav button{background:none;border:0;border-radius:0;color:#c9c4ac;border-bottom:
 nav .on{background:linear-gradient(transparent,#287273);color:white;border-color:#73f8da}
 .cards,.steps,.slider,.actions{display:flex;gap:8px}
 .cards,.inspect{height:118px}
-.cards button{flex:1;padding:4px;display:grid;justify-items:center;gap:2px;font-size:13px}
+.cards{overflow-x:auto}.cards button{flex:1 0 88px;padding:4px;display:grid;justify-items:center;gap:2px;font-size:13px}
 .cards img{height:66px;border-radius:6px}
 .cards small{font-size:11px}
 button[aria-pressed=true]{border-color:var(--rarity);background:#295054;box-shadow:inset 0 0 10px #fbd8893b}

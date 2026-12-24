@@ -1,3 +1,4 @@
+import {validateParty,type Party} from './recruit'
 import {validateHouse,type Building} from "./house"
 import {identify,identities,type Diary,type Fact} from '../../modules/special'
 import {decode,encode} from '../../modules/special/ui'
@@ -11,7 +12,7 @@ export type Receipt=Fact&ReturnType<typeof quote>&{
  from:number,at:number,day:string,chapter:number,rate:string,operation:string,revision:number
 }
 export type Game=Snapshot&{
- house?:Building,rows:Diary,limits:Limits,maxReachedChapter:number,rates:RateState,wallet:Wallet,recent:Receipt[]
+ party?:Party,house?:Building,rows:Diary,limits:Limits,maxReachedChapter:number,rates:RateState,wallet:Wallet,recent:Receipt[]
 }
 export function initialGame(rows:Diary,seed:number):Game{
  const limits=emptyLimits()
@@ -21,6 +22,7 @@ export function initialGame(rows:Diary,seed:number):Game{
 }
 export function validateGame(s:Game,today:string){
  decode(encode(s.rows),today)
+ validateParty(s.party)
  validateHouse(s.house)
  credit({},s.wallet)
  if(!Array.isArray(s.recent)||!s.limits?.paid||!s.limits.baseline||!s.rates?.carry||!s.rates.reps||

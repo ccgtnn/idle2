@@ -1,3 +1,4 @@
+import {recruit,signature,type Party,type Recruitment} from '../progress/recruit'
 import {manage,type Holding,type HouseReceipt} from '../progress/house'
 import {day,calendarDate} from '../../core/time'
 import {facts,identities,identify,validEntryId} from '../../modules/special'
@@ -7,7 +8,7 @@ import {credit,type Wallet} from '../../modules/inventory/wallet'
 import {validateGame,type Game,type Receipt} from '../progress/settle'
 import type {Operation} from '../progress/storage'
 
-type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:Receipt[]|HouseReceipt})[]}
+type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:Receipt[]|HouseReceipt|Recruitment})[]}
 function check(ok:unknown):asserts ok{
  if(!ok)throw Error('Копия повреждена или несовместима')
 }
@@ -32,7 +33,7 @@ function verifyHistory({current:s,operations}:Copy){
  const seen=new Set<string>(),paid:Record<string,number>={}
  let revision=s.revision-operations.length
  check(revision===0||revision===1)
- const holding:Holding={wallet:{}}
+ const holding:Holding&{party?:Party}={wallet:{}}
  let recent:Receipt[]=[]
  const rates:RateState={seed:1,reps:{},carry:{}}
  for(const op of [...operations].sort((a,b)=>a.revision-b.revision)){
@@ -40,6 +41,11 @@ function verifyHistory({current:s,operations}:Copy){
   seen.add(op.id)
   if(!Array.isArray(op.result)){
    const r=op.result
+   if(r?.type==='recruit'){
+    check(op.signature===signature(r.source,r.count,r.at))
+    check(same(recruit(holding,r.source,r.count,r.at,r.before),r))
+    continue
+   }
    check(r?.type==='house'&&op.signature==='house/1/'+r.kind+'/'+r.at)
    check(same(manage(holding,r.kind,r.at),r))
    continue
@@ -65,7 +71,7 @@ function verifyHistory({current:s,operations}:Copy){
   }
   recent=[...op.result,...recent].slice(0,60)
  }
- check(same(holding.house,s.house)&&same(holding.wallet,s.wallet)&&same(recent,s.recent)&&same(paid,s.limits.paid))
+ check(same(holding.party,s.party)&&same(holding.house,s.house)&&same(holding.wallet,s.wallet)&&same(recent,s.recent)&&same(paid,s.limits.paid))
  check(same(rates.reps,s.rates.reps)&&same(rates.carry,s.rates.carry))
 }
 export async function unpack(text:string,now:number){

@@ -1,3 +1,4 @@
+import {recruitFlow} from './recruit.mjs'
 import {transfer} from './transfer.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -13,6 +14,7 @@ try{
   servers.push(await preview({configFile:false,build:{outDir},preview:{host:'127.0.0.1',strictPort:true,port}}))
  }
  await transfer(browser,base)
+ await recruitFlow(browser,base)
  const town=await browser.newPage({viewport:{width:360,height:604},isMobile:true,hasTouch:true})
  town.setDefaultTimeout(6000)
  await town.addInitScript(()=>{
