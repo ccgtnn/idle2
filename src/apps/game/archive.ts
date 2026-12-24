@@ -1,3 +1,4 @@
+import {train,trainingKey,type Training} from '../progress/training'
 import {recruit,signature,type Party,type Recruitment} from '../progress/recruit'
 import {manage,type Holding,type HouseReceipt} from '../progress/house'
 import {day,calendarDate} from '../../core/time'
@@ -8,7 +9,7 @@ import {credit,type Wallet} from '../../modules/inventory/wallet'
 import {validateGame,type Game,type Receipt} from '../progress/settle'
 import type {Operation} from '../progress/storage'
 
-type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:Receipt[]|HouseReceipt|Recruitment})[]}
+type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:Receipt[]|HouseReceipt|Recruitment|Training})[]}
 function check(ok:unknown):asserts ok{
  if(!ok)throw Error('Копия повреждена или несовместима')
 }
@@ -41,6 +42,11 @@ function verifyHistory({current:s,operations}:Copy){
   seen.add(op.id)
   if(!Array.isArray(op.result)){
    const r=op.result
+   if(r?.type==='train'){
+    check(r.chapter<=s.maxReachedChapter&&op.signature===trainingKey(r.id,r.chapter,r.at))
+    check(same(train(holding,r.id,r.chapter,r.at),r))
+    continue
+   }
    if(r?.type==='recruit'){
     check(op.signature===signature(r.source,r.count,r.at))
     check(same(recruit(holding,r.source,r.count,r.at,r.before),r))
@@ -112,4 +118,3 @@ export async function unpack(text:string,now:number){
  }
  return {copy,legacy}
 }
-

@@ -6,9 +6,9 @@ import type {Progress} from './session'
 import type {Entry} from './history'
 import Loot from './Loot.vue'
 const props=defineProps<{progress:Progress,item?:Item,altar?:boolean}>()
-const filter=ref(props.item),source=ref(props.altar?'Алтарь':'Все'),limit=ref(15)
+const filter=ref(props.item),source=ref('Все'),limit=ref(15)
 const rows=shallowRef<Entry[]>([]),message=ref('')
-const visible=computed(()=>rows.value.filter(r=>(source.value==='Все'||source.value===r.source)&&
+const visible=computed(()=>rows.value.filter(r=>(source.value==='Все'?(!props.altar||r.source==='Алтарь'||r.source==='Прокачка'):source.value===r.source)&&
  (!filter.value||r.amounts[filter.value]||r.cost?.[filter.value])))
 watch(()=>props.progress.current.value?.revision,async(_,__,cleanup)=>{
  let active=true
@@ -21,8 +21,8 @@ watch(()=>props.progress.current.value?.revision,async(_,__,cleanup)=>{
 },{immediate:true})
 </script>
 <template>
- <div v-if="!altar" class="sources">
-  <button v-for="s in ['Все','Дом','Pip-Boy','Алтарь']" :key="s" :aria-pressed="source===s" @click="source=s;limit=15">{{s}}</button>
+ <div class="sources">
+  <button v-for="s in (altar?['Все','Алтарь','Прокачка']:['Все','Дом','Pip-Boy','Алтарь','Прокачка'])" :key="s" :aria-pressed="source===s" @click="source=s;limit=15">{{s}}</button>
  </div>
  <button v-if="filter" class="tag" @click="filter=undefined">{{catalog[filter][0]}} ×</button>
  <p v-if="message">{{message}}</p>
@@ -38,7 +38,7 @@ watch(()=>props.progress.current.value?.revision,async(_,__,cleanup)=>{
  </template>
 </template>
 <style scoped>
-.sources{display:flex;gap:6px;margin-bottom:12px}
+.sources{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .sources button{flex:1;white-space:nowrap;font-size:13px;padding:3px}
 .tag{margin-bottom:10px}
 article{margin:19px 0 5px}

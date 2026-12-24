@@ -69,7 +69,7 @@ onUnmounted(()=>clearTimeout(timer))
   <p v-if="warning" role="alert">{{warning}}</p>
   <template v-if="current">
    <Altar v-if="page==='Алтарь'" :progress="progress" :initial="source" @busy="busy=$event" @select="hero=$event;switchTo('Героини')"/>
-   <Collection v-if="page==='Героини'" :game="current" :focus="hero" @altar="switchTo('Алтарь')"/>
+   <Collection :progress="progress" @busy="busy=$event" v-if="page==='Героини'" :game="current" :focus="hero" @altar="switchTo('Алтарь')"/>
    <div v-show="page==='Предметы'"><Inventory @use="crew('Алтарь',$event)" :key="session" :wallet="current.wallet" :focus="focus" @history="switchTo('История',$event)"/></div>
    <Ledger :altar="party" v-if="page==='История'" :progress="progress" :item="historyItem"/>
    <div class="gilt archive" v-show="page==='Архив'"><slot/></div>
@@ -92,4 +92,3 @@ onUnmounted(()=>clearTimeout(timer))
 .rise-enter-from,.rise-leave-to{transform:translateY(-18px);opacity:0}
 }
 </style>
-
