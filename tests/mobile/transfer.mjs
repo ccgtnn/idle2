@@ -6,7 +6,7 @@ export async function transfer(browser,base){
  const target=await browser.newPage({viewport:{width:360,height:707}})
  const click=(p,name)=>p.getByRole('button',{name,exact:true}).click()
  const saved=p=>p.getByText('Сохранено на устройстве',{exact:true}).waitFor()
- const open=p=>click(p,'Запасы')
+ const open=p=>click(p,'Инвентарь')
  const download=async p=>{
   const pending=p.waitForEvent('download')
   await click(p,'Скачать полную копию игры')

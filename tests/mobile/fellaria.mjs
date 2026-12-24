@@ -13,6 +13,64 @@ try{
   servers.push(await preview({configFile:false,build:{outDir},preview:{host:'127.0.0.1',strictPort:true,port}}))
  }
  await transfer(browser,base)
+ const town=await browser.newPage({viewport:{width:360,height:604},isMobile:true,hasTouch:true})
+ town.setDefaultTimeout(6000)
+ await town.addInitScript(()=>{
+  Date.now=()=>1797997320000+Number(sessionStorage.getItem('elapsed')||0)
+  if(sessionStorage.getItem('elapsed'))localStorage.setItem('idle2.game.departure','1797997320000')
+  window.taps=0
+  HTMLMediaElement.prototype.play=function(){window.taps++;return Promise.resolve()}
+ })
+ const openHouse=async()=>{
+  await town.getByRole('button',{name:'Поселение',exact:true}).click()
+  await town.getByRole('button',{name:/Главный дом/}).click()
+ }
+ await town.goto(base)
+ await openHouse()
+ await town.getByText('Построить бесплатно',{exact:true}).click()
+ await town.getByText('Дом построен',{exact:true}).waitFor()
+ await town.getByText('До улучшения · 04:00:00',{exact:true}).waitFor()
+ assert.equal(await town.locator('.burst i').count(),22)
+ assert.equal(await town.evaluate(()=>window.taps),1)
+ await town.evaluate(()=>sessionStorage.setItem('elapsed','864000000'))
+ await town.reload()
+ await town.locator('#income').click()
+ await town.getByText('Вне игры · 240:00:00',{exact:true}).waitFor()
+ await town.getByText('С начала накопления · 240:00:00',{exact:true}).waitFor()
+ await town.getByText(/Добыча за 168:00:00/).waitFor()
+ await town.getByRole('button',{name:'Собрать',exact:true}).click()
+ await town.getByText(/Доход собран/).waitFor()
+ assert.equal(await town.evaluate(()=>window.taps),0)
+ assert.equal(await town.getByText(/Запишите сон, тренировку/).count(),0)
+ await town.evaluate(()=>{
+  const put=IDBObjectStore.prototype.put
+  IDBObjectStore.prototype.put=function(){
+   IDBObjectStore.prototype.put=put
+   throw Error('Сбой записи дома')
+  }
+ })
+ const upgrade=town.getByRole('button',{name:/Улучшить за/})
+ await upgrade.click()
+ await town.getByText('Сбой записи дома',{exact:true}).waitFor()
+ assert.equal(await town.evaluate(()=>window.taps),0)
+ assert.equal(await town.locator('.burst').count(),0)
+ await upgrade.click()
+ await town.getByText(/Дом улучшен/).waitFor()
+ assert.equal(await town.evaluate(()=>window.taps),1)
+ await town.reload()
+ await openHouse()
+ await town.getByText('Уровень II',{exact:true}).waitFor()
+ assert.equal(await town.getByText('Построить бесплатно').count(),0)
+ await town.setViewportSize({width:320,height:568})
+ await town.reload()
+ await town.getByRole('button',{name:'Золото 19680',exact:true}).waitFor()
+ const widths=await town.locator('#funds button').evaluateAll(buttons=>buttons.map(b=>{
+  b.lastChild.textContent='999М'
+  return [b.scrollWidth,b.clientWidth,b.scrollHeight,b.clientHeight]
+ }))
+ assert.equal(widths.length,4)
+ for(const [w,c,h,d] of widths)assert.ok(w<=c+1&&h<=d+1,JSON.stringify(widths))
+ await town.close()
  const context=await browser.newContext({isMobile:true,hasTouch:true})
  const page=await context.newPage()
  page.setDefaultTimeout(4500)
@@ -64,7 +122,7 @@ try{
   assert(await scene.evaluate(img=>img.naturalWidth>0&&img.src.startsWith('data:image/webp;')&&
    img.clientWidth===innerWidth&&img.clientHeight===innerHeight))
   const btn=await page.locator('.case').boundingBox()
-  assert(btn.x>180&&btn.y+btn.height<=height&&btn.height>=44)
+  assert(btn.x<90&&btn.y+btn.height<=height&&btn.height>=44)
   await enter()
   assert.equal(await page.locator('main').evaluate(el=>el.scrollWidth),360)
   assert.equal(await page.getByText('Развитие').count(),0)
@@ -93,7 +151,7 @@ try{
  const saved=await read(personal)
  assert.equal(saved,baseline)
  await click('‹ Поляна')
- await click('Запасы')
+ await click('Инвентарь')
  assert.equal(await page.locator('dialog [data-item=crystals] b').first().innerText(),'401')
  await click('Закрыть')
  for(const url of ['diary.html','special.html']){

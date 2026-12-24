@@ -1,0 +1,57 @@
+#hub,#hud,#sheet{position:absolute;inset:0}
+#hub{background:#11222d;isolation:isolate;--gold:#e6c181;--dark:#091f2b;--edge:1px solid #b99963;--dock:clamp(68px,10dvh,90px)}
+#hud{background:linear-gradient(#04141eb0,transparent 22%,transparent 66%,#091d23a8 91%)}
+#hub img{object-fit:contain;filter:drop-shadow(0 2px 2px #0009)}
+#hub button{touch-action:manipulation}
+#hub header{display:flex;align-items:center;padding:calc(9px + env(safe-area-inset-top)) 9px 0;gap:6px}
+#profile,#eye,.bar button{border:var(--edge);border-radius:50%;background:radial-gradient(#21565a,#071827);box-shadow:0 2px 6px #0008,inset 0 0 0 3px #20373d;font: bold 25px Georgia;color:#ffe5a8;width:44px;height:44px;position:relative}
+#profile small{position:absolute;bottom:-7px;left:-1px;width:100%;font:600 10px system-ui;background:#102732;border:var(--edge);border-radius:9px}
+#funds{flex:1;display:grid;min-width:0;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+#funds button{display:flex;align-items:center;justify-content:space-evenly;background:#061c26df;border:1px solid #c7a76591;border-radius:14px;height:31px;font-size:clamp(11px,3.3vw,15px);font-weight:bold}
+#eye{position:absolute;left:9px;top:calc(74px + env(safe-area-inset-top));display:grid;place-items:center;opacity:.9}
+#tools{position:absolute;right:6px;top:calc(66px + env(safe-area-inset-top));display:grid;gap:clamp(6px,1.7vh,16px)}
+#tools button,#pip,#tabs button{display:grid;justify-items:center;gap:1px;font-weight:650;text-shadow:0 1px 3px #000,1px 1px 3px #000,-1px -1px 3px #000;font-size:clamp(10px,2.85vw,13px)}
+#tools img{width:clamp(36px,5.6dvh,49px)}
+#pip{position:absolute;left:12px;bottom:calc(var(--dock) + 15px + env(safe-area-inset-bottom));font-size:13px}
+#pip img{width:57px}
+#tabs{display:grid;grid-template-columns:1.16fr .95fr .97fr 1.19fr 1.1fr;align-items:end;position:absolute;bottom:0;width:100%;height:calc(var(--dock) + env(safe-area-inset-bottom));padding:0 1px calc(9px + env(safe-area-inset-bottom));background:linear-gradient(#183946f7,#071924);border-top:3px double #bf9658}
+#tabs button{font-size:clamp(9px,2.68vw,13px);gap:3px}
+#tabs img{width:min(11vw,calc(var(--dock) - 29px));height:min(11vw,calc(var(--dock) - 29px))}
+#tabs button:nth-child(3) img{width:min(17vw,78px);height:min(17vw,78px);margin-top:-24px}
+#sheet{background:#071e2bed;backdrop-filter:blur(9px);display:flex;flex-direction:column}
+.bar{display:flex;gap:14px;align-items:center;padding:calc(7px + env(safe-area-inset-top)) 12px 7px;border-bottom:var(--edge);font:21px Georgia;background:linear-gradient(120deg,#184145,#071c28)}
+.bar button{font-size:31px}
+#content{overflow:auto;padding:16px 12px 34px;text-align:center}
+#content button.line{display:flex;align-items:center;gap:14px;padding:9px 12px;border:1px solid #ba9c6977;background:linear-gradient(110deg,#1a494b,#102d38);border-radius:14px;width:100%;margin-bottom:10px;text-align:left;font-size:17px}
+#content small{display:block;font:13px system-ui;color:#a5d5ca;margin-top:4px}
+.line img{width:51px;height:51px}
+.line:after{content:'›';margin-left:auto;font-size:24px;color:#e8ca87}
+#content>img{width:104px;margin-top:3vh}
+#hub{position:relative;width:100%;height:100dvh;overflow:hidden;padding:0;min-height:0}
+#hub button:not(.line):not(.dwelling button){padding:0;border:none;background:transparent;color:#fff3cf}
+#hub #profile,#hub #eye,#hub .bar button,#hub .back{border:1px solid #e6c181;background:#092632e8;border-radius:50%;height:44px;width:44px}
+#eye svg{width:22px}#hub #tabs{margin:0;gap:0}#hub #tabs button{min-width:0}
+#hub #funds button{background:#061c26e3;min-height:32px;border-radius:14px;font-size:clamp(10px,3vw,14px);white-space:nowrap}
+#funds i{width:21px;height:21px;background-size:500% 500%;flex-shrink:0}
+#hub .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 69%;filter:none}
+#hub #sheet .art{object-fit:fill}
+#hub .back{position:absolute;top:14px;left:9px;font-size:23px}
+#hub #tools{gap:5px}
+#hub #tools button{font-size:11px}
+#hub #tools img{width:clamp(32px,5.1dvh,46px)}
+#hub #content > button:not(.line){background:#204451;padding:9px;border:1px solid #b99c64}
+#hub #pip{left:8px}
+#hub #pip img{width:50px}
+#hub #tabs button{flex:initial}
+#hub #tabs img{max-width:100%}
+#hub #profile{flex:none}
+#profile small{letter-spacing:0;white-space:nowrap}
+.portrait{display:block;width:100%;height:100%;border-radius:50%;background:url('../fellaria.webp') 70.8% 72.8% / 1080% auto no-repeat}
+#hub #funds button{min-width:0;gap:2px;justify-content:center;font-variant-numeric:tabular-nums}
+@media(max-width:390px){
+ #hub #funds button{height:46px;flex-direction:column;font-size:12px;line-height:14px;border-radius:12px}
+ #hub #funds i{width:22px;height:22px}
+}
+
+#hub #income{position:absolute;right:8px;bottom:calc(var(--dock) + 18px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;padding:5px 9px;background:#092733ed;border:1px solid #cca361;border-radius:16px;font-size:12px}
+#income img{width:34px}#income i{display:inline-block;vertical-align:middle;width:18px;height:18px;background-size:500% 500%}

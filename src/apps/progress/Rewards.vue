@@ -9,6 +9,7 @@ const props=defineProps<{progress:Progress,inside:boolean}>()
 const {current,reward,warning}=props.progress
 const names={sleep:'Сон',excellent:'Отличный сон',task:'Дело',strength:'Силовая',pushups:'Отжимания',squats:'Приседания',abs:'Пресс'}
 const panel=ref<HTMLDialogElement>()
+defineExpose({open:()=>panel.value?.showModal()})
 const total=computed(()=>reward.value.reduce<Wallet>((sum,r)=>credit(sum,r.amounts),{}))
 const prizes=computed(()=>reward.value.flatMap(r=>r.rolls).filter(id=>id!==null).map(id=>catalog[id][0]).slice(0,3).join(' · '))
 let timer:ReturnType<typeof setTimeout>
@@ -34,8 +35,8 @@ onUnmounted(()=>clearTimeout(timer))
   <p v-if="warning" role="alert">{{warning}}</p>
   <template v-if="current">
    <Loot :items="current.wallet" labels/>
-   <p v-if="!current.recent.length">Запишите сон, тренировку или выполненное дело в Pip-Boy. Награда появится здесь.</p>
-   <h3 v-else>Последние поступления</h3>
+   <p v-if="!current.recent.length&&!Object.values(current.wallet).some(Boolean)&&!current.house">Запишите сон, тренировку или выполненное дело в Pip-Boy. Награда появится здесь.</p>
+   <h3 v-else-if="current.recent.length">Поступления Pip-Boy</h3>
    <article v-for="r in current.recent" :key="r.operation+r.key">
     <div>{{names[r.kind]}} {{r.kind==='task'?'★'.repeat(r.units):r.units>1?'× '+(r.units-r.from):''}}</div>
     <p>{{calendarDate(r.at)}} · {{clock(r.at)}} Екб · Глава {{r.chapter}}</p>
@@ -70,3 +71,4 @@ article :deep(.loot){justify-content:flex-start}
 .rise-enter-from,.rise-leave-to{transform:translateY(-18px);opacity:0}
 }
 </style>
+

@@ -10,7 +10,7 @@ const props=defineProps<{progress:Progress,download:(text:string)=>void}>()
 const pending=shallowRef<Awaited<ReturnType<typeof unpack>>>()
 const busy=ref(false),message=ref('')
 function empty(s:Game){
- return !s.frozen&&s.revision===0&&!s.rows.length&&!s.limits.lastId&&!Object.keys(s.limits.paid).length&&
+ return !s.house&&!s.frozen&&s.revision===0&&!s.rows.length&&!s.limits.lastId&&!Object.keys(s.limits.paid).length&&
   !Object.keys(s.limits.baseline).length&&!Object.keys(s.wallet).length&&!s.recent.length
 }
 const available=computed(()=>props.progress.current.value&&empty(props.progress.current.value)&&!props.progress.warning.value)
@@ -66,3 +66,4 @@ async function confirm(){
 label,input,button{display:block;width:100%;margin-top:8px}
 section{padding:12px;border:1px solid #edcb8a;border-radius:12px}
 </style>
+

@@ -21,3 +21,14 @@ export function credit(balance:Wallet,amounts:Wallet){
  }
  return next
 }
+
+export function pay(wallet:Wallet,cost:Wallet):Wallet{
+ const result={...wallet}
+ for(const item of Object.keys(cost) as Item[]){
+  const value=cost[item]!
+  if(!Object.hasOwn(catalog,item)||!Number.isSafeInteger(value)||value<0||(wallet[item]??0)<value)
+   throw Error('Недостаточно ресурсов')
+  if(value)result[item]=wallet[item]!-value
+ }
+ return result
+}

@@ -1,3 +1,4 @@
+import {manage,type Command,type HouseReceipt} from './house'
 import {shallowRef} from 'vue'
 import {calendarDate} from '../../core/time'
 import {decode,encode,journal,type Session} from '../../modules/special/ui'
@@ -56,6 +57,21 @@ export function progress({name,read,now,seed,chapter}:Options){
   tail=job.then(()=>{})
   return job
  }
+ function building(kind:Command){
+  const at=Math.floor(now()),id=crypto.randomUUID(),expected=current.value?.house?.level
+  const job=tail.then(async()=>{
+   if(!db||!current.value||closed)throw Error('Сохранение недоступно')
+   const signature='house/1/'+kind+'/'+at
+   const outcome=await commit<Game,HouseReceipt>(db,read,{id,revision:current.value.revision,signature},s=>{
+    if(s.house?.level!==expected)throw Error('Уровень дома изменился')
+    return manage(s,kind,at)
+   })
+   current.value=outcome.state
+   return outcome.result
+  })
+  tail=job.then(()=>{},()=>{})
+  return job
+ }
  function reload(){
   const job=tail.then(async()=>{
    try{
@@ -109,6 +125,7 @@ export function progress({name,read,now,seed,chapter}:Options){
   return text
  }
  function close(){closed=true;db?.close()}
- return {current,reward,warning,load,archive,close}
+ return {current,reward,warning,load,archive,close,building}
 }
 export type Progress=ReturnType<typeof progress>
+
