@@ -22,7 +22,7 @@ export async function bundle(mode,root=process.cwd()){
  const css=files.find(f=>f.fileName.endsWith('.css'))?.source
  if(files.length!==2||!js||!css)throw Error('Unexpected asset or chunk')
  const title=game?'Феллария · Idle II':'Лаборатория · Idle II'
- return '\uFEFF<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102f31">'+(game?'<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="icon" href="./icon-192.png">':'')+'<title>'+title+'</title><style>'+css+'</style><div id="app"></div><script type="module">'+js.replace(/<\/script/gi,'<\\/script')+'</script></html>'
+ return '\uFEFF<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102f31">'+(game?'<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">':'')+'<title>'+title+'</title><style>'+css+'</style><div id="app"></div><script type="module">'+js.replace(/<\/script/gi,'<\\/script')+'</script></html>'
 }
 if(process.argv[1]===import.meta.filename){
  const mode=process.argv[2],html=await bundle(mode)
