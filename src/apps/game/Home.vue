@@ -13,7 +13,7 @@ import settings from './icons/settings.webp'
 import tavern from './icons/tavern.webp'
 import summon from './icons/summon.webp'
 import research from './icons/research.webp'
-import {compact} from './resources'
+import {compact} from '../progress/resources'
 import {pending} from '../progress/house'
 import House from "../House.vue"
 import type {Progress} from "../progress/session"
@@ -28,7 +28,7 @@ const available=computed(()=>{
  const income=pending(h,clock.value)
  return income.gold||income.wood?{...income,elapsed:clock.value-h.at}:undefined
 })
-const emit=defineEmits<{open:[],stock:[]}>()
+const emit=defineEmits<{open:[],stock:[item?:typeof resources[number]]}>()
 const resources=['gold','xp','essence','crystals'] as const
 const tabs=[[house,'Поселение'],[heroes,'Героини'],[planet,'Поход'],[map,'Окрестности'],[backpack,'Инвентарь']]
 const tools=[[events,'События'],[mail,'Почта'],[quests,'Задания'],[settings,'Настройки']]
@@ -45,7 +45,7 @@ function go(n:string){
  <div class="scene"><img class="art" src="../fellaria.webp" alt=""></div>
  <div id="hud" v-show="visible">
  <header><button id="profile" @click="go('Настройки')" aria-label="Настройки профиля"><span class="portrait" aria-hidden="true"></span><small>Ур. 1</small></button>
- <div id="funds"><button v-for="k of resources" :key="k" :aria-label="catalog[k][0]+' '+(wallet?.[k]??0)" @click="emit('stock')"><i :style="icon(k)"/>{{wallet?compact(wallet[k]??0):'—'}}</button></div></header>
+ <div id="funds"><button v-for="k of resources" :key="k" :aria-label="catalog[k][0]+' '+(wallet?.[k]??0)" @click="emit('stock',k)"><i :style="icon(k)"/>{{wallet?compact(wallet[k]??0):'—'}}</button></div></header>
  <aside id="tools"><button v-for="[src,n] of tools" :key="n" @click="go(n)"><img :src="src" alt="">{{n}}</button></aside>
  <button id="pip" class="case" @click="emit('open')"><img :src="terminal" alt="">Pip-Boy</button>
  <button v-if="available" id="income" @click="go('Главный дом')">

@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {icon,catalog,type Wallet,type Item} from '../../modules/inventory/wallet'
-const props=defineProps<{items:Wallet,labels?:boolean}>()
-const ids=computed(()=>Object.keys(props.items) as Item[])
+const props=defineProps<{items:Wallet,labels?:boolean,debit?:boolean}>()
+const ids=computed(()=>(Object.keys(props.items) as Item[]).filter(id=>props.items[id]))
 </script>
 <template>
  <div class="loot" :class="{labels}">
   <div v-for="id in ids" :key="id" :data-item="id" :aria-label="catalog[id][0]+' '+items[id]">
    <i :style="icon(id)"></i>
    <span v-if="labels">{{catalog[id][0]}}</span>
-   <b>{{labels?'':'+'}}{{items[id]?.toLocaleString('ru-RU')}}</b>
+   <b>{{labels?'':debit?'−':'+'}}{{items[id]?.toLocaleString('ru-RU')}}</b>
   </div>
  </div>
 </template>
@@ -23,3 +23,4 @@ const ids=computed(()=>Object.keys(props.items) as Item[])
 .labels span{font-size:11px;color:#c3e2db}
 .labels b{font-size:15px;overflow-wrap:anywhere}
 </style>
+

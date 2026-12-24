@@ -64,6 +64,21 @@ try{
  await town.setViewportSize({width:320,height:568})
  await town.reload()
  await town.getByRole('button',{name:'Золото 19680',exact:true}).waitFor()
+ const bag=town.locator('dialog[open]')
+ await town.locator('#funds button').first().click()
+ assert.equal(await bag.locator('h3').innerText(),'Золото')
+ assert.equal(await bag.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true)
+ await bag.getByText('Сундуки',{exact:true}).click()
+ await bag.getByText('В этой категории пока пусто.').waitFor()
+ await bag.getByText('Ресурсы',{exact:true}).click()
+ await bag.locator('[data-item=wood]').click()
+ await bag.getByText('История предмета ›').click()
+ await bag.getByText('Сбор добычи').waitFor()
+ assert.equal(await bag.locator('article').count(),2)
+ assert.equal(await bag.locator('.cost [data-item=wood] b').innerText(),'−40')
+ await bag.getByRole('button',{name:'Pip-Boy',exact:true}).click()
+ await bag.getByText('Пока нет операций.').waitFor()
+ await bag.getByRole('button',{name:'Закрыть'}).click()
  const widths=await town.locator('#funds button').evaluateAll(buttons=>buttons.map(b=>{
   b.lastChild.textContent='999М'
   return [b.scrollWidth,b.clientWidth,b.scrollHeight,b.clientHeight]
