@@ -4,6 +4,23 @@ export async function albumFlow(browser,base){
  page.setDefaultTimeout(7000)
  try{
   await page.goto(base)
+  const sizes=await page.evaluate(async()=>{
+   const manifest=await (await fetch(document.querySelector('link[rel=manifest]').href)).json()
+   return Promise.all(manifest.icons.map(async icon=>{
+    const img=new Image()
+    img.src=icon.src
+    await img.decode()
+    return img.naturalWidth
+   }))
+  })
+  assert.deepEqual(sizes,[192,512])
+  await page.getByLabel('Настройки профиля').tap()
+  await page.getByText('Игра доступна без сети').waitFor()
+  await page.getByText('Установить Фелларию').tap()
+  await page.getByText(/Android ·/).waitFor()
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
+  await page.context().setOffline(true)
+  await page.reload()
   await page.locator('#tabs').getByRole('button',{name:'Героини'}).tap()
   await page.locator('.lineup .entry').tap()
   const gallery=page.locator('dialog.album[open]'),view=page.locator('dialog.viewer[open]')
@@ -13,7 +30,13 @@ export async function albumFlow(browser,base){
    assert.equal(await gallery.locator('.tile img').count(),i<3?10:0)
    assert.ok(await gallery.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   }
-  await gallery.getByText('Целительницы').tap()
+  assert.equal(new Set(await gallery.locator('.groups button').evaluateAll(btns=>btns.map(b=>b.style.getPropertyValue('--accent')))).size,5)
+  for(const i of [1,2]){
+   await gallery.locator('.ranks button').nth(i).tap()
+   await gallery.getByText(/появятся позже/).waitFor()
+   await gallery.getByText('Смотреть SSR').tap()
+  }
+  await gallery.getByLabel('Целительницы').tap()
   await gallery.getByText('Рената').tap()
   await view.locator('img').evaluate(el=>el.decode())
   assert.equal(await view.locator('img').getAttribute('alt'),'Рената')
