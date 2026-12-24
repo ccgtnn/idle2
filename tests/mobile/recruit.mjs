@@ -43,7 +43,7 @@ export async function recruitFlow(browser,base){
    await dialog.getByText('Получен уровень 2',{exact:true}).waitFor()
    assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1))
    await page.waitForFunction(()=>document.querySelector('.raise:enabled')!==null)
-   assert.equal(await dialog.locator('[role=status]').innerText(),'Получен уровень 2')
+   assert.equal(await dialog.locator('.lineup [role=status]').innerText(),'Получен уровень 2')
    await page.reload()
    await page.locator('#tabs').getByRole('button',{name:'Героини'}).click()
    await dialog.getByText('Коллекция · 1 / 5').waitFor()
