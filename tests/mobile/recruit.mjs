@@ -43,7 +43,7 @@ export async function recruitFlow(browser,base){
    await dialog.locator('.cost [data-item='+item+']').waitFor()
    await dialog.locator('.cost [data-item=xp]').waitFor()
    assert.equal(await dialog.locator('article').count(),2)
-   await click('Развитие')
+   await click('Прокачка')
    assert.equal(await dialog.locator('article').count(),1)
   }finally{await page.close()}
  }

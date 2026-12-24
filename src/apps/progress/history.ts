@@ -5,7 +5,7 @@ import type {Wallet} from '../../modules/inventory/wallet'
 import type {Receipt} from './settle'
 import type {HouseReceipt} from './house'
 import type {Operation} from './storage'
-export type Entry={key:string,source:'Дом'|'Pip-Boy'|'Алтарь'|'Развитие',title:string,at:number,amounts:Wallet,cost?:Wallet,info:string}
+export type Entry={key:string,source:'Дом'|'Pip-Boy'|'Алтарь'|'Прокачка',title:string,at:number,amounts:Wallet,cost?:Wallet,info:string}
 type RecordOp=Operation&{result:Receipt[]|HouseReceipt|Recruitment|Training}
 const names={sleep:'Сон',excellent:'Отличный сон',task:'Дело',strength:'Силовая',pushups:'Отжимания',squats:'Приседания',abs:'Пресс'}
 export function entries(ops:RecordOp[]){
@@ -20,7 +20,7 @@ export function entries(ops:RecordOp[]){
    }
   }else if(r.type==='train'){
    const info=r.kind==='break'?'Прорыв · ур. '+r.from:'Уровень '+r.from+' → '+r.to
-   rows.push({key:id,source:'Развитие',title:pool[r.id].name,at:r.at,amounts:{},cost:r.cost,info})
+   rows.push({key:id,source:'Прокачка',title:pool[r.id].name,at:r.at,amounts:{},cost:r.cost,info})
   }else if(r.type==='recruit'){
    const name={normal:'Обычный призыв',cel:'Избранная · Селестия',tiger:'Избранная · Райна',chest_sr:'Сундук SR',chest_ssr:'Сундук SSR'}[r.source]
    const info=r.results.map(h=>pool[h.id].name+(h.shard?' +1 осколок':' '+h.stars+'★')+(h.forced?' (гарант)':'')).join(', ')

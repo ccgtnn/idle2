@@ -63,7 +63,7 @@ it('guards double taps, logs costs, reloads and verifies archive replay after a 
  const id=(await p.summon('normal',1)).results[0].id
  const pair=await Promise.allSettled([p.improve(id),p.improve(id)])
  expect(pair.map(r=>r.status)).toEqual(['fulfilled','rejected'])
- expect((await p.history())[0]).toMatchObject({source:'Развитие',cost:{gold:188,xp:279}})
+ expect((await p.history())[0]).toMatchObject({source:'Прокачка',cost:{gold:188,xp:279}})
  const {copy}=await unpack(await pack(await p.archive()),at)
  p.close()
  const next=progress(opts)
