@@ -1,0 +1,79 @@
+{
+  "faction": "Охотницы",
+  "rarity": "SSR",
+  "width": 1024,
+  "height": 1536,
+  "images": [
+    {
+      "number": 1,
+      "name": "Веста",
+      "file": "vesta.webp",
+      "source": "1000051934.webp",
+      "sha256": "b09ca564c9193cd55f659d7aeb5f56a601c789d242c908a9e2356ad5ce678392"
+    },
+    {
+      "number": 2,
+      "name": "Райна",
+      "file": "raina.webp",
+      "source": "1000051935.webp",
+      "sha256": "7ec478b8fdeeaeb1f5378733300325e30c5706858f3e44345abc3fa139580b18",
+      "gameId": "tiger"
+    },
+    {
+      "number": 3,
+      "name": "Кайя",
+      "file": "kaya.webp",
+      "source": "1000051937.webp",
+      "sha256": "b1908091ca0b7d2911aa4efd9f774f6ce40cb91e8625caf301bdca7e1573a89e"
+    },
+    {
+      "number": 4,
+      "name": "Рута",
+      "file": "ruta.webp",
+      "source": "1000051940.webp",
+      "sha256": "e3be4f79fd54a359411defff76aefbf69c941e4b85f4050c7f1e522e1926f7d9"
+    },
+    {
+      "number": 5,
+      "name": "Никса",
+      "file": "niksa.webp",
+      "source": "1000051939.webp",
+      "sha256": "a2f6341fdd81bd811aa9deeda0c46dda8c8c2a021a707f8ca4c2023dd4179170"
+    },
+    {
+      "number": 6,
+      "name": "Фрея",
+      "file": "freya.webp",
+      "source": "1000051941.webp",
+      "sha256": "6e2a1a91772a590058f9386df16d3997f0daa042a5d64e2ece9a3e484110fc71"
+    },
+    {
+      "number": 7,
+      "name": "Юна",
+      "file": "yuna.webp",
+      "source": "1000051943.webp",
+      "sha256": "0f4fed5c6eaaacfb4c78a4f632308442c73d393e9893267490fdf85a59c14556"
+    },
+    {
+      "number": 8,
+      "name": "Брида",
+      "file": "brida.webp",
+      "source": "1000051944.webp",
+      "sha256": "f03c9e3b340c0888c633131bff0b7c0fe9e0517497deef7d2649501a943180e9"
+    },
+    {
+      "number": 9,
+      "name": "Эстель",
+      "file": "estel.webp",
+      "source": "1000051945.webp",
+      "sha256": "7dca6fde2e455651bac99e94ba7a272cdc146535c027cf435240e0b6b19cd4d4"
+    },
+    {
+      "number": 10,
+      "name": "Сафира",
+      "file": "safira.webp",
+      "source": "1000051946.webp",
+      "sha256": "f6941351cb61b023c0f045a07d595c1db5e2ff040c067e7a210f0b25a100dec7"
+    }
+  ]
+}
