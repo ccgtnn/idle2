@@ -68,12 +68,25 @@ try{
  await town.locator('#funds button').first().click()
  assert.equal(await bag.locator('h3').innerText(),'Золото')
  assert.equal(await bag.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true)
+ assert.equal(await bag.locator('footer button').count(),4)
+ await bag.locator('footer button').last().click()
+ await bag.getByText('Кристаллы',{exact:true}).waitFor()
+ for(const [width,height] of [[360,707],[360,604],[320,568]]){
+  await town.setViewportSize({width,height})
+  assert.ok(await bag.evaluate(el=>{
+   const box=el.querySelector('.vault-body')
+   return box.scrollWidth<=box.clientWidth+1&&box.clientHeight>260&&
+    Array.from(el.querySelectorAll('footer button,.filters button,header button')).every(b=>b.scrollWidth<=b.clientWidth+1&&b.clientHeight>=42)&&
+    getComputedStyle(el.querySelector('.gilt'),'::before').borderImageSource.includes('svg')
+  }), 'vault '+width+'x'+height)
+ }
  await bag.getByText('Сундуки',{exact:true}).click()
  await bag.getByText('В этой категории пока пусто.').waitFor()
  await bag.getByText('Ресурсы',{exact:true}).click()
  await bag.locator('[data-item=wood]').click()
  await bag.getByText('История предмета ›').click()
  await bag.getByText('Сбор добычи').waitFor()
+ assert.equal(await bag.locator('.filters').isVisible(),false)
  assert.equal(await bag.locator('article').count(),2)
  assert.equal(await bag.locator('.cost [data-item=wood] b').innerText(),'−40')
  await bag.getByRole('button',{name:'Pip-Boy',exact:true}).click()

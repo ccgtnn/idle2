@@ -26,9 +26,9 @@ watch(()=>props.progress.current.value?.revision,async(_,__,cleanup)=>{
  </div>
  <button v-if="filter" class="tag" @click="filter=undefined">{{catalog[filter][0]}} ×</button>
  <p v-if="message">{{message}}</p>
- <p v-else-if="!visible.length">Пока нет операций.</p>
+ <p class="gilt" v-else-if="!visible.length">Пока нет операций.</p>
  <template v-else>
-  <article v-for="r of visible.slice(0,limit)" :key="r.key">
+  <article class="gilt" v-for="r of visible.slice(0,limit)" :key="r.key">
    <strong>{{r.title}}</strong>
    <p>{{calendarDate(r.at)}} · {{clock(r.at)}} Екб · {{r.info}}</p>
    <Loot v-if="owned(r.amounts).length" :items="r.amounts"/>
@@ -41,9 +41,9 @@ watch(()=>props.progress.current.value?.revision,async(_,__,cleanup)=>{
 .sources{display:flex;gap:6px;margin-bottom:12px}
 .sources button{flex:1}
 .tag{margin-bottom:10px}
-article{padding:12px;margin:8px 0;border:1px solid #879e9277;border-radius:13px;background:#0b222fba}
+article{margin:19px 0 5px}
 strong{color:#ffe4ab}
-p{color:#b2d2d3;font-size:13px;margin:5px 0 9px}
+p{color:#c0cfe4;font-size:13px;margin:5px 0 9px}
 article :deep(.loot){justify-content:flex-start}
 .cost{border-top:1px solid #ffffff20;padding-top:8px;margin-top:7px;font-size:13px;color:#ffc7a8}
 .cost :deep(b){color:#ffc7a8}

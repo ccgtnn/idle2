@@ -21,8 +21,8 @@ const tint=(id:Item)=>({'--tint':colors[details[id][1]]})
    <i :style="icon(id)"/><b>{{compact(wallet[id]!)}}</b>
   </button>
  </section>
- <p v-else-if="!item" class="blank">{{group?'В этой категории пока пусто.':'Здесь появятся награды Pip-Boy и добыча главного дома.'}}</p>
- <section v-if="item" class="detail" :style="tint(item)">
+ <p v-else-if="!item" class="blank gilt">{{group?'В этой категории пока пусто.':'Здесь появятся награды Pip-Boy и добыча главного дома.'}}</p>
+ <section v-if="item" class="detail gilt" :style="tint(item)">
   <div class="identity">
    <i :style="icon(item)"/>
    <div><small>{{grades[details[item][1]]}}</small>
@@ -37,21 +37,21 @@ const tint=(id:Item)=>({'--tint':colors[details[id][1]]})
 </template>
 <style scoped>
 small{letter-spacing:0;font-size:12px}
-.filters{display:flex;gap:3px;margin-bottom:16px}
+.filters{display:flex;gap:3px;margin-bottom:20px}
 .filters button{padding:2px;flex:auto;font-size:clamp(11px,3.2vw,14px)}
 .bag{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,2vw,11px);padding:0 2px 5px}
-.bag button,.detail i{border:2px solid var(--tint);border-radius:10px;background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--tint) 46%,#071d26),#071620);position:relative;aspect-ratio:1;min-width:0;padding:0;box-shadow:0 3px 5px #03131e99}
+.bag button,.detail i{border:2px solid var(--tint);border-radius:9px;background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--tint) 46%,#071d26),#071620);position:relative;aspect-ratio:1;min-width:0;padding:0;box-shadow:0 3px 5px #03131e99}
 .bag [aria-pressed=true]{outline:2px solid #fff1a8;outline-offset:2px;box-shadow:0 0 16px #ffc85795}
 i{display:block;background-size:500% 500%}
 .bag i{position:absolute;inset:1px 3px 5px}
 .bag b{position:absolute;bottom:0;right:0;font-size:clamp(11px,3.3vw,14px);line-height:1.25;color:white;padding:2px 4px 0 7px;border-radius:10px 0 7px;background:linear-gradient(130deg,#04202d99,#021626)}
-.detail{margin:16px 0 4px;border:1px solid #b29962;background:linear-gradient(145deg,#213e48,#0b232e);border-radius:15px;padding:13px;box-shadow:inset 0 0 0 3px #152a31}
+.detail{margin:20px 0 4px}
 .identity{display:grid;grid-template-columns:26% 1fr;gap:14px;align-items:center;overflow-wrap:anywhere}
-.identity h3{color:#ffe4a2;font: bold 21px Georgia;margin:3px 0}
+.identity h3{color:#ffe4a2;font: bold 20px system-ui;margin:3px 0}
 .identity small{color:var(--tint)}
 strong{font-size:14px}
 .detail p,.blank{font-size:15px;line-height:1.4;color:#f5ecd8;margin:14px 0 6px}
 .blank{padding:24px;text-align:center}
-.detail>small{color:#a3cecc}
+.detail>small{color:#bdcde1}
 .detail button{display:block;width:100%;margin-top:14px;color:#ffe5a2}
 </style>
