@@ -22,7 +22,7 @@ export function scenario(line:Line,base:Stage,key:keyof typeof cases){
 
 // The clearing is a story encounter. Only the terrace uses the personal line.
 export const greetings={
- curious:{answer:'А ты всегда разговариваешь с чемоданами?',
+ curious:{answer:'А ты всегда разговариваешь с наручными компьютерами?',
   response:'Только если они отвечают! Я Селестия. А ты, я вижу, ещё и остряк. Погоди, я подложу тебе листок. На этой застёжке холодно сидеть.'},
  lost:{answer:'Это я. Я даже не помню, как сюда попал.',
   response:'Я Селестия. Знаешь, я храню мелочи, чтобы не забывать важные дни. Вот, возьми этот листок. Пусть у тебя будет память о нашей первой встрече.'}

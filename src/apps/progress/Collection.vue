@@ -3,6 +3,8 @@ import {computed,ref,onUnmounted} from 'vue'
 import {heroes,pool,type Hero} from '../../modules/summon'
 import {roster,maxStars,stats,cap} from '../../modules/heroes'
 import * as art from '../../modules/summon/art'
+import Album from './Album.vue'
+import {portrait} from './album'
 import {plan} from './training'
 import {catalog,icon,type Item} from '../../modules/inventory/wallet'
 import type {Progress} from './session'
@@ -46,9 +48,10 @@ async function improve(){
 <template>
  <div class="lineup">
   <div class="count"><strong>Коллекция · {{owned.length}} / {{heroes.length}}</strong><span>Осколки · {{game.wallet.shard??0}}</span></div>
+  <Album :book="book" :busy="busy"/>
   <div class="cards">
    <button v-for="id of heroes" :key="id" :class="pool[id].rank" :aria-pressed="id===selected" :disabled="busy" @click="choose(id)">
-    <img :src="art[id]" :class="{locked:!book?.[id]}" alt="">
+    <img :src="portrait(id)??art[id]" :class="{locked:!book?.[id]}" alt="">
     <small>{{pool[id].rank}}</small>{{pool[id].name}}
     <b>{{book?.[id]?'★'.repeat(book[id]!.stars):'Закрыта'}}</b>
    </button>
@@ -83,7 +86,7 @@ async function improve(){
 .count span,dt{font-size:13px;color:#bbccdf}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0 22px}
 .cards button{min-width:0;padding:5px 3px;font-size:clamp(12px,3.7vw,15px);position:relative}
-.cards img{display:block;width:100%;max-width:96px;aspect-ratio:1;margin:0 auto 3px;object-fit:cover;border-radius:7px}
+.cards img{display:block;width:100%;max-width:96px;aspect-ratio:1;margin:0 auto 3px;object-fit:cover;object-position:50% 0;border-radius:7px}
 .locked{filter:grayscale(.9) brightness(.6)}
 .cards small{position:absolute;top:5px;left:4px;padding:1px 5px;background:#0a162bef;border-radius:4px;font-weight:bold;letter-spacing:0}
 .SR small{color:#dfb4ff}.R small{color:#a2ccff}

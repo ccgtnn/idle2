@@ -9,6 +9,7 @@ assert.doesNotMatch(readFileSync('dist-lab/index.html','utf8'),/idle2\.diary\.pe
 const root=mkdtempSync(resolve('node_modules','fellaria-'))
 try{
  cpSync('src',root+'/src',{recursive:true})
+ cpSync('art/ssr',root+'/art/ssr',{recursive:true})
  const entry=mode=>root+'/src/apps/'+mode+'/main.ts'
  appendFileSync(entry('lab'),"\ndocument.title='Changed lab'\n")
  assert.equal(await bundle('game',root)===game,true,'Lab change altered game')

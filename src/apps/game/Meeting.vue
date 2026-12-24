@@ -2,6 +2,7 @@
 import {computed,onMounted,ref} from 'vue'
 import {greetings,words,terrace,type Answer} from '../../modules/bonds'
 import {cel} from '../../modules/summon/art'
+import {portrait} from '../progress/album'
 import type {Progress} from '../progress/session'
 const props=defineProps<{progress:Progress}>()
 defineEmits<{close:[]}>()
@@ -10,7 +11,7 @@ const meeting=computed(()=>props.progress.current.value?.meeting)
 const owned=computed(()=>!!props.progress.current.value?.party?.book.cel)
 const personal=ref(!!meeting.value&&owned.value)
 const view=computed(()=>meeting.value&&personal.value&&owned.value?terrace(meeting.value):undefined)
-const prompt='Ой! Я чуть не задела тебя хвостом. Ты там цел? Погоди… Это ты сейчас крикнул «осторожно»? Или у тебя чемодан разговаривает?'
+const prompt='Ой! Я чуть не задела тебя хвостом. Ты там цел? Погоди… Это ты сейчас крикнул «осторожно»? Или это у тебя на руке что-то сказало?'
 const choices=computed<Answer[]>(()=>!meeting.value?['curious','lost']:view.value&&!meeting.value.invitation?['promise','free']:[])
 onMounted(()=>panel.value?.showModal())
 async function choose(answer:Answer){
@@ -24,7 +25,7 @@ async function choose(answer:Answer){
 </script>
 <template>
  <dialog ref="panel" aria-labelledby="encounter-title" @cancel="busy&&$event.preventDefault()" @close="$emit('close')">
-  <div class="portrait"><img :src="cel" alt=""><div><small>{{view?'Терраса · Огни над рекой':'Поляна · Первая встреча'}}</small>
+  <div class="portrait"><img :src="portrait('cel')??cel" style="object-position:50% 0" alt=""><div><small>{{view?'Терраса · Огни над рекой':'Поляна · Первая встреча'}}</small>
    <h2 id="encounter-title">Селестия</h2></div>
    <button class="close" :disabled="busy" aria-label="Закрыть встречу" @click="panel?.close()">×</button>
   </div>

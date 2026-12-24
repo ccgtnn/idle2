@@ -3,6 +3,7 @@ import {computed,ref} from 'vue'
 import {family,limit,odds,heroes,pool,type Hero} from '../../modules/summon'
 import {catalog,icon} from '../../modules/inventory/wallet'
 import * as art from '../../modules/summon/art'
+import {portrait} from './album'
 import {payment,type Source,type Recruitment} from './recruit'
 import type {Progress} from './session'
 const props=defineProps<{progress:Progress,initial:Source}>()
@@ -46,7 +47,7 @@ async function spend(n:number){
    <h3 role="status">Получено · {{result.count}}</h3>
    <div class="drops" :class="{solo:result.count===1}">
     <button v-for="(h,i) in result.results" :key="i" @click="emit('select',h.id)">
-     <img :src="art[h.id]" alt="">
+     <img :src="portrait(h.id)??art[h.id]" alt="">
      <strong>{{pool[h.id].rank}} · {{pool[h.id].name}}</strong>
      <span>{{h.fresh?'Новая · 1★':h.shard?'+1 осколок':'Копия → '+h.stars+'★'}}</span>
      <b v-if="h.forced">Гарант</b>
@@ -61,7 +62,7 @@ async function spend(n:number){
    <div class="altar-art" :style="{backgroundImage:'linear-gradient(transparent 48%,#061326 100%),url('+art.altar+')'}">
     <div v-if="source!=='cel'" class="veil">
      <i v-if="chest" :style="icon(kind)"/>
-     <img v-else v-for="id in (source==='normal'?['cel','tiger'] as const:['tiger'] as const)" :key="id" :src="art[id]" alt="">
+     <img v-else v-for="id in (source==='normal'?['cel','tiger'] as const:['tiger'] as const)" :key="id" :src="portrait(id)??art[id]" alt="">
     </div>
     <h3>{{chest?names[source]:source==='normal'?'Обычный призыв':'Избранная · '+names[source]}}</h3>
    </div>
@@ -96,6 +97,7 @@ async function spend(n:number){
 .choices button:nth-child(n+4),.actions button,.drops button{grid-column:span 3}
 .altar-art{position:relative;isolation:isolate;display:flex;align-items:end;justify-content:center;height:clamp(130px,26dvh,245px);margin:12px 0 18px;border:1px solid #ccac69;border-radius:16px;background-size:cover;background-position:center 33%;overflow:hidden}
 .veil{display:flex;position:absolute;inset:0;gap:12px;align-items:center;justify-content:center;z-index:-1;background:#0a17289c;backdrop-filter:blur(7px);padding-bottom:26px}
+.veil img,.drops img{object-fit:cover;object-position:50% 0}
 .veil img,.veil i{height:76%;aspect-ratio:1;border-radius:14px}
 i{display:inline-block;width:29px;aspect-ratio:1;background-size:500% 500%}
 .veil i{width:auto}

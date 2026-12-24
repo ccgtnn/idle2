@@ -1,3 +1,4 @@
+import {albumFlow} from './album.mjs'
 import {meetingFlow} from './meeting.mjs'
 import {recruitFlow} from './recruit.mjs'
 import {transfer} from './transfer.mjs'
@@ -17,6 +18,7 @@ try{
  await transfer(browser,base)
  await recruitFlow(browser,base)
  await meetingFlow(browser,base)
+ await albumFlow(browser,base)
  const town=await browser.newPage({viewport:{width:360,height:604},isMobile:true,hasTouch:true})
  town.setDefaultTimeout(6000)
  await town.addInitScript(()=>{
