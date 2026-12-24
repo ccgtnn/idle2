@@ -17,6 +17,7 @@ import {compact} from '../progress/resources'
 import {pending} from '../progress/house'
 import Meeting from './Meeting.vue'
 import {cel} from '../../modules/summon/art'
+import {portrait} from '../progress/album'
 import House from "../House.vue"
 import type {Progress} from "../progress/session"
 const props=defineProps<{progress:Progress,now:()=>number,away?:number}>()
@@ -52,7 +53,7 @@ function go(n:string){
  <div id="funds"><button v-for="k of resources" :key="k" :aria-label="catalog[k][0]+' '+(wallet?.[k]??0)" @click="emit('stock',k)"><i :style="icon(k)"/>{{wallet?compact(wallet[k]??0):'—'}}</button></div></header>
  <aside id="tools"><button v-for="[src,n] of tools" :key="n" @click="go(n)"><img :src="src" alt="">{{n}}</button></aside>
  <button id="talk" v-if="progress.current.value" aria-label="Поговорить с Селестией" @click="talking=true">
-  <img :src="cel" alt=""><span>Селестия</span>
+  <img :src="portrait('cel')??cel" style="object-position:50% 0" alt=""><span>Селестия</span>
  </button>
  <button id="pip" class="case" @click="emit('open')"><img :src="terminal" alt="">Pip-Boy</button>
  <button v-if="available" id="income" @click="go('Главный дом')">

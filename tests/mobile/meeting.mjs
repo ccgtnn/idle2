@@ -16,7 +16,7 @@ export async function meetingFlow(browser,base){
    await open()
    await tap('Закрыть встречу')
    await open()
-   await tap('А ты всегда разговариваешь с чемоданами?')
+   await tap('А ты всегда разговариваешь с наручными компьютерами?')
    await dialog.getByText(/Для продолжения получи/).waitFor()
    assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1))
    await page.reload()
