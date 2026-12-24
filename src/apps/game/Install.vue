@@ -11,8 +11,12 @@ if(web){
   invite.value=e as Invitation
  })
  window.addEventListener('appinstalled',()=>{installed.value=true;invite.value=undefined})
- if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
-  .then(()=>navigator.serviceWorker.ready).then(()=>{offline.value=true}).catch(()=>{})
+ if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
+  navigator.serviceWorker.ready.then(worker=>{
+   if(worker.scope===new URL('./',location.href).href)offline.value=true
+  })
+ }
 }
 </script>
 <script setup lang="ts">

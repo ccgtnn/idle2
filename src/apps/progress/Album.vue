@@ -92,7 +92,7 @@ dialog button{border:1px solid #ffffff30;border-radius:12px;color:inherit;backgr
 .groups button[aria-pressed=true],.ranks button[aria-pressed=true]{background:var(--accent);color:#080e1d;box-shadow:0 0 15px color-mix(in srgb,var(--accent) 32%,transparent),inset 0 0 0 1px #ffffff75}
 h2{text-align:center;font:700 22px Georgia;margin:0;color:color-mix(in srgb,var(--accent) 48%,white)}
 .ranks button{font-weight:800;letter-spacing:1px}
-.ranks small{opacity:.8;margin-left:3px}
+.ranks small{color:inherit;letter-spacing:0;opacity:.9;margin-left:3px}
 .empty{text-align:center;margin:12% auto;font:20px Georgia}
 .empty button{padding:0 15px;font:14px system-ui}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 7px}
