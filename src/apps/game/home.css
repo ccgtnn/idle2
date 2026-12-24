@@ -6,7 +6,7 @@
 #hub header{display:flex;align-items:center;padding:calc(9px + env(safe-area-inset-top)) 9px 0;gap:6px}
 #profile,#eye,.bar button{border:var(--edge);border-radius:50%;background:radial-gradient(#21565a,#071827);box-shadow:0 2px 6px #0008,inset 0 0 0 3px #20373d;font: bold 25px Georgia;color:#ffe5a8;width:44px;height:44px;position:relative}
 #profile small{position:absolute;bottom:-7px;left:-1px;width:100%;font:600 10px system-ui;background:#102732;border:var(--edge);border-radius:9px}
-#funds{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+#funds{flex:1;display:grid;min-width:0;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
 #funds button{display:flex;align-items:center;justify-content:space-evenly;background:#061c26df;border:1px solid #c7a76591;border-radius:14px;height:31px;font-size:clamp(11px,3.3vw,15px);font-weight:bold}
 #eye{position:absolute;left:9px;top:calc(74px + env(safe-area-inset-top));display:grid;place-items:center;opacity:.9}
 #tools{position:absolute;right:6px;top:calc(66px + env(safe-area-inset-top));display:grid;gap:clamp(6px,1.7vh,16px)}
@@ -44,7 +44,14 @@
 #hub #pip img{width:50px}
 #hub #tabs button{flex:initial}
 #hub #tabs img{max-width:100%}
-#hub #funds button{overflow:hidden}
+#hub #profile{flex:none}
+#profile small{letter-spacing:0;white-space:nowrap}
+.portrait{display:block;width:100%;height:100%;border-radius:50%;background:url('../fellaria.webp') 70.8% 72.8% / 1080% auto no-repeat}
+#hub #funds button{min-width:0;gap:2px;justify-content:center;font-variant-numeric:tabular-nums}
+@media(max-width:390px){
+ #hub #funds button{height:46px;flex-direction:column;font-size:12px;line-height:14px;border-radius:12px}
+ #hub #funds i{width:22px;height:22px}
+}
 
 #hub #income{position:absolute;right:8px;bottom:calc(var(--dock) + 18px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;padding:5px 9px;background:#092733ed;border:1px solid #cca361;border-radius:16px;font-size:12px}
 #income img{width:34px}#income i{display:inline-block;vertical-align:middle;width:18px;height:18px;background-size:500% 500%}

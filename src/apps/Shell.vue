@@ -7,7 +7,7 @@ import Rewards from './progress/Rewards.vue'
 import type {Progress} from './progress/session'
 
 const props=defineProps<{now:()=>number,today:string,progress:Progress,transfer?:Component,
- homeView?:Component,direct?:boolean,extra?:{title:string,panel:Component},backup?:Component,music?:string}>()
+ away?:number,homeView?:Component,direct?:boolean,extra?:{title:string,panel:Component},backup?:Component,music?:string}>()
 const inside=ref(!!props.direct)
 const session=shallowRef<Session>()
 props.progress.load().then(value=>session.value=value)
@@ -15,7 +15,7 @@ onUnmounted(()=>props.progress.close())
 function home(){inside.value=false}
 </script>
 <template>
- <component :is="homeView" v-if="!inside&&homeView" :progress="progress" :now="now" @open="inside=true" @stock="stock?.open()"/>
+ <component :is="homeView" :away="away" v-if="!inside&&homeView" :progress="progress" :now="now" @open="inside=true" @stock="stock?.open()"/>
  <Clearing v-else-if="!inside" :music="music" @open="inside=true"/>
  <p v-if="inside&&!session">Открываем дневник…</p>
  <div v-if="session" v-show="inside">

@@ -10,3 +10,12 @@ export function production(level:1|2,elapsed:number,goldCarry:number,woodCarry:n
  return {duration,gold:Math.floor(gold/denominator),wood:Math.floor(wood/denominator),
   goldCarry:gold%denominator,woodCarry:wood%denominator}
 }
+
+// Remaining time from the current projection. Keep partial units in both balances.
+export function upgradeWait(stock:{gold?:number,wood?:number},income:ReturnType<typeof production>){
+ const wait=(key:'gold'|'wood',carry:number)=>{
+  const units=Math.max(0,price[key]-(stock[key]??0)-income[key])
+  return Math.ceil((units*denominator-carry)/(2*hourly[1][key]))
+ }
+ return Math.max(0,wait('gold',income.goldCarry),wait('wood',income.woodCarry))
+}

@@ -71,3 +71,23 @@ it('restores v081 and mixed operations, rejects altered income even with a new c
  copy.current.wallet.gold!++
  await expect(unpack(await pack(JSON.stringify(copy)),at)).rejects.toThrow()
 })
+
+import {production,upgradeWait} from '../src/modules/economy/production'
+import {compact} from '../src/apps/game/resources'
+it('shows time to afford both materials, down to the last millisecond',()=>{
+ const at=(ms:number)=>production(1,ms,0,0)
+ expect(upgradeWait({},at(0))).toBe(4*hour)
+ expect(upgradeWait({},at(4*hour-1))).toBe(1)
+ expect(upgradeWait({},at(240*hour))).toBe(0)
+ expect(upgradeWait({gold:480,wood:39},at(180000))).toBe(180000)
+ expect(upgradeWait({gold:479,wood:40},at(10000))).toBe(20000)
+})
+it('collecting partial units keeps the exact upgrade deadline',()=>{
+ const s=fresh()
+ manage(s,'build',t)
+ manage(s,'collect',t+99999)
+ expect(upgradeWait(s.wallet,pending(s.house!,t+123456))).toBe(4*hour-123456)
+})
+it('keeps counters short without rounding up to the next unit',()=>{
+ expect([9999,10000,999999,1240000,Number.MAX_SAFE_INTEGER].map(compact)).toEqual(['9999','10К','999К','1,2М','9P'])
+})
