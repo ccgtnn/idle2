@@ -1,9 +1,10 @@
+import {entries} from "./history"
 import {manage,type Command,type HouseReceipt} from './house'
 import {shallowRef} from 'vue'
 import {calendarDate} from '../../core/time'
 import {decode,encode,journal,type Session} from '../../modules/special/ui'
 import type {Diary} from '../../modules/special'
-import {commit,migrate,openProgress,readCurrent,snapshot} from './storage'
+import {readOperations,commit,migrate,openProgress,readCurrent,snapshot} from './storage'
 import {initialGame,settle,validateGame,type Game,type Receipt} from './settle'
 import {balance} from '../../modules/economy/earned'
 
@@ -124,8 +125,13 @@ export function progress({name,read,now,seed,chapter}:Options){
    throw Error('Проверка копии не прошла')
   return text
  }
+ async function history(){
+  await tail
+  if(!db||!current.value)throw Error("Хранилище недоступно")
+  return entries(await readOperations(db,current.value.revision))
+ }
  function close(){closed=true;db?.close()}
- return {current,reward,warning,load,archive,close,building}
+ return {current,reward,warning,load,archive,close,building,history}
 }
 export type Progress=ReturnType<typeof progress>
 

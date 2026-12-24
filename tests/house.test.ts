@@ -73,7 +73,7 @@ it('restores v081 and mixed operations, rejects altered income even with a new c
 })
 
 import {production,upgradeWait} from '../src/modules/economy/production'
-import {compact} from '../src/apps/game/resources'
+import {compact} from '../src/apps/progress/resources'
 it('shows time to afford both materials, down to the last millisecond',()=>{
  const at=(ms:number)=>production(1,ms,0,0)
  expect(upgradeWait({},at(0))).toBe(4*hour)

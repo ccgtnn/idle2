@@ -108,3 +108,17 @@ export function install<S extends Snapshot>(db:IDBDatabase,read:Source,empty:(st
   if(read()!==null)throw Error(conflict)
  },true)
 }
+
+
+// Read only receipts. Do not return personal rows or the migration backup.
+export function readOperations<T>(db:IDBDatabase,revision:number){
+ return new Promise<T[]>((resolve,reject)=>{
+  const tx=db.transaction('records','readonly')
+  const store=tx.objectStore('records')
+  const state=store.get('current')
+  const ops=store.getAll(IDBKeyRange.bound('op/','op/\uffff'))
+  tx.oncomplete=()=>state.result?.revision===revision?resolve(ops.result):
+   reject(Error('Обновите игру, чтобы увидеть изменения другой вкладки.'))
+  tx.onabort=()=>reject(Error('Не удалось прочитать историю.'))
+ })
+}

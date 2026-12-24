@@ -1,0 +1,51 @@
+/* Shared by the inventory and its ledger. The dial stays behind the scroll area. */
+dialog.vault{
+ width:min(100%,460px);max-width:100%;height:100dvh;max-height:100dvh;
+ padding:0;border:none;border-radius:0;color:#fff3cf;overflow-y:auto;overscroll-behavior:contain;
+ background:radial-gradient(ellipse at 50% 47%,#29466b,#132540 55%,#090e1f);
+ font:15px/1.42 system-ui;isolation:isolate
+}
+.vault::backdrop{background:#040a18dc}
+.vault::before{
+ content:"";position:absolute;pointer-events:none;inset:0;z-index:-1;
+ background:var(--dial) center 55% / 144% auto no-repeat,
+ radial-gradient(1.1px 1.1px at 17% 25%,#ffefbb,transparent) 0 0/79px 97px,
+ radial-gradient(1.4px 1.4px at 61% 80%,#c2e6ff,transparent) 0 0/123px 139px;
+ opacity:.52
+}
+.vault header{position:sticky;top:0;z-index:1;background:linear-gradient(115deg,#1a2a41f7,#0c1425fa);display:block}
+.vault header{padding:max(7px,env(safe-area-inset-top)) 13px 0;border-bottom:1px solid #b89556;box-shadow:0 4px 15px #03091999}
+.vault header div,.vault nav{display:flex;align-items:center;gap:8px}
+.vault h2{flex:1;font:700 21px system-ui;color:#fff8e4;margin:0 3px}
+.vault button:not([data-item]){border:1px solid #99825d;border-radius:11px;background:linear-gradient(#263953,#18273d);color:#ffe8af;min-height:44px}
+.vault header div button:not([data-item]){border-radius:50%;width:44px;font:18px/1 system-ui;padding:0}
+.vault nav{gap:0;margin:3px 0 0}
+.vault header nav button{flex:1;position:relative;font-weight:650;font-size:14px}
+.vault header nav button:not([data-item]){border:0;background:none;border-radius:0;color:#b9c7d9}
+.vault header nav [aria-pressed=true]:not([data-item]){color:#ffe3a0;background:linear-gradient(transparent,#e6b04a21);box-shadow:inset 0 -2px #f2ce81}
+.vault nav [aria-pressed=true]::after{content:"";position:absolute;bottom:-4px;left:calc(50% - 4px);width:7px;height:7px;transform:rotate(45deg);background:#ffe395;border:1px solid #895624;box-shadow:0 0 9px #ffc45c}
+.vault-body{padding:18px 12px max(22px,env(safe-area-inset-bottom));scrollbar-width:thin}
+.vault-body button[aria-pressed=true]:not([data-item]){
+ background:linear-gradient(#ffe7a0,#c29650);box-shadow:inset 0 0 0 2px #ffedb466,0 2px 9px #030916;
+ border-color:#ffe1a1;color:#281b0f;font-weight:700
+}
+.vault .gilt{
+ position:relative;overflow:visible;padding:21px 18px 18px;border-radius:16px;
+ border:1px solid #d1ae68;background:linear-gradient(145deg,#21344cfb,#121f32fa 74%);
+ box-shadow:inset 0 0 0 4px #101a2c,inset 0 0 0 5px #aa905359,0 7px 15px #02071769
+}
+.gilt::before,.gilt::after{content:"";position:absolute;pointer-events:none}
+.gilt::before{inset:-2px;border:30px solid transparent;border-image:var(--filigree) 35}
+.gilt::after{width:108px;height:22px;left:calc(50% - 54px);top:-11px;background:var(--jewel) center/contain no-repeat}
+.vault .detail button:not([data-item]),.vault .archive button:not([data-item]){font-weight:600;border-color:#dfbe7b;box-shadow:inset 0 0 0 3px #151f32}
+.vault .archive p{color:#c5d1df}
+.vault .archive input{max-width:100%;background:#0b1728}
+.vault .filters button{min-width:0;letter-spacing:-.2px}
+.vault button:active{filter:brightness(1.2)}
+.vault button:focus-visible{outline:2px solid #ffdc85;outline-offset:1px}
+@media(max-width:345px){.vault-body{padding-inline:9px}}
+dialog.vault{
+ --dial:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 520 520%22 width=%22520%22 height=%22520%22%3E%3Cdefs%3E%3Cg id=%22p%22%3E%3Cpath d=%22M260 16L269 49L260 70L251 49Z%22 fill=%22%238e7045%22/%3E%3Cpath d=%22M260 69L290 199L260 261L230 199Z%22 fill=%22%2397753e%22 fill-opacity=%22.17%22/%3E%3Cpath d=%22M260 69Q361 99 396 124Q293 128 290 199Q349 216 401 111M260 16V260%22/%3E%3Cpath d=%22M260 85Q240 65 226 70T227 80Q232 76 226 75M260 85Q280 65 294 70T293 80Q288 76 294 75%22/%3E%3Ccircle cx=%22260%22 cy=%2249%22 r=%225%22 fill=%22%23ffd797%22/%3E%3C/g%3E%3C/defs%3E%3Cg fill=%22none%22 stroke=%22%23c49f60%22 stroke-opacity=%22.61%22%3E%3Ccircle cx=%22260%22 cy=%22260%22 r=%22247%22 stroke-width=%222%22/%3E%3Ccircle cx=%22260%22 cy=%22260%22 r=%22241%22 stroke-width=%221%22/%3E%3Ccircle cx=%22260%22 cy=%22260%22 r=%22218%22 stroke-width=%225%22/%3E%3Ccircle cx=%22260%22 cy=%22260%22 r=%22210%22 stroke-width=%221%22/%3E%3Ccircle cx=%22260%22 cy=%22260%22 r=%22192%22 stroke-width=%221%22/%3E%3Ccircle cx=%22260%22 cy=%22260%22 r=%22188%22 stroke-width=%222%22/%3E%3Ccircle cx=%22260%22 cy=%22260%22 r=%2280%22 stroke-width=%221%22/%3E%3Ccircle cx=%22260%22 cy=%22260%22 r=%2274%22 stroke-width=%222%22/%3E%3Ccircle cx=%22260%22 cy=%22260%22 r=%2242%22 stroke-width=%221%22/%3E%3Ccircle cx=%22260%22 cy=%22260%22 r=%22227%22 stroke-width=%229%22 stroke-dasharray=%221 6.13%22/%3E%3Cuse href=%22%23p%22 transform=%22rotate(0 260 260)%22/%3E%3Cuse href=%22%23p%22 transform=%22rotate(45 260 260)%22/%3E%3Cuse href=%22%23p%22 transform=%22rotate(90 260 260)%22/%3E%3Cuse href=%22%23p%22 transform=%22rotate(135 260 260)%22/%3E%3Cuse href=%22%23p%22 transform=%22rotate(180 260 260)%22/%3E%3Cuse href=%22%23p%22 transform=%22rotate(225 260 260)%22/%3E%3Cuse href=%22%23p%22 transform=%22rotate(270 260 260)%22/%3E%3Cuse href=%22%23p%22 transform=%22rotate(315 260 260)%22/%3E%3C/g%3E%3C/svg%3E");
+ --filigree:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 width=%22100%22 height=%22100%22%3E%3Cg transform=%22rotate(0 50 50)%22%3E%3Cpath d=%22M2 34V14Q2 2 14 2H34M6 29Q6 9 23 8Q30 8 30 2M29 6Q9 6 8 23Q8 30 2 30%22 fill=%22none%22 stroke=%22%23c09855%22 stroke-width=%221.4%22/%3E%3Cpath d=%22M4 4Q16 3 10 10Q3 16 4 4M12 13Q15 6 25 11Q18 10 12 13M13 12Q6 15 11 25Q10 18 13 12%22 fill=%22%23f9de97%22/%3E%3Cpath d=%22M12 12L21 17L17 21Z%22 fill=%22%23daad5d%22/%3E%3Ccircle cx=%227%22 cy=%227%22 r=%221.6%22 fill=%22%2385552c%22/%3E%3C/g%3E%3Cg transform=%22rotate(90 50 50)%22%3E%3Cpath d=%22M2 34V14Q2 2 14 2H34M6 29Q6 9 23 8Q30 8 30 2M29 6Q9 6 8 23Q8 30 2 30%22 fill=%22none%22 stroke=%22%23c09855%22 stroke-width=%221.4%22/%3E%3Cpath d=%22M4 4Q16 3 10 10Q3 16 4 4M12 13Q15 6 25 11Q18 10 12 13M13 12Q6 15 11 25Q10 18 13 12%22 fill=%22%23f9de97%22/%3E%3Cpath d=%22M12 12L21 17L17 21Z%22 fill=%22%23daad5d%22/%3E%3Ccircle cx=%227%22 cy=%227%22 r=%221.6%22 fill=%22%2385552c%22/%3E%3C/g%3E%3Cg transform=%22rotate(180 50 50)%22%3E%3Cpath d=%22M2 34V14Q2 2 14 2H34M6 29Q6 9 23 8Q30 8 30 2M29 6Q9 6 8 23Q8 30 2 30%22 fill=%22none%22 stroke=%22%23c09855%22 stroke-width=%221.4%22/%3E%3Cpath d=%22M4 4Q16 3 10 10Q3 16 4 4M12 13Q15 6 25 11Q18 10 12 13M13 12Q6 15 11 25Q10 18 13 12%22 fill=%22%23f9de97%22/%3E%3Cpath d=%22M12 12L21 17L17 21Z%22 fill=%22%23daad5d%22/%3E%3Ccircle cx=%227%22 cy=%227%22 r=%221.6%22 fill=%22%2385552c%22/%3E%3C/g%3E%3Cg transform=%22rotate(270 50 50)%22%3E%3Cpath d=%22M2 34V14Q2 2 14 2H34M6 29Q6 9 23 8Q30 8 30 2M29 6Q9 6 8 23Q8 30 2 30%22 fill=%22none%22 stroke=%22%23c09855%22 stroke-width=%221.4%22/%3E%3Cpath d=%22M4 4Q16 3 10 10Q3 16 4 4M12 13Q15 6 25 11Q18 10 12 13M13 12Q6 15 11 25Q10 18 13 12%22 fill=%22%23f9de97%22/%3E%3Cpath d=%22M12 12L21 17L17 21Z%22 fill=%22%23daad5d%22/%3E%3Ccircle cx=%227%22 cy=%227%22 r=%221.6%22 fill=%22%2385552c%22/%3E%3C/g%3E%3C/svg%3E");
+ --jewel:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 108 22%22 width=%22108%22 height=%2222%22%3E%3Cpath d=%22M1 11Q22 9 27 5Q30 13 41 8L47 11L41 14Q30 9 27 17Q22 13 1 11Z%22 fill=%22%23142035%22 stroke=%22%23d4b573%22/%3E%3Cpath d=%22M14 11L26 9L28 11L26 13Z%22 fill=%22%23ffeab1%22/%3E%3Cg transform=%22translate(108) scale(-1 1)%22%3E%3Cpath d=%22M1 11Q22 9 27 5Q30 13 41 8L47 11L41 14Q30 9 27 17Q22 13 1 11Z%22 fill=%22%23142035%22 stroke=%22%23d4b573%22/%3E%3Cpath d=%22M14 11L26 9L28 11L26 13Z%22 fill=%22%23ffeab1%22/%3E%3C/g%3E%3Cpath d=%22M54 1L64 11L54 21L44 11Z%22 fill=%22%23694425%22 stroke=%22%23edcb83%22/%3E%3Cpath d=%22M54 4L60 11L54 18L48 11Z%22 fill=%22%2382d4f5%22 stroke=%22%23ffe9ad%22/%3E%3Cpath d=%22M48 11H60L54 18Z%22 fill=%22%233870aa%22/%3E%3C/svg%3E");
+}

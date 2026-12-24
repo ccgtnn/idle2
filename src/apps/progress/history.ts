@@ -1,0 +1,24 @@
+import type {Wallet} from '../../modules/inventory/wallet'
+import type {Receipt} from './settle'
+import type {HouseReceipt} from './house'
+import type {Operation} from './storage'
+export type Entry={key:string,source:'Дом'|'Pip-Boy',title:string,at:number,amounts:Wallet,cost?:Wallet,info:string}
+type RecordOp=Operation&{result:Receipt[]|HouseReceipt}
+const names={sleep:'Сон',excellent:'Отличный сон',task:'Дело',strength:'Силовая',pushups:'Отжимания',squats:'Приседания',abs:'Пресс'}
+export function entries(ops:RecordOp[]){
+ const rows:Entry[]=[]
+ for(const {id,result:r} of [...ops].sort((a,b)=>b.revision-a.revision)){
+  if(Array.isArray(r)){
+   for(const e of r){
+    const count=e.units-e.from
+    const info='Глава '+e.chapter+(e.rolls.length?' · Призов '+e.rolls.filter(Boolean).length+' из '+e.rolls.length:'')
+    rows.push({key:id+'/'+e.key,source:'Pip-Boy',at:e.at,amounts:e.amounts,info,
+     title:names[e.kind]+(e.kind==='task'?' '+ '★'.repeat(e.units):count>1?' × '+count:'')})
+   }
+  }else if(r.kind!=='build'){
+   rows.push({key:id,source:'Дом',title:r.kind==='upgrade'?'Улучшение до II уровня':'Сбор добычи',
+    at:r.at,amounts:r.earned,cost:r.cost,info:'Главный дом'})
+  }
+ }
+ return rows
+}
