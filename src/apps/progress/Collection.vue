@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed,ref} from 'vue'
+import {computed,ref,onUnmounted} from 'vue'
 import {heroes,pool,type Hero} from '../../modules/summon'
 import {roster,maxStars,stats,cap} from '../../modules/heroes'
 import * as art from '../../modules/summon/art'
@@ -14,6 +14,9 @@ const owned=computed(()=>heroes.filter(h=>book.value?.[h]))
 const selected=ref<Hero>(props.focus??owned.value[0]??'cel')
 const unit=computed(()=>book.value?.[selected.value])
 const info=computed(()=>roster[selected.value])
+const cooling=ref(false)
+let unlock:ReturnType<typeof setTimeout>|undefined
+onUnmounted(()=>clearTimeout(unlock))
 const busy=ref(false),message=ref(''),error=ref('')
 const step=computed(()=>unit.value&&plan(selected.value,unit.value,props.game.maxReachedChapter))
 const future=computed(()=>step.value?.kind==='level'?stats(selected.value,step.value.next):undefined)
@@ -26,12 +29,15 @@ function choose(id:Hero){
  message.value=error.value=''
 }
 async function improve(){
- if(busy.value||!step.value||price.value.some(x=>x.missing))return
+ if(busy.value||cooling.value||!step.value||price.value.some(x=>x.missing))return
  busy.value=true
  emit('busy',true)
  message.value=error.value=''
  try{
   const r=await props.progress.improve(selected.value)
+  // A second tap can arrive after IndexedDB has already committed the first.
+  cooling.value=true
+  unlock=setTimeout(()=>{cooling.value=false},400)
   message.value=r.kind==='level'?'Получен уровень '+r.to:'Прорыв выполнен · доступен уровень '+(r.to+1)
  }catch(e){error.value=e instanceof Error?e.message:'Не удалось сохранить развитие'}
  finally{busy.value=false;emit('busy',false)}
@@ -60,7 +66,7 @@ async function improve(){
       <strong>{{c.n.toLocaleString('ru')}}</strong>
       <small :class="{missing:c.missing}">{{c.missing?'Не хватает '+c.missing.toLocaleString('ru'):'Останется '+(c.have-c.n).toLocaleString('ru')}}</small>
      </div>
-     <button class="raise" :disabled="busy||price.some(c=>c.missing)" @click="improve">{{step.kind==='level'?'Повысить уровень':'Совершить прорыв'}}</button>
+     <button class="raise" :disabled="busy||cooling||price.some(c=>c.missing)" @click="improve">{{step.kind==='level'?'Повысить уровень':'Совершить прорыв'}}</button>
     </div>
     <strong v-else>{{unit.stars===maxStars(selected)?'Максимальный уровень':'Для роста нужна ещё одна звезда'}}</strong>
     <p v-if="message" role="status">{{message}}</p>
