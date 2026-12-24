@@ -1,3 +1,5 @@
+import {meet,meetingKey,type MeetingReceipt} from './meeting'
+import type {Answer} from '../../modules/bonds'
 import {train,trainingKey,type Training} from './training'
 import type {Id} from '../../modules/heroes'
 import {recruit,signature,type Source,type Recruitment} from './recruit'
@@ -102,6 +104,17 @@ export function progress({name,read,now,seed,chapter}:Options){
   tail=job.then(()=>{},()=>{})
   return job
  }
+ function answer(choice:Answer){
+  const at=Math.floor(now()),id=crypto.randomUUID()
+  const job=tail.then(async()=>{
+   if(!db||!current.value||closed)throw Error('Сохранение недоступно')
+   const op={id,revision:current.value.revision,signature:meetingKey(choice,at)}
+   const result=await commit<Game,MeetingReceipt>(db,read,op,s=>meet(s,choice,at))
+   current.value=result.state
+  })
+  tail=job.catch(()=>{})
+  return job
+ }
  function reload(){
   const job=tail.then(async()=>{
    try{
@@ -160,6 +173,6 @@ export function progress({name,read,now,seed,chapter}:Options){
   return entries(await readOperations(db,current.value.revision))
  }
  function close(){closed=true;db?.close()}
- return {current,reward,warning,load,archive,close,building,history,summon,improve}
+ return {current,reward,warning,load,archive,close,building,history,summon,improve,answer}
 }
 export type Progress=ReturnType<typeof progress>

@@ -1,3 +1,4 @@
+import {meet,meetingKey,type MeetingReceipt} from '../progress/meeting'
 import {train,trainingKey,type Training} from '../progress/training'
 import {recruit,signature,type Party,type Recruitment} from '../progress/recruit'
 import {manage,type Holding,type HouseReceipt} from '../progress/house'
@@ -9,7 +10,7 @@ import {credit,type Wallet} from '../../modules/inventory/wallet'
 import {validateGame,type Game,type Receipt} from '../progress/settle'
 import type {Operation} from '../progress/storage'
 
-type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:Receipt[]|HouseReceipt|Recruitment|Training})[]}
+type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt})[]}
 function check(ok:unknown):asserts ok{
  if(!ok)throw Error('Копия повреждена или несовместима')
 }
@@ -34,7 +35,7 @@ function verifyHistory({current:s,operations}:Copy){
  const seen=new Set<string>(),paid:Record<string,number>={}
  let revision=s.revision-operations.length
  check(revision===0||revision===1)
- const holding:Holding&{party?:Party}={wallet:{}}
+ const holding:Holding&{party?:Party,meeting?:Game['meeting']}={wallet:{}}
  let recent:Receipt[]=[]
  const rates:RateState={seed:1,reps:{},carry:{}}
  for(const op of [...operations].sort((a,b)=>a.revision-b.revision)){
@@ -42,6 +43,11 @@ function verifyHistory({current:s,operations}:Copy){
   seen.add(op.id)
   if(!Array.isArray(op.result)){
    const r=op.result
+   if(r?.type==='meeting'){
+    check(op.signature===meetingKey(r.answer,r.at))
+    check(same(meet(holding,r.answer,r.at),r))
+    continue
+   }
    if(r?.type==='train'){
     check(r.chapter<=s.maxReachedChapter&&op.signature===trainingKey(r.id,r.chapter,r.at))
     check(same(train(holding,r.id,r.chapter,r.at),r))
@@ -77,6 +83,7 @@ function verifyHistory({current:s,operations}:Copy){
   }
   recent=[...op.result,...recent].slice(0,60)
  }
+ check(same(holding.meeting,s.meeting))
  check(same(holding.party,s.party)&&same(holding.house,s.house)&&same(holding.wallet,s.wallet)&&same(recent,s.recent)&&same(paid,s.limits.paid))
  check(same(rates.reps,s.rates.reps)&&same(rates.carry,s.rates.carry))
 }
