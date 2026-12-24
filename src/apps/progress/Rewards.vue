@@ -9,6 +9,7 @@ const props=defineProps<{progress:Progress,inside:boolean}>()
 const {current,reward,warning}=props.progress
 const names={sleep:'Сон',excellent:'Отличный сон',task:'Дело',strength:'Силовая',pushups:'Отжимания',squats:'Приседания',abs:'Пресс'}
 const panel=ref<HTMLDialogElement>()
+defineExpose({open:()=>panel.value?.showModal()})
 const total=computed(()=>reward.value.reduce<Wallet>((sum,r)=>credit(sum,r.amounts),{}))
 const prizes=computed(()=>reward.value.flatMap(r=>r.rolls).filter(id=>id!==null).map(id=>catalog[id][0]).slice(0,3).join(' · '))
 let timer:ReturnType<typeof setTimeout>
@@ -70,3 +71,4 @@ article :deep(.loot){justify-content:flex-start}
 .rise-enter-from,.rise-leave-to{transform:translateY(-18px);opacity:0}
 }
 </style>
+

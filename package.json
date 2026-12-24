@@ -1,6 +1,6 @@
 {
   "name": "idle2",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "type": "module",
   "private": true,
   "scripts": {
@@ -29,3 +29,4 @@
     "vue-tsc": "^3.4.4"
   }
 }
+

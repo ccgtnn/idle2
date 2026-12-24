@@ -1,3 +1,4 @@
+import Home from "./Home.vue"
 import {createApp,h,ref} from 'vue'
 import {readOriginal,Backup} from '../../modules/special/personal'
 import {currentDate,currentTime} from '../../core/live-clock'
@@ -15,4 +16,5 @@ setInterval(refresh,15000)
 document.addEventListener('visibilitychange',refresh)
 const transfer=()=>h(Transfer,{progress:profile,download})
 const direct=/\/(diary|special)\.html$/.test(location.pathname)
-createApp({render:()=>h(Shell,{today:today.value,now:currentTime,progress:profile,transfer,direct,backup:Backup})}).mount('#app')
+createApp({render:()=>h(Shell,{homeView:Home,today:today.value,now:currentTime,progress:profile,transfer,direct,backup:Backup})}).mount('#app')
+

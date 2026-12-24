@@ -1,3 +1,4 @@
+import {manage,type Holding,type HouseReceipt} from '../progress/house'
 import {day,calendarDate} from '../../core/time'
 import {facts,identities,identify,validEntryId} from '../../modules/special'
 import {encode,importDiary} from '../../modules/special/ui'
@@ -6,7 +7,7 @@ import {credit,type Wallet} from '../../modules/inventory/wallet'
 import {validateGame,type Game,type Receipt} from '../progress/settle'
 import type {Operation} from '../progress/storage'
 
-type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:Receipt[]})[]}
+type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:Receipt[]|HouseReceipt})[]}
 function check(ok:unknown):asserts ok{
  if(!ok)throw Error('Копия повреждена или несовместима')
 }
@@ -31,11 +32,18 @@ function verifyHistory({current:s,operations}:Copy){
  const seen=new Set<string>(),paid:Record<string,number>={}
  let revision=s.revision-operations.length
  check(revision===0||revision===1)
- let wallet:Wallet={},recent:Receipt[]=[]
+ const holding:Holding={wallet:{}}
+ let recent:Receipt[]=[]
  const rates:RateState={seed:1,reps:{},carry:{}}
  for(const op of [...operations].sort((a,b)=>a.revision-b.revision)){
   check(op.revision===revision++&&typeof op.id==='string'&&/^[a-f0-9-]{36}$/i.test(op.id)&&!seen.has(op.id))
   seen.add(op.id)
+  if(!Array.isArray(op.result)){
+   const r=op.result
+   check(r?.type==='house'&&op.signature==='house/1/'+r.kind+'/'+r.at)
+   check(same(manage(holding,r.kind,r.at),r))
+   continue
+  }
   check(typeof op.signature==='string'&&/^(\d{1,3}\.){31}\d{1,3}$/.test(op.signature)&&Array.isArray(op.result))
   for(const r of op.result){
    check(r.operation===op.id&&r.revision===revision&&r.rate===balance.version&&r.chapter<=s.maxReachedChapter)
@@ -53,11 +61,11 @@ function verifyHistory({current:s,operations}:Copy){
     grant.amounts[id]=(grant.amounts[id]??0)+1
    }
    check(same(grant.amounts,r.amounts))
-   wallet=credit(wallet,r.amounts)
+   holding.wallet=credit(holding.wallet,r.amounts)
   }
   recent=[...op.result,...recent].slice(0,60)
  }
- check(same(wallet,s.wallet)&&same(recent,s.recent)&&same(paid,s.limits.paid))
+ check(same(holding.house,s.house)&&same(holding.wallet,s.wallet)&&same(recent,s.recent)&&same(paid,s.limits.paid))
  check(same(rates.reps,s.rates.reps)&&same(rates.carry,s.rates.carry))
 }
 export async function unpack(text:string,now:number){
@@ -98,3 +106,4 @@ export async function unpack(text:string,now:number){
  }
  return {copy,legacy}
 }
+

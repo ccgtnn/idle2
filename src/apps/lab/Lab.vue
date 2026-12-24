@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import House from "../House.vue"
+const house=ref(false)
 import {ref,shallowRef} from 'vue'
 import {calendarDate,clock,minute} from '../../core/time'
 import {progress} from '../progress/session'
@@ -35,10 +37,10 @@ function reset(){
 </script>
 <template>
  <section>
-  <Shell :key="epoch" :today="calendarDate(time)" :now="now" :progress="profile" :extra="{title:'Развитие',panel:Preview}" />
+  <House v-if="house" :progress="profile" :now="now"/><div v-show="!house"><Shell :key="epoch" :today="calendarDate(time)" :now="now" :progress="profile" :extra="{title:'Развитие',panel:Preview}" /></div>
  </section>
  <nav aria-label="Лаборатория">
-  <span>{{clock(time)}}</span>
+  <button @click="house=!house">{{house?"Лес":"Дом"}}</button><span>{{clock(time)}}</span>
   <button @click="chapter++">Гл. {{chapter}} +</button>
   <button @click="advance">+1 час</button>
   <button @click="reset">Сброс</button>
