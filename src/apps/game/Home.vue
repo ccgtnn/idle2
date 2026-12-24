@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Install from './Install.vue'
 import {ref,computed,onUnmounted} from 'vue'
 import {terminal,backpack} from '../art'
 import {icon,catalog} from '../../modules/inventory/wallet'
@@ -71,6 +72,7 @@ function go(n:string){
  <template v-if="page==='Поселение'"><button class="line" v-for="[src,n] of buildings" :key="n" @click="go(n)"><img :src="src" alt="">{{n}}<small v-if="n===buildings[0][1]">{{progress.current.value?.house?'Ур. '+progress.current.value.house.level:'Построить'}}</small></button></template>
  <House v-else-if="page===buildings[0][1]" :progress="progress" :now="now" :image="house" :away="away"/>
  <template v-else><p>{{notes[page]}}</p>
+ <Install v-if="page==='Настройки'"/>
  <button v-if="page==='Настройки'" @click="emit('stock')">Запасы и архив</button>
  <button v-if="page==='Задания'" @click="emit('open')">Pip-Boy</button></template>
  </div></template>

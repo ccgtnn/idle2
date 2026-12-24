@@ -1,7 +1,8 @@
 import {build} from 'vite'
+import {createHash} from 'node:crypto'
 import vue from '@vitejs/plugin-vue'
 import {resolve,relative} from 'node:path'
-import {mkdirSync,writeFileSync,rmSync} from 'node:fs'
+import {mkdirSync,cpSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
 
 // One self-contained document per entry. No public/ copying or shared chunks.
 export async function bundle(mode,root=process.cwd()){
@@ -21,7 +22,7 @@ export async function bundle(mode,root=process.cwd()){
  const css=files.find(f=>f.fileName.endsWith('.css'))?.source
  if(files.length!==2||!js||!css)throw Error('Unexpected asset or chunk')
  const title=game?'Феллария · Idle II':'Лаборатория · Idle II'
- return '\uFEFF<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102f31"><title>'+title+'</title><style>'+css+'</style><div id="app"></div><script type="module">'+js.replace(/<\/script/gi,'<\\/script')+'</script></html>'
+ return '\uFEFF<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102f31">'+(game?'<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="icon" href="./icon-192.png">':'')+'<title>'+title+'</title><style>'+css+'</style><div id="app"></div><script type="module">'+js.replace(/<\/script/gi,'<\\/script')+'</script></html>'
 }
 if(process.argv[1]===import.meta.filename){
  const mode=process.argv[2],html=await bundle(mode)
@@ -29,5 +30,11 @@ if(process.argv[1]===import.meta.filename){
  rmSync(out,{recursive:true,force:true})
  mkdirSync(out)
  for(const file of mode==='game'?['index','special','diary']:['index'])writeFileSync(out+'/'+file+'.html',html)
+ if(mode==='game'){
+  cpSync('pwa',out,{recursive:true})
+  const hash=createHash('sha256').update(html)
+  for(const file of ['manifest.webmanifest','icon-192.png','icon-512.png','sw.js'])hash.update(readFileSync(out+'/'+file))
+  writeFileSync(out+'/sw.js',readFileSync('pwa/sw.js','utf8').replace('__VERSION__',hash.digest('hex')))
+ }
  console.log(mode,Buffer.byteLength(html),'bytes')
 }
