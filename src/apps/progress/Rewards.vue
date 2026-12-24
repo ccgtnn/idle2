@@ -1,16 +1,14 @@
 <script setup lang="ts">
 import './vault.css'
-import {compact} from './resources'
 import {backpack} from '../art'
 import {computed,ref,watch,onUnmounted} from 'vue'
 import type {Progress} from './session'
-import {credit,catalog,icon,type Item,type Wallet} from '../../modules/inventory/wallet'
+import {credit,catalog,type Item,type Wallet} from '../../modules/inventory/wallet'
 import Inventory from './Inventory.vue'
 import Ledger from './Ledger.vue'
 import Loot from './Loot.vue'
 const props=defineProps<{progress:Progress,inside:boolean}>()
 const {current,reward,warning}=props.progress
-const funds=['gold','xp','essence','crystals'] as const
 const panel=ref<HTMLDialogElement>()
 const page=ref('Предметы'),focus=ref<Item>(),historyItem=ref<Item>(),session=ref(0)
 function open(id?:Item){
@@ -18,13 +16,13 @@ function open(id?:Item){
  focus.value=id
  historyItem.value=undefined
  page.value='Предметы'
- if(!panel.value?.open)panel.value?.showModal()
- panel.value?.querySelector(".vault-body")?.scrollTo(0,0)
+ panel.value?.showModal()
+ if(panel.value)panel.value.scrollTop=0
 }
 function switchTo(name:string,item?:Item){
  page.value=name
  historyItem.value=item
- panel.value?.querySelector(".vault-body")?.scrollTo(0,0)
+ if(panel.value)panel.value.scrollTop=0
 }
 defineExpose({open})
 const total=computed(()=>reward.value.reduce<Wallet>((sum,r)=>credit(sum,r.amounts),{}))
@@ -48,8 +46,7 @@ onUnmounted(()=>clearTimeout(timer))
   </div>
  </Transition>
  <dialog class="vault" ref="panel" aria-label="Инвентарь">
-  <header><div><button @click="panel?.close()" aria-label="Закрыть">←</button><h2>Инвентарь</h2>
-    <img :src="backpack" alt="" width="40" height="40"></div>
+  <header><div><h2>Инвентарь</h2><button @click="panel?.close()" aria-label="Закрыть">✕</button></div>
    <nav><button v-for="n of ($slots.default?['Предметы','История','Архив']:['Предметы','История'])" :key="n"
     :aria-pressed="page===n" @click="switchTo(n)">{{n}}</button></nav>
   </header>
@@ -61,11 +58,6 @@ onUnmounted(()=>clearTimeout(timer))
    <div class="gilt archive" v-show="page==='Архив'"><slot/></div>
   </template>
   </div>
-  <footer v-if="current">
-   <button v-for="id in funds" :key="id" :aria-label="catalog[id][0]+' · '+(current.wallet[id]??0)" @click="open(id)">
-    <i :style="icon(id)"/>{{compact(current.wallet[id]??0)}}
-   </button>
-  </footer>
  </dialog>
 </template>
 <style scoped>

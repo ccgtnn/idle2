@@ -68,15 +68,12 @@ try{
  await town.locator('#funds button').first().click()
  assert.equal(await bag.locator('h3').innerText(),'Золото')
  assert.equal(await bag.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true)
- assert.equal(await bag.locator('footer button').count(),4)
- await bag.locator('footer button').last().click()
- await bag.getByText('Кристаллы',{exact:true}).waitFor()
  for(const [width,height] of [[360,707],[360,604],[320,568]]){
   await town.setViewportSize({width,height})
   assert.ok(await bag.evaluate(el=>{
    const box=el.querySelector('.vault-body')
-   return box.scrollWidth<=box.clientWidth+1&&box.clientHeight>260&&
-    Array.from(el.querySelectorAll('footer button,.filters button,header button')).every(b=>b.scrollWidth<=b.clientWidth+1&&b.clientHeight>=42)&&
+   return box.scrollWidth<=box.clientWidth+1&&el.clientHeight>400&&
+    Array.from(el.querySelectorAll('.filters button,header button')).every(b=>b.scrollWidth<=b.clientWidth+1&&b.clientHeight>=42)&&
     getComputedStyle(el.querySelector('.gilt'),'::before').borderImageSource.includes('svg')
   }), 'vault '+width+'x'+height)
  }
