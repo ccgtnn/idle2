@@ -1,6 +1,6 @@
 {
   "name": "idle2",
-  "version": "0.8.5-a",
+  "version": "0.8.6",
   "type": "module",
   "private": true,
   "scripts": {

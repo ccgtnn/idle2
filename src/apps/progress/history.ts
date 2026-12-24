@@ -1,3 +1,4 @@
+import type {MeetingReceipt} from './meeting'
 import type {Training} from './training'
 import type {Recruitment} from './recruit'
 import {pool} from '../../core/cast'
@@ -6,7 +7,7 @@ import type {Receipt} from './settle'
 import type {HouseReceipt} from './house'
 import type {Operation} from './storage'
 export type Entry={key:string,source:'Дом'|'Pip-Boy'|'Алтарь'|'Прокачка',title:string,at:number,amounts:Wallet,cost?:Wallet,info:string}
-type RecordOp=Operation&{result:Receipt[]|HouseReceipt|Recruitment|Training}
+type RecordOp=Operation&{result:Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt}
 const names={sleep:'Сон',excellent:'Отличный сон',task:'Дело',strength:'Силовая',pushups:'Отжимания',squats:'Приседания',abs:'Пресс'}
 export function entries(ops:RecordOp[]){
  const rows:Entry[]=[]
@@ -18,6 +19,8 @@ export function entries(ops:RecordOp[]){
     rows.push({key:id+'/'+e.key,source:'Pip-Boy',at:e.at,amounts:e.amounts,info,
      title:names[e.kind]+(e.kind==='task'?' '+ '★'.repeat(e.units):count>1?' × '+count:'')})
    }
+  }else if(r.type==='meeting'){
+   continue // Choices stay in the meeting, outside the resource ledger.
   }else if(r.type==='train'){
    const info=r.kind==='break'?'Прорыв · ур. '+r.from:'Уровень '+r.from+' → '+r.to
    rows.push({key:id,source:'Прокачка',title:pool[r.id].name,at:r.at,amounts:{},cost:r.cost,info})

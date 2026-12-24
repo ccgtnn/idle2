@@ -12,7 +12,7 @@ export async function bundle(mode,root=process.cwd()){
   moduleParsed({id}){
    const path=relative(root,id).split('?')[0].replaceAll('\\','/')
    const forbidden=game?/^src\/(apps\/lab\/|modules\/special\/(demo|lab|Preview)\.)/:/^src\/(apps\/game\/|modules\/special\/personal\.|core\/live-clock\.)/
-   if(forbidden.test(path)||/^src\/modules\/(?!heroes\/index\.ts$|summon\/(index|art)\.ts$|special\/|inventory\/(wallet|art)\.ts$|economy\/(balance|earned|production)\.ts$)/.test(path))throw Error('Forbidden dependency '+path)
+   if(forbidden.test(path)||/^src\/modules\/(?!bonds\/(index|personality|memory|progress|dialogue)\.ts$|heroes\/index\.ts$|summon\/(index|art)\.ts$|special\/|inventory\/(wallet|art)\.ts$|economy\/(balance|earned|production)\.ts$)/.test(path))throw Error('Forbidden dependency '+path)
   }
  }],build:{write:false,assetsInlineLimit:Infinity,cssCodeSplit:false,
   rollupOptions:{input:resolve(root,'src/apps/'+mode+'/main.ts'),output:{inlineDynamicImports:true}}}})
@@ -31,4 +31,3 @@ if(process.argv[1]===import.meta.filename){
  for(const file of mode==='game'?['index','special','diary']:['index'])writeFileSync(out+'/'+file+'.html',html)
  console.log(mode,Buffer.byteLength(html),'bytes')
 }
-

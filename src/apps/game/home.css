@@ -55,3 +55,7 @@
 
 #hub #income{position:absolute;right:8px;bottom:calc(var(--dock) + 18px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;padding:5px 9px;background:#092733ed;border:1px solid #cca361;border-radius:16px;font-size:12px}
 #income img{width:34px}#income i{display:inline-block;vertical-align:middle;width:18px;height:18px;background-size:500% 500%}
+
+#hub #talk{position:absolute;top:calc(133px + env(safe-area-inset-top));left:5px;display:grid;justify-items:center;gap:2px;font:600 11px system-ui;text-shadow:0 1px 3px #000,0 1px 5px #000}
+#hub #talk img{width:44px;height:44px;border:1px solid #e6c181;border-radius:50%;object-fit:cover}
+@media(max-height:385px){#hub #talk{left:62px;top:calc(74px + env(safe-area-inset-top))}}

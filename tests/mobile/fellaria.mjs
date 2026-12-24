@@ -1,3 +1,4 @@
+import {meetingFlow} from './meeting.mjs'
 import {recruitFlow} from './recruit.mjs'
 import {transfer} from './transfer.mjs'
 import assert from 'node:assert/strict'
@@ -15,6 +16,7 @@ try{
  }
  await transfer(browser,base)
  await recruitFlow(browser,base)
+ await meetingFlow(browser,base)
  const town=await browser.newPage({viewport:{width:360,height:604},isMobile:true,hasTouch:true})
  town.setDefaultTimeout(6000)
  await town.addInitScript(()=>{

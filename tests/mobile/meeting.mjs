@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict'
+export async function meetingFlow(browser,base){
+ for(const width of [320,360]){
+  const page=await browser.newPage({viewport:{width,height:568},isMobile:true,hasTouch:true})
+  page.setDefaultTimeout(6000)
+  try{
+   await page.addInitScript(()=>{
+    const random=crypto.getRandomValues.bind(crypto)
+    crypto.getRandomValues=a=>a instanceof Uint32Array&&a.length===1?a.fill(5134):random(a)
+    Date.now=()=>1797997320000+performance.now()
+   })
+   const tap=name=>page.getByRole('button',{name,exact:true}).tap()
+   const open=()=>tap('Поговорить с Селестией')
+   const dialog=page.locator('dialog[open]')
+   await page.goto(base)
+   await open()
+   await tap('Закрыть встречу')
+   await open()
+   await tap('А ты всегда разговариваешь с чемоданами?')
+   await dialog.getByText(/Для продолжения получи/).waitFor()
+   assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1))
+   await page.reload()
+   await open()
+   await dialog.getByText(/Только если они отвечают/).waitFor()
+   await tap('На поляну')
+   await tap('Героини')
+   await dialog.getByText('Коллекция · 0 / 5').waitFor()
+   await tap('Закрыть')
+   if(width===320)continue
+   await tap('Pip-Boy')
+   await page.getByLabel('Силовая').check()
+   await page.getByText('Сохранено на устройстве',{exact:true}).waitFor()
+   await tap('‹ Поляна')
+   await tap('Инвентарь')
+   await dialog.locator('.bag [data-item=chest_ssr]').tap()
+   await tap('К алтарю ›')
+   await tap('Открыть ×1')
+   await tap('Подтвердить')
+   await dialog.getByText('Получено · 1').waitFor()
+   await tap('Закрыть')
+   await open()
+   await tap('Обещаю. Буду до заката.')
+   await dialog.getByText(/Селестия запомнила/).waitFor()
+   await page.reload()
+   await open()
+   await dialog.getByText(/Селестия запомнила/).waitFor()
+   await tap('Вспомнить знакомство')
+   await dialog.getByText(/Только если они отвечают/).waitFor()
+  }finally{await page.close()}
+ }
+}
