@@ -3,7 +3,7 @@ import {ref,computed} from 'vue'
 import {catalog,details,grades,groups,owned,icon,type Item,type Wallet} from '../../modules/inventory/wallet'
 import {compact} from './resources'
 const props=defineProps<{wallet:Wallet,focus?:Item}>()
-const emit=defineEmits<{history:[id:Item]}>()
+const emit=defineEmits<{history:[id:Item],use:[id:Item]}>()
 const group=ref(0)
 const selected=ref<Item|undefined>(props.focus)
 const items=computed(()=>owned(props.wallet,group.value))
@@ -32,6 +32,7 @@ const tint=(id:Item)=>({'--tint':colors[details[id][1]]})
   </div>
   <p>{{details[item][2]}}</p>
   <small>Источник · {{details[item][3]}}</small>
+  <button v-if="['chest_ssr','chest_sr','ticket_gold','ticket_normal'].includes(item)" @click="emit('use',item)">К алтарю ›</button>
   <button @click="emit('history',item)">История предмета ›</button>
  </section>
 </template>

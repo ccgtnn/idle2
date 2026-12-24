@@ -1,11 +1,14 @@
+import {pool,type Hero} from '../../core/cast'
 // Idle 1, src/meta/economy/config.ts and src/meta/heroes.ts. Neutral role factors.
 export const roster={
- cel:{name:'Селестия',kind:'Нага',role:'Маг',rarity:'SSR',base:[700,180,55,.9]},
- wolf:{name:'Эйра',kind:'Волчица',role:'Защитница',rarity:'SR',base:[1400,80,160,.8]},
- cat:{name:'Мира',kind:'Кошка',role:'Лучница',rarity:'R',base:[750,170,60,1.2]}
-} as const
+ tiger:{name:pool.tiger.name,kind:'Тигрица',role:'Воительница',rarity:pool.tiger.rank,base:[1050,150,100,1]},
+ fox:{name:pool.fox.name,kind:'Лисица',role:'Целительница',rarity:pool.fox.rank,base:[800,130,70,1]},
+ cel:{name:pool.cel.name,kind:'Нага',role:'Маг',rarity:pool.cel.rank,base:[700,180,55,.9]},
+ wolf:{name:pool.wolf.name,kind:'Волчица',role:'Защитница',rarity:pool.wolf.rank,base:[1400,80,160,.8]},
+ cat:{name:pool.cat.name,kind:'Кошка',role:'Лучница',rarity:pool.cat.rank,base:[750,170,60,1.2]}
+} as const satisfies Record<Hero,unknown>
 export type Id=keyof typeof roster
-export const ids=Object.keys(roster) as Id[]
+export const ids=Object.keys(pool) as Id[]
 export const maxStars=(id:Id)=>({R:3,SR:4,SSR:5})[roster[id].rarity]
 export type Progress={stars:number,level:number,breaks:number[]}
 export const start=():Progress=>({stars:1,level:1,breaks:[]})

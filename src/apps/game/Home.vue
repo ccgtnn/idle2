@@ -28,14 +28,15 @@ const available=computed(()=>{
  const income=pending(h,clock.value)
  return income.gold||income.wood?{...income,elapsed:clock.value-h.at}:undefined
 })
-const emit=defineEmits<{open:[],stock:[item?:typeof resources[number]]}>()
+const emit=defineEmits<{open:[],crew:[name:'Алтарь'|'Героини'],stock:[item?:typeof resources[number]]}>()
 const resources=['gold','xp','essence','crystals'] as const
 const tabs=[[house,'Поселение'],[heroes,'Героини'],[planet,'Поход'],[map,'Окрестности'],[backpack,'Инвентарь']]
 const tools=[[events,'События'],[mail,'Почта'],[quests,'Задания'],[settings,'Настройки']]
 const buildings=[[house,'Главный дом'],[research,'Исследования'],[tavern,'Таверна'],[backpack,'Склад'],[summon,'Алтарь'],[map,'Огород']]
-const notes:Record<string,string>={'Героини':'Коллекция откроется позже.','Поход':'Глава 1 · Лес Фелларии. Отряд ещё не собран.','Таверна':'Место для встреч с героинями.','Алтарь':'Призывы героинь.','Исследования':'Исследования поселения.','Огород':'Здесь можно будет выращивать урожай.','Почта':'Новых писем нет.','Настройки':'Полный архив игры доступен в запасах.','События':'Сейчас нет активных событий.','Задания':'Запиши дело в Pip-Boy, чтобы получить награду.'}
+const notes:Record<string,string>={'Поход':'Глава 1 · Лес Фелларии. Отряд ещё не собран.','Таверна':'Место для встреч с героинями.','Исследования':'Исследования поселения.','Огород':'Здесь можно будет выращивать урожай.','Почта':'Новых писем нет.','Настройки':'Полный архив игры доступен в запасах.','События':'Сейчас нет активных событий.','Задания':'Запиши дело в Pip-Boy, чтобы получить награду.'}
 const page=ref(''),visible=ref(true)
 function go(n:string){
+ if(n==='Героини'||n==='Алтарь')return emit('crew',n)
  if(['Инвентарь','Склад'].includes(n))return emit('stock')
  page.value=n
 }

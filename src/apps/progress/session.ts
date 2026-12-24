@@ -1,3 +1,4 @@
+import {recruit,signature,type Source,type Recruitment} from './recruit'
 import {entries} from "./history"
 import {manage,type Command,type HouseReceipt} from './house'
 import {shallowRef} from 'vue'
@@ -73,6 +74,18 @@ export function progress({name,read,now,seed,chapter}:Options){
   tail=job.then(()=>{},()=>{})
   return job
  }
+ function summon(source:Source,count:number){
+  const at=Math.floor(now()),id=crypto.randomUUID()
+  const job=tail.then(async()=>{
+   if(!db||!current.value||closed)throw Error('Сохранение недоступно')
+   const op={id,revision:current.value.revision,signature:signature(source,count,at)}
+   const outcome=await commit<Game,Recruitment>(db,read,op,s=>recruit(s,source,count,at,s.rates.seed))
+   current.value=outcome.state
+   return outcome.result
+  })
+  tail=job.then(()=>{},()=>{})
+  return job
+ }
  function reload(){
   const job=tail.then(async()=>{
    try{
@@ -131,7 +144,7 @@ export function progress({name,read,now,seed,chapter}:Options){
   return entries(await readOperations(db,current.value.revision))
  }
  function close(){closed=true;db?.close()}
- return {current,reward,warning,load,archive,close,building,history}
+ return {current,reward,warning,load,archive,close,building,history,summon}
 }
 export type Progress=ReturnType<typeof progress>
 

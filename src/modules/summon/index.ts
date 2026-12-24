@@ -1,9 +1,5 @@
-// Isolated fixture pool. Only the receiving collection decides ownership and stars.
-export const pool={
- cel:{name:'Селестия',weight:1,rank:'SSR'},tiger:{name:'Райна',weight:1,rank:'SSR'},
- wolf:{name:'Эйра',weight:1,rank:'SR'},fox:{name:'Лисса',weight:1,rank:'SR'},cat:{name:'Мира',weight:1,rank:'R'}
-} as const
-export type Hero=keyof typeof pool
+import {pool,type Hero} from '../../core/cast'
+export {pool,type Hero}
 type Rank=typeof pool[Hero]['rank']
 type Featured={[K in Hero]:typeof pool[K]['rank'] extends 'SSR'?K:never}[Hero]
 export type Banner='normal'|Featured
@@ -75,9 +71,9 @@ export function issue(c:Chests){
  return {...c,issued:c.issued+1}
 }
 const chestPool=group('SSR','normal')
-function chestDraw(seed:number){
+export function chestDraw(seed:number,rank:'SR'|'SSR'='SSR'){
  const {next,value}=roll(seed)
- const hit:Hit={source:'chest',forced:false,id:pick(chestPool,value)}
+ const hit:Hit={source:'chest',forced:false,id:pick(rank==='SSR'?chestPool:group('SR','normal'),value)}
  return {next,hit}
 }
 export function openChest(c:Chests,request:number){

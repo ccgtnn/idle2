@@ -15,7 +15,7 @@ onUnmounted(()=>props.progress.close())
 function home(){inside.value=false}
 </script>
 <template>
- <component :is="homeView" :away="away" v-if="!inside&&homeView" :progress="progress" :now="now" @open="inside=true" @stock="stock?.open($event)"/>
+ <component :is="homeView" :away="away" v-if="!inside&&homeView" :progress="progress" :now="now" @open="inside=true" @crew="stock?.crew($event)" @stock="stock?.open($event)"/>
  <Clearing v-else-if="!inside" :music="music" @open="inside=true"/>
  <p v-if="inside&&!session">Открываем дневник…</p>
  <div v-if="session" v-show="inside">

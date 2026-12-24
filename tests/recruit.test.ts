@@ -1,0 +1,86 @@
+import 'fake-indexeddb/auto'
+import {expect,it} from 'vitest'
+import {recruit,signature} from '../src/apps/progress/recruit'
+import {initialGame,type Game} from '../src/apps/progress/settle'
+import {progress} from '../src/apps/progress/session'
+import {commit,openProgress,install} from '../src/apps/progress/storage'
+import {save} from '../src/modules/special'
+import {pack,unpack} from '../src/apps/game/archive'
+import {initial,pool} from '../src/modules/summon'
+import {ids,roster,maxStars} from '../src/modules/heroes'
+const at=1797997320000
+function ready(){
+ const s=initialGame([],7)
+ s.wallet={ticket_normal:100,ticket_gold:100,chest_sr:100,chest_ssr:100}
+ return s
+}
+it('routes every possible drop to a valid collection entry',()=>{
+ expect(ids).toEqual(Object.keys(pool))
+ for(const id of ids)expect(roster[id].rarity).toBe(pool[id].rank)
+})
+it('spends ten tickets exactly as singles across a forced SSR',()=>{
+ for(const src of ['normal','cel','tiger'] as const){
+  const a=ready()
+  a.party={cursor:{...initial(42),normal:46,featured:46},chestSeed:2,book:{}}
+  const b=structuredClone(a)
+  const ten=recruit(a,src,10,at,42)
+  const singles=Array.from({length:10},()=>recruit(b,src,1,at,42).results[0])
+  expect(ten.results).toEqual(singles)
+  expect(ten.results.some(x=>x.forced)).toBe(true)
+  expect(a).toEqual(b)
+ }
+})
+it('keeps both counters and the ticket stream untouched when opening chests',()=>{
+ const s=ready()
+ recruit(s,'normal',1,at,1)
+ const cursor={...s.party!.cursor}
+ for(const src of ['chest_sr','chest_ssr'] as const){
+  const rank=src==='chest_sr'?'SR':'SSR'
+  const results=Array.from({length:4},()=>recruit(s,src,10,at,1)).flatMap(r=>r.results)
+  expect(results.every(h=>pool[h.id].rank===rank)).toBe(true)
+  expect(s.wallet[src]).toBe(60)
+ }
+ expect(s.party!.cursor).toEqual(cursor)
+ expect(s.wallet.shard).toBe(81-Object.values(s.party!.book).reduce((v,p)=>v+p.stars,0))
+ for(const id of ids)if(id!=='cat')expect(s.party!.book[id]!.stars).toBe(maxStars(id))
+})
+it('refuses invalid sources, insufficient funds, fractional counts and shard overflow atomically',()=>{
+ const s=ready()
+ s.wallet.ticket_gold=0
+ s.wallet.shard=Number.MAX_SAFE_INTEGER
+ const old=structuredClone(s)
+ for(const run of [()=>recruit(s,'cel',1,at,3),()=>recruit(s,'chest_sr',10,at,3),
+ ()=>recruit(s,'normal',1.5,at,3),()=>recruit(s,'bad' as 'normal',1,at,3)]){
+  expect(run).toThrow()
+  expect(s).toEqual(old)
+ }
+})
+it('replays original result once and restores the earned ticket and summon trail',async()=>{
+ const opts={name:'recruit-real',now:()=>at,seed:()=>2372,read:()=>null}
+ const p=progress(opts),session=await p.load()
+ await session.persist(save([],at,{kind:'training',strength:true,pushups:0,squats:0,abs:0}))
+ expect(p.current.value!.wallet.ticket_normal).toBe(1)
+ const r=await p.summon('normal',1)
+ await expect(p.summon('normal',1)).rejects.toThrow()
+ expect(p.current.value!.wallet.ticket_normal).toBe(0)
+ const data=await p.archive()
+ const {copy}=await unpack(await pack(data),at)
+ const operation=copy.operations.find(o=>o.revision===1)!
+ const db=await openProgress(opts.name)
+ const replay=await commit<Game,never>(db,opts.read,{id:operation.id,revision:1,signature:signature('normal',1,at)},()=>{throw Error('repeat')})
+ expect(replay.result).toEqual(r)
+ expect(replay.replay).toBe(true)
+ db.close()
+ const target=progress({...opts,name:'recruit-copy'})
+ await target.load();target.close()
+ const dest=await openProgress('recruit-copy')
+ await install<Game>(dest,opts.read,s=>s.revision===0,copy)
+ dest.close()
+ const restored=progress({...opts,name:'recruit-copy'})
+ await restored.load()
+ expect(restored.current.value).toEqual(p.current.value)
+ expect((await restored.history()).filter(e=>e.source==='Алтарь')).toHaveLength(1)
+ restored.close();p.close()
+ copy.current.party!.cursor.normal++
+ await expect(unpack(await pack(JSON.stringify(copy)),at)).rejects.toThrow()
+})

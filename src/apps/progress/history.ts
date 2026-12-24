@@ -1,9 +1,11 @@
+import type {Recruitment} from './recruit'
+import {pool} from '../../core/cast'
 import type {Wallet} from '../../modules/inventory/wallet'
 import type {Receipt} from './settle'
 import type {HouseReceipt} from './house'
 import type {Operation} from './storage'
-export type Entry={key:string,source:'Дом'|'Pip-Boy',title:string,at:number,amounts:Wallet,cost?:Wallet,info:string}
-type RecordOp=Operation&{result:Receipt[]|HouseReceipt}
+export type Entry={key:string,source:'Дом'|'Pip-Boy'|'Алтарь',title:string,at:number,amounts:Wallet,cost?:Wallet,info:string}
+type RecordOp=Operation&{result:Receipt[]|HouseReceipt|Recruitment}
 const names={sleep:'Сон',excellent:'Отличный сон',task:'Дело',strength:'Силовая',pushups:'Отжимания',squats:'Приседания',abs:'Пресс'}
 export function entries(ops:RecordOp[]){
  const rows:Entry[]=[]
@@ -15,6 +17,10 @@ export function entries(ops:RecordOp[]){
     rows.push({key:id+'/'+e.key,source:'Pip-Boy',at:e.at,amounts:e.amounts,info,
      title:names[e.kind]+(e.kind==='task'?' '+ '★'.repeat(e.units):count>1?' × '+count:'')})
    }
+  }else if(r.type==='recruit'){
+   const name={normal:'Обычный призыв',cel:'Избранная · Селестия',tiger:'Избранная · Райна',chest_sr:'Сундук SR',chest_ssr:'Сундук SSR'}[r.source]
+   const info=r.results.map(h=>pool[h.id].name+(h.shard?' +1 осколок':' '+h.stars+'★')+(h.forced?' (гарант)':'')).join(', ')
+   rows.push({key:id,source:'Алтарь',title:name+' × '+r.count,at:r.at,amounts:r.amounts,cost:r.cost,info})
   }else if(r.kind!=='build'){
    rows.push({key:id,source:'Дом',title:r.kind==='upgrade'?'Улучшение до II уровня':'Сбор добычи',
     at:r.at,amounts:r.earned,cost:r.cost,info:'Главный дом'})
