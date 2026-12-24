@@ -32,11 +32,18 @@ export async function recruitFlow(browser,base){
    await dialog.getByText('Коллекция · 1 / 5').waitFor()
    assert.equal(await dialog.locator('.cards img').count(),5)
    assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1))
+   await click('Повысить уровень')
+   await dialog.getByText('Получен уровень 2',{exact:true}).waitFor()
+   assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1))
    await page.reload()
    await page.locator('#tabs').getByRole('button',{name:'Героини'}).click()
    await dialog.getByText('Коллекция · 1 / 5').waitFor()
+   await dialog.getByText(/Ур. 2 \/ 35/).waitFor()
    await dialog.getByRole('button',{name:'История'}).click()
    await dialog.locator('.cost [data-item='+item+']').waitFor()
+   await dialog.locator('.cost [data-item=xp]').waitFor()
+   assert.equal(await dialog.locator('article').count(),2)
+   await click('Развитие')
    assert.equal(await dialog.locator('article').count(),1)
   }finally{await page.close()}
  }

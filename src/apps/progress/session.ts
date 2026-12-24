@@ -1,3 +1,5 @@
+import {train,trainingKey,type Training} from './training'
+import type {Id} from '../../modules/heroes'
 import {recruit,signature,type Source,type Recruitment} from './recruit'
 import {entries} from "./history"
 import {manage,type Command,type HouseReceipt} from './house'
@@ -86,6 +88,20 @@ export function progress({name,read,now,seed,chapter}:Options){
   tail=job.then(()=>{},()=>{})
   return job
  }
+ function improve(hero:Id){
+  const at=Math.floor(now()),id=crypto.randomUUID(),revision=current.value?.revision
+  const job=tail.then(async()=>{
+   if(!db||!current.value||closed)throw Error('Сохранение недоступно')
+   if(revision!==current.value.revision)throw Error('Прогресс изменился. Проверьте цену.')
+   const chapter=current.value.maxReachedChapter
+   const op={id,revision,signature:trainingKey(hero,chapter,at)}
+   const outcome=await commit<Game,Training>(db,read,op,s=>train(s,hero,s.maxReachedChapter,at))
+   current.value=outcome.state
+   return outcome.result
+  })
+  tail=job.then(()=>{},()=>{})
+  return job
+ }
  function reload(){
   const job=tail.then(async()=>{
    try{
@@ -144,7 +160,6 @@ export function progress({name,read,now,seed,chapter}:Options){
   return entries(await readOperations(db,current.value.revision))
  }
  function close(){closed=true;db?.close()}
- return {current,reward,warning,load,archive,close,building,history,summon}
+ return {current,reward,warning,load,archive,close,building,history,summon,improve}
 }
 export type Progress=ReturnType<typeof progress>
-
