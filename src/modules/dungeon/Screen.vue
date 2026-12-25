@@ -7,7 +7,7 @@ import Chamber from './Chamber.vue'
 import {renderer} from './renderer'
 import {animations} from './animations'
 import {boardInput} from './boardInput'
-import {initial,refresh,checkpoint,enter,type Profile} from './progress'
+import {initial,refresh,secured,checkpoint,enter,type Profile} from './progress'
 import {currentTime} from '../../core/live-clock'
 import {localFile} from '../../core/local-file'
 import HealthBar from './HealthBar.vue'
@@ -46,6 +46,7 @@ const mode=ref<'ready'|'fight'|'training'>('ready')
 const fight=ref(begin()),floor=computed(()=>foes[fight.value.round])
 const file=localFile('idle2.lab.dungeon.v1')
 const now=ref(currentTime())
+const safeLoot=computed(()=>secured(fight.value))
 const profile=ref<Profile>(initial(now.value))
 const warning=ref('')
 const conflict=ref(false)
@@ -400,8 +401,9 @@ onUnmounted(()=>{visibilityHost?.defaultView?.removeEventListener('pagehide',sta
  <small>ЭТАЖ {{fight.round+1}} / {{foes.length}}</small>
  <h2>{{!fight.remaining?'Время вышло':!fight.hp?'Спуск окончен':fight.round===foes.length-1?'Пещеры зачищены!':'Победа!'}}</h2>
  <HealthBar :hp="fight.hp" :motion="motion"/>
- <p>{{fight.gold}} золота · {{fight.ore}} руды</p>
- <p>{{journey&&(!fight.hp||fight.round===foes.length-1)?'Добыча в тестовом хранилище.':'Добыча тестовая и остаётся в этой песочнице.'}}</p>
+ <p v-if="journey">Сохранено · {{safeLoot.gold}} золота · {{safeLoot.ore}} руды</p>
+ <p v-else>Тренировка · {{fight.gold}} золота · {{fight.ore}} руды</p>
+ <p v-if="journey&&!fight.hp">Потеряно на этаже · {{fight.gold-safeLoot.gold}} золота · {{fight.ore-safeLoot.ore}} руды</p>
  <template v-if="fight.hp&&fight.round<foes.length-1">
  <p v-if="fight.round===9">Открыты Грибные пещеры</p>
  <p>Дальше — {{foes[fight.round+1].name}}. {{foes[fight.round+1].tip}}</p>
@@ -411,14 +413,19 @@ onUnmounted(()=>{visibilityHost?.defaultView?.removeEventListener('pagehide',sta
  </div></aside>
  <aside v-if="abandon"><div>
  <h2>Завершить забег?</h2>
- <p>Героиня, усиления и тестовая добыча сбросятся. Продолжить этот забег будет нельзя.</p>
+ <template v-if="journey">
+ <p>В хранилище · {{safeLoot.gold}} золота · {{safeLoot.ore}} руды</p>
+ <p>Потеряете · {{fight.gold-safeLoot.gold}} золота · {{fight.ore-safeLoot.ore}} руды</p>
+ </template>
+ <p>Усиления сбросятся. Продолжить этот забег будет нельзя.</p>
  <button @click="resume">Вернуться в бой</button>
  <button @click="leave">Завершить забег</button>
  </div></aside>
  <aside v-else-if="menu" @click.self="resume"><div>
- <h2>{{mode==='fight'?'Пауза':'Подземелье · V0.9.2'}}</h2>
+ <h2>{{mode==='fight'?'Пауза':'Подземелье · V0.9.3'}}</h2>
  <template v-if="mode==='fight'">
  <strong>{{hero.name}} · {{journey?'Обычный спуск':fight.lab?'Испытание усилений':'Тренировка'}}</strong>
+ <p v-if="journey">При гибели и выходе сохраняется добыча пройденных этажей за вычетом покупок.</p>
  <p v-if="journey">{{warning||'Забег сохранён. Можно закрыть игру.'}}</p>
  <p v-if="!taken.length">{{fight.lab?'Выбор перед каждым этажом':'Первое усиление после 5-го этажа'}}</p>
  <div v-for="p in taken" :key="p.id" class="taken"><strong>{{p.title}} · {{['','I','II','III'][fight.perks[p.id]!]}}</strong><br>{{p.condition}} · {{value(fight.perks,p.id)}} {{p.unit}}</div>

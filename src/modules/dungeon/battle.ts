@@ -22,7 +22,7 @@ export function begin(round=0,hero:Companion='cel',seed=42,lab=false){
  if(!f)throw RangeError('floor')
  return {round,hero,seed,lab,streak:0,streakMs:0,rule:caveRule(round,seed),spores:0,visited:false,perks:{} as Ranks,picked:-1,freeze:0,hp:100,armor:0,enemy:f.hp,elapsed:0,strikes:0,charge:0,gold:0,ore:0,
   ward:f.guard?12:0,add:f.duo?helper.hp:0,addTime:0,addStrikes:0,targetAdd:false,summoned:false,
-  chest:!!f.thief,banked:0,stolen:0,remaining:f.limit??Infinity}
+  chest:!!f.thief,banked:0,bankedOre:0,stolen:0,remaining:f.limit??Infinity}
 }
 export const alive=(s:Battle)=>s.enemy+s.add>0
 export function room(s:Battle){
@@ -38,6 +38,8 @@ export function visit(s:Battle,choice:0|1){
   else {
    if(s[trade.currency]<trade.price||(s.perks[trade.id]??0)>=3)return s
    next[trade.currency]-=trade.price
+   next.banked=Math.min(next.banked,next.gold)
+   next.bankedOre=Math.min(next.bankedOre,next.ore)
    next.perks=raise(s.perks,trade.id)
   }
  }else if(id===0){
@@ -72,7 +74,7 @@ function enter(s:Battle){
 export function advance(s:Battle){
  if(s.hp<=0||alive(s)||!foes[s.round+1]||room(s)>=0||draft(s).length)return s
  return enter({...begin(s.round+1,s.hero,s.seed,s.lab),perks:s.perks,
-  hp:s.hp,charge:chargeAfter(s,0),banked:s.gold,gold:s.gold,ore:s.ore})
+  hp:s.hp,charge:chargeAfter(s,0),banked:s.gold,bankedOre:s.ore,gold:s.gold,ore:s.ore})
 }
 export function damage(s:Battle){
  const pattern=foes[s.round].hits

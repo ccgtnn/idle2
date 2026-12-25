@@ -6,7 +6,7 @@ import HealthBar from './HealthBar.vue'
 const props=defineProps<{ready:boolean,profile:Profile,hero:Companion,now:number,warning:string}>()
 defineEmits<{back:[],go:[floor:number,fee:number],resume:[],supply:[]}>()
 const floor=ref(1)
-const fee=computed(()=>price(props.profile))
+const fee=computed(()=>price(props.profile,floor.value))
 const until=computed(()=>{
  const ms=props.profile.stamp+(100-props.profile.hp)*healStep-props.now
  const m=Math.max(0,Math.ceil(ms/60000))
@@ -27,7 +27,7 @@ const until=computed(()=>{
  <div class="pack">
   <div class="line"><strong>{{companions[profile.run?.fight.hero??hero].name}}</strong><span>♦ {{profile.crystals}} кристаллов</span></div>
   <HealthBar :hp="profile.hp" :motion="false"/>
-  <div v-if="!profile.run&&profile.hp<100">До полного здоровья · {{until}}</div>
+  <div v-if="!profile.run&&profile.hp<100">{{profile.hp}} / 100 HP · До полного здоровья · {{until}}</div>
   <div>В хранилище · {{profile.gold}} золота · {{profile.ore}} руды</div>
  </div>
  <template v-if="profile.run">
@@ -36,9 +36,9 @@ const until=computed(()=>{
  </template>
  <template v-else>
   <strong>Стартовый этаж</strong>
-  <div class="portals"><button v-for="n in [1,...portals]" :key="n" :aria-pressed="floor===n" :disabled="n>1&&!profile.inventory[n]" @click="floor=n">{{n}} этаж<small>{{n===1?'Вход':'Портал ×'+profile.inventory[n]}}</small></button></div>
-  <p>{{floor>1?'Спишется один портал и один вход.':'Один бесплатный вход в день.'}} Обновление в 04:00 Екб.</p>
-  <button class="go" :disabled="!ready||!profile.hp||fee>profile.crystals" @click="$emit('go',floor,fee)">{{!profile.hp?'Нужно восстановить здоровье':fee>profile.crystals?'Не хватает кристаллов':'Войти · '+(fee?fee+' кристаллов':'бесплатно')}}</button>
+  <div class="portals"><button v-for="n in [1,...portals]" :key="n" :aria-pressed="floor===n" :disabled="n>1&&(n>profile.best||!profile.inventory[n])" @click="floor=n">{{n}} этаж<small>{{n===1?'Вход':n>profile.best?'Закрыт':'Портал ×'+profile.inventory[n]}}</small></button></div>
+  <p>{{floor>1?'Только 1 портал. Вход и кристаллы сохраняются. Пропущенные этажи без наград и усилений.':'Первый вход бесплатный. Обновление в 04:00 Екб. Порталы открываются при достижении этажа.'}}</p>
+  <button class="go" :disabled="!ready||!profile.hp||fee>profile.crystals" @click="$emit('go',floor,fee)">{{!profile.hp?'Нужно восстановить здоровье':fee>profile.crystals?'Не хватает кристаллов':floor>1?'Войти · 1 портал':'Войти · '+(fee?fee+' кристаллов':'бесплатно')}}</button>
   <button @click="$emit('back')">Выбор героини</button>
   <details><summary>Лаборатория · тестовые ресурсы</summary><button @click="$emit('supply')">Восстановить HP · +1000 ♦ и по порталу</button></details>
  </template>

@@ -24,27 +24,32 @@ export function refresh(p:Profile,now:number){
  const steps=Math.floor((now-p.stamp)/healStep)
  return steps?{...reset,hp:Math.min(100,p.hp+steps),stamp:p.stamp+steps*healStep}:reset
 }
-export const price=(p:Profile)=>p.used===0?0:50*(p.used+1)
+export const price=(p:Profile,floor=1)=>floor!==1||p.used===0?0:50*(p.used+1)
 export function enter(p:Profile,now:number,hero:Companion,floor:number,quote:number){
- const a=refresh(p,now),fee=price(a)
+ const a=refresh(p,now),fee=price(a,floor)
  if(a.run||!a.hp||fee!==quote||fee>a.crystals||!demoRoster.includes(hero))return p
- if(floor!==1&&(!portals.includes(floor)||!a.inventory[floor]))return p
+ if(floor!==1&&(floor>a.best||!portals.includes(floor)||!a.inventory[floor]))return p
  const inventory={...a.inventory}
  if(floor!==1)inventory[floor]--
  const seed=43+a.starts
  const fight={...begin(floor-1,hero,seed),hp:a.hp}
  const board=layout(fight.round,seed+fight.round,seed)
- return {...a,inventory,carry:a.hp===100?0:Math.max(0,now-a.stamp),stamp:now,used:a.used+1,crystals:a.crystals-fee,
+ return {...a,inventory,carry:a.hp===100?0:Math.max(0,now-a.stamp),stamp:now,used:a.used+Number(floor===1),crystals:a.crystals-fee,
   starts:a.starts+1,best:Math.max(a.best,floor),run:{fight,board}}
+}
+// Only cleared floors are protected. The bag already includes purchases and room rewards.
+export function secured(f:Battle){
+ return f.hp&&!alive(f)?{gold:f.gold,ore:f.ore}:{gold:f.banked,ore:f.bankedOre}
 }
 export function checkpoint(p:Profile,run:Run,now:number,abandon=false):Profile{
  const f=run.fight
  if(!p.run||p.run.fight.seed!==f.seed||p.run.fight.hero!==f.hero||f.lab)return p
  const win=!!f.hp&&!alive(f)&&f.round===foes.length-1
  const done=abandon||!f.hp||win
+ const loot=secured(f)
  const carry=f.hp===100?0:p.carry??0
  return {...p,carry:done?0:carry,stamp:done?Math.max(0,now-carry):now,hp:f.hp,best:Math.max(p.best,f.round+1),
-  wins:p.wins+Number(win),gold:p.gold+(done&&!abandon?f.gold:0),ore:p.ore+(done&&!abandon?f.ore:0),
+  wins:p.wins+Number(win),gold:p.gold+(done?loot.gold:0),ore:p.ore+(done?loot.ore:0),
   run:done?null:run}
 }
 export const encode=(p:Profile)=>JSON.stringify(p,(_,v)=>v===Infinity?'unlimited':v)
@@ -55,13 +60,15 @@ export function decode(text:string):Profile{
   ![p.stamp,p.hp,p.used,p.crystals,p.best,p.starts,p.wins,p.gold,p.ore,...portals.map(i=>p.inventory[i])].every(count))throw Error('profile')
  if(p.run!==null){
   const {fight:f,board:b}=p.run
+  // Pre-0.9.3 saves promised the entire bag on death. Keep the existing balance once.
+  if(f.bankedOre===undefined){f.banked=f.gold;f.bankedOre=f.ore}
   const floor=foes[f.round]
   const timer=(v:number)=>Number.isFinite(v)&&v>=0
   if(!demoRoster.includes(f.hero)||f.lab!==false||!f.hp||f.hp!==p.hp||!count(f.round)||!floor||
    f.seed!==42+p.starts||f.rule!==caveRule(f.round,f.seed)||!f.perks||Array.isArray(f.perks)||typeof f.perks!=='object'||
    Object.entries(f.perks).some(([id,v])=>!catalog.some(c=>c.id===id)||!v||!count(v)||v>3)||
-   ![f.enemy,f.add,f.armor,f.ward,f.strikes,f.addStrikes,f.gold,f.ore,f.banked,f.stolen,f.charge,f.streak,f.spores].every(count)||
-   f.enemy>floor.hp||f.add>helper.hp||f.charge>cost*capacity(f)||f.banked>f.gold||
+   ![f.enemy,f.add,f.armor,f.ward,f.strikes,f.addStrikes,f.gold,f.ore,f.banked,f.bankedOre,f.stolen,f.charge,f.streak,f.spores].every(count)||
+   f.enemy>floor.hp||f.add>helper.hp||f.charge>cost*capacity(f)||f.banked>f.gold||f.bankedOre>f.ore||
    ![f.targetAdd,f.summoned,f.chest,f.visited].every(v=>typeof v==='boolean')||
    ![f.elapsed,f.addTime,f.freeze,f.streakMs].every(timer)||f.elapsed>=floor.period||f.addTime>=helper.period||
    f.streakMs>seriesTime(f)||(floor.limit?!(f.remaining>0&&f.remaining<=floor.limit&&timer(f.remaining)):f.remaining!==Infinity)
