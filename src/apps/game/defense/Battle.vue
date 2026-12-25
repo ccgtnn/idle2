@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {ref,computed,onMounted,onUnmounted} from 'vue'
-import {type Hero,roadLine,pads,skills,bugs,waves,start,step,place,sell,launch,upgrade,free,power,range,price} from '../../../modules/defense'
+import {type Hero,queenAction,queenKind,roadLine,pads,skills,bugs,waves,start,step,place,sell,launch,upgrade,free,power,range,price} from '../../../modules/defense'
 import {effects} from './effects'
 import {art,strides} from './art'
-const props=defineProps<{team:Hero[],atlas?:string,save?:()=>Promise<void>}>()
+const props=defineProps<{team:Hero[],atlas?:string,trial?:boolean,save?:()=>Promise<void>}>()
 const emit=defineEmits<{close:[]}>()
 const b=ref(start(props.team)),selected=ref(-1),pause=ref(false),speed=ref(1),numbers=ref(true)
 const swarm=ref<string[]>([]),stone=ref(''),sprites=ref<string[]>([]),status=ref('')
@@ -19,7 +19,15 @@ function inspect(i:number){
  candidate.value=props.team.find(h=>free(b.value,h)>0&&skills[h.skill].cost<=b.value.gold)
    ?? props.team.find(h=>free(b.value,h)>0) ?? props.team[0]
 }
-const sizes=[88,82,116,134,104,121]
+const sizes=[88,82,116,134,104,121,190]
+const queen=computed(()=>b.value.enemies.find(e=>e.brood))
+const finalReady=computed(()=>b.value.wave===waves.length-1&&b.value.phase==='ready')
+const trialAvailable=computed(()=>props.trial&&!b.value.wave&&!b.value.units.some(Boolean)&&selected.value<0)
+function trial(){
+ if(!props.trial||b.value.wave||b.value.units.some(Boolean))return
+ b.value.wave=waves.length-1
+ b.value.gold=2400
+}
 const canvas=ref<HTMLCanvasElement>(),walk=ref<string[]>([])
 let animator:ReturnType<typeof effects>|undefined
 // Mirror the lateral view independently of pitch so bends never roll the sprite.
@@ -84,6 +92,15 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
   <span>❤️ {{b.lives}}</span><b>🪙 {{b.gold}}</b><span>Волна {{b.wave}}/{{waves.length}}</span>
   <button @click="speed=speed%3+1">×{{speed}}</button><button aria-label="Пауза" @click="pause=true">II</button>
  </div>
+ <div v-if="finalReady&&selected<0" class="royal alertTD">
+  <b>Матка роя · последняя волна</b>
+  <span>Призывает жуков, затем делает рывки. Прорыв матки — поражение.</span>
+ </div>
+ <div v-if="queen&&selected<0" class="royal meter" :class="{red:queen.brood?.rage}">
+  <div><b>Матка роя · {{queen.brood?.rage?'II':'I'}}</b> {{Math.ceil(100*queen.hp/queen.max)}}%</div>
+  <div class="track"><div :style="{width:100*queen.hp/queen.max+'%'}"/></div>
+  <div>{{queenAction(queen)==='Матка роя'?'Собирает рой':queenAction(queen)}}</div>
+ </div>
  <template v-if="selected>=0&&radius">
   <div class="ring" :style="{...xy(pads[selected]),width:radius/5.76+'%'}"/>
   <svg class="coverage" viewBox="0 0 1152 2048" :style="{clipPath:'circle('+radius/Math.hypot(11.52,20.48)*Math.SQRT2+'% at '+pads[selected].x/11.52+'% '+pads[selected].y/20.48+'%)'}">
@@ -104,18 +121,21 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
   </template>
   <span v-else>+</span>
  </button>
- <div v-for="e in b.enemies" :key="e.id" class="bug" :style="{...xy(e),width:sizes[e.k]/11.52+'%'}">
+ <div v-for="e in b.enemies" :key="e.id" class="bug" :class="{queen:!!e.brood,red:e.brood?.rage,charge:e.brood&&e.brood.clock>=(e.brood.rage?48:78)}" :style="{...xy(e),width:sizes[e.k]/11.52+'%'}">
+  <div v-if="e.brood" class="wings" :style="facing(e.angle)"><i/><i/></div>
   <div class="body" :style="{...facing(e.angle),filter:b.fx.some(f=>f.id===e.id&&f.ticks>7)?'brightness(2)':e.slow?'drop-shadow(0 0 4px cyan)':e.stop?'sepia(1)':''}">
-   <img :src="walk[e.k]" :style="{transform:'translateX(-'+(Math.floor(e.d/5)%8)*12.5+'%)'}" alt="">
+   <img :src="walk[e.brood?5:e.k]" :style="{transform:'translateX(-'+(Math.floor(e.d/5)%8)*12.5+'%)'}" alt="">
   </div>
-  <i v-if="e.hp<e.max" :style="{width:e.hp/e.max*100+'%'}"/>
+  <div v-if="e.brood" class="diadem"><span/><span/><span/></div>
+  <i v-if="!e.brood&&e.hp<e.max" :style="{width:e.hp/e.max*100+'%'}"/>
  </div>
  <canvas ref="canvas" aria-hidden="true"/>
  <div v-if="selected<0&&!b.wave&&!b.units.some(Boolean)" class="hint">{{team.length?'Нажми + и поставь защитницу':'Сначала призови героиню на Алтаре'}}</div>
- <div class="foot barTD">
+ <button v-if="trialAvailable" class="trial" @click="trial">Проба босса · волна 15</button>
+ <div v-if="!queen" class="foot barTD">
   <span>{{preview.length?'Далее':'Финал'}}</span>
   <div class="incoming">
-   <span v-for="{k,count} in preview" :key="k"><img :alt="bugs[k]" :src="swarm[k]"><b>×{{count}}</b></span>
+   <span v-for="{k,count} in preview" :key="k"><img :alt="bugs[k]" :class="{crowned:k===queenKind}" :src="swarm[k===queenKind?5:k]"><b>×{{count}}</b></span>
   </div>
   <button :disabled="!stone||!b.units.some(Boolean)||b.phase!=='ready'" @click="launch(b)">{{b.phase==='fight'?b.spawn+' / '+waves[b.wave-1].length:'В бой ▶'}}</button>
  </div>
@@ -125,7 +145,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
    <template v-if="unit">
     <b>{{unit.hero.name}} · {{unit.level}}/{{unit.hero.stars}} ★</b>
     <p>{{skills[unit.hero.skill].name}} · Урон {{power(unit)}} · Радиус {{range(unit)}}</p>
-    <button @click="unit.priority=(unit.priority+1)%4">Цель · {{['Первая','Сильная','Быстрая','Слабая'][unit.priority]}}</button>
+    <button @click="unit.priority=(unit.priority+1)%5">Цель · {{['Первая','Сильная','Быстрая','Слабая','Матка'][unit.priority]}}</button>
     <p v-if="unit.level<unit.hero.stars">Следующий уровень · урон {{power({...unit,level:unit.level+1})}} · радиус {{range({...unit,level:unit.level+1})}}</p>
     <button v-if="unit.level<unit.hero.stars" :disabled="price(unit)>b.gold" @click="improve()">Улучшить · {{price(unit)}} 🪙</button>
     <p v-else>Достигнут предел звёздности</p>
@@ -154,6 +174,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
  <div v-else-if="pause||['lost','won'].includes(b.phase)||status.startsWith('Ошибка')" class="veil center">
   <div class="panel">
    <h2>{{b.phase==='won'?'Поляна свободна':b.phase==='lost'?'Рой прорвался':'Лесная поляна'}}</h2>
+   <p v-if="b.phase==='won'">Матка повержена. Дорога в поселение снова открыта.</p>
    <p v-if="status">{{status}}</p>
    <button v-if="status.startsWith('Повторить')" @click="save">Сохранить</button>
    <template v-if="pause"><button @click="pause=false">Продолжить</button><button @click="numbers=!numbers">Числа урона · {{numbers?'да':'нет'}}</button></template>

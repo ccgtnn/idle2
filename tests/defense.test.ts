@@ -41,3 +41,26 @@ it('wins deterministically with all skills and loses without defenders',()=>{
  expect(campaign(ids)).toEqual(result)
  expect(campaign([])[0]).toBe('lost')
 })
+it('introduces a single queen in the final wave, summons escorts and changes tactics at half health',()=>{
+ expect(waves.flat().filter(k=>k===6)).toHaveLength(1)
+ const b=start(team)
+ b.wave=waves.length-1
+ launch(b)
+ for(let i=0;i<150;i++)step(b)
+ const queen=b.enemies.find(e=>e.brood)!
+ expect(queen.brood?.children).toBe(3)
+ expect(new Set(b.enemies.map(e=>e.id)).size).toBe(b.enemies.length)
+ queen.hp=queen.max/2
+ for(let i=0;i<48;i++)step(b)
+ expect(queen.brood?.rage).toBe(true)
+ const d=queen.d
+ for(let i=0;i<33;i++)step(b)
+ expect(queen.d).toBe(d)
+ step(b)
+ expect(queen.d-d).toBeCloseTo(13)
+ expect(queen.brood?.children).toBe(3)
+ queen.d=end-1
+ step(b)
+ expect(b.phase).toBe('lost')
+ expect(b.lives).toBe(0)
+})
