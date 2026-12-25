@@ -79,6 +79,8 @@ try{
   const root=mkdtempSync(resolve('node_modules','test-idle-'))
   try{
    copyFileSync(m+'.html',root+'/'+m+'.html')
+   if(m==='dungeon')for(const path of ['art/dungeon','art/ssr/huntresses/raina.webp','art/ssr/researchers/celestia.webp'])
+    cpSync(path,root+'/'+path,{recursive:true})
    for(const path of ['core','modules/'+m,'style.css'])cpSync('src/'+path,root+'/src/'+path,{recursive:true})
    await build({configFile:false,plugins:[vue()],root,base:'./',logLevel:'error',build:{rollupOptions:{input:resolve(root,m+'.html')}}})
    await serve(root,base=>check(base,m))
