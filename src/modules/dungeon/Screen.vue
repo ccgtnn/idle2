@@ -86,7 +86,7 @@ function startPaid(n:number,fee:number){
 }
 function restore(){
  const run=profile.value.run
- if(!gate.value||!launchReady.value||!run||!choices.value.includes(run.fight.hero))return
+ if(!gate.value||!launchReady.value||!run)return
  chosen.value=run.fight.hero
  fight.value={...run.fight}
  state=run.board;cells=state.cells;size.value=state.n
@@ -299,7 +299,7 @@ function paint(raw:number){
  lastFrame=raw
  step(raw)
  autoHint(raw)
- if(menu.value){frame=requestAnimationFrame(paint);return}
+ if(menu.value||mode.value==='ready'){frame=requestAnimationFrame(paint);return}
  clock+=delta
  const t=clock
  const p=ctx,d=unit()
@@ -523,7 +523,7 @@ onUnmounted(()=>{visibilityHost?.defaultView?.removeEventListener('pagehide',sta
  <aside v-if="conflict" style="z-index:50"><div>Сохранение изменено в другой вкладке. Открой игру заново, чтобы продолжить с последней записи.</div></aside>
  <Gate v-if="gate&&mode==='ready'" :ready="launchReady" :profile="shown" :hero="chosen" :now="now" :warning="warning" @back="gate=false" @go="startPaid" @resume="restore" @supply="supply"/>
  <CompanionPicker v-else-if="mode==='ready'&&choices.length" :options="choices" :selected="chosen" @choose="chosen=$event" @enter="now=currentTime();gate=true" @test="launch(false,6,true)" @lab="launch(false,0,false,true)" @train="practice(7)" @menu="pause"/>
- <aside v-if="!choices.length"><div>Для спуска нужна полученная SSR-героиня.</div></aside>
+ <aside v-if="!choices.length&&!profile.run&&mode==='ready'"><div>Для спуска нужна полученная SSR-героиня.</div></aside>
  <img hidden ref="fungi" src="../../../art/dungeon/fungi.webp?inline" alt="">
  <img hidden ref="sheet" src="../../../art/dungeon/goblins.webp?inline" alt="">
  <img hidden ref="atlas" src="../../../art/dungeon/tokens.webp?inline" alt="">

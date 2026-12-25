@@ -34,6 +34,23 @@ export function hint({n,cells:c,rocks}:Board){
  for(let a=0;a<c.length;a++)for(const b of [a+1,a+n])
   if(!rocks.includes(a)&&!rocks.includes(b)&&adjacent(a,b,n)&&(combo(c,a,b)||runs(swap(c,a,b),n).length))return [a,b]
 }
+export function playable(s:Board){
+ return !runs(s.cells,s.n).length&&!!hint(s)
+}
+function reshuffle(s:Board){
+ const original=s.cells
+ for(let attempt=0;attempt<64;attempt++){
+  for(let i=s.cells.length-1;i>0;i--){
+   s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0
+   const j=Math.floor(s.seed/4294967296*(i+1))
+   const tmp=s.cells[i];s.cells[i]=s.cells[j];s.cells[j]=tmp
+  }
+  if(playable(s))return
+ }
+ // A skewed distribution may resist shuffling. Keep every special on refill.
+ fill(s)
+ original.forEach((g,i)=>{if(g.power)s.cells[i].power=g.power})
+}
 function fill(s:Board){
  do{
   const c:Gem[]=[], n=s.n; s.cells=c
@@ -83,6 +100,7 @@ export function play(input:Board,a:number,b:number){
   const before=s.cells, lines=runs(before,n)
   const pair=!waves.length&&combo(before,a,b)
   if(!pair&&!lines.length)break
+  if(waves.length>=128)throw RangeError("cascade")
   const hits=new Set(lines.flat()),fired:number[]=[]
   const gifts=rewards(lines,waves.length?[]:[b,a],n)
   if(pair){
@@ -123,6 +141,6 @@ export function play(input:Board,a:number,b:number){
  }
  if(!waves.length)return
  const reshuffled=!hint(s)
- if(reshuffled)fill(s)
+ if(reshuffled){s.cells=s.cells.slice();reshuffle(s)}
  return {state:s,waves,reshuffled}
 }

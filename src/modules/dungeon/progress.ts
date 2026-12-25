@@ -1,14 +1,15 @@
 import {day,minute} from '../../core/time'
-import {begin,alive,foes,type Battle} from './battle'
-import {layout} from './floors'
+import {begin,alive,foes,capacity,cost,seriesTime,type Battle} from './battle'
+import {catalog} from './perks'
+import {layout,helper,caveRule} from './floors'
 import {demoRoster,type Companion} from './companions'
-import type {Board} from './index'
+import {playable,type Board} from './index'
 
 export const portals=[3,7,11]
 export const healStep=6*minute
 export type Run={fight:Battle,board:Board}
 export type Profile={
- version:1,stamp:number,hp:number,day:string,used:number,crystals:number,
+ version:1,carry?:number,stamp:number,hp:number,day:string,used:number,crystals:number,
  inventory:Record<number,number>,best:number,starts:number,wins:number,
  gold:number,ore:number,run:Run|null
 }
@@ -33,7 +34,7 @@ export function enter(p:Profile,now:number,hero:Companion,floor:number,quote:num
  const seed=43+a.starts
  const fight={...begin(floor-1,hero,seed),hp:a.hp}
  const board=layout(fight.round,seed+fight.round,seed)
- return {...a,inventory,stamp:now,used:a.used+1,crystals:a.crystals-fee,
+ return {...a,inventory,carry:a.hp===100?0:Math.max(0,now-a.stamp),stamp:now,used:a.used+1,crystals:a.crystals-fee,
   starts:a.starts+1,best:Math.max(a.best,floor),run:{fight,board}}
 }
 export function checkpoint(p:Profile,run:Run,now:number,abandon=false):Profile{
@@ -41,7 +42,8 @@ export function checkpoint(p:Profile,run:Run,now:number,abandon=false):Profile{
  if(!p.run||p.run.fight.seed!==f.seed||p.run.fight.hero!==f.hero||f.lab)return p
  const win=!!f.hp&&!alive(f)&&f.round===foes.length-1
  const done=abandon||!f.hp||win
- return {...p,stamp:now,hp:f.hp,best:Math.max(p.best,f.round+1),
+ const carry=f.hp===100?0:p.carry??0
+ return {...p,carry:done?0:carry,stamp:done?Math.max(0,now-carry):now,hp:f.hp,best:Math.max(p.best,f.round+1),
   wins:p.wins+Number(win),gold:p.gold+(done&&!abandon?f.gold:0),ore:p.ore+(done&&!abandon?f.ore:0),
   run:done?null:run}
 }
@@ -49,13 +51,29 @@ export const encode=(p:Profile)=>JSON.stringify(p,(_,v)=>v===Infinity?'unlimited
 export function decode(text:string):Profile{
  const p:Profile=JSON.parse(text,(k,v)=>k==='remaining'&&v==='unlimited'?Infinity:v)
  const count=(v:number)=>Number.isSafeInteger(v)&&v>=0
- if(p.version!==1||!/^\d{4}-\d{2}-\d{2}$/.test(p.day)||p.hp>100||p.best>foes.length||
+ if(!count(p.carry??0)||(p.carry??0)>=healStep||p.version!==1||!/^\d{4}-\d{2}-\d{2}$/.test(p.day)||p.hp>100||p.best>foes.length||
   ![p.stamp,p.hp,p.used,p.crystals,p.best,p.starts,p.wins,p.gold,p.ore,...portals.map(i=>p.inventory[i])].every(count))throw Error('profile')
  if(p.run!==null){
   const {fight:f,board:b}=p.run
-  if(!demoRoster.includes(f.hero)||f.lab||!f.hp||f.hp!==p.hp||!foes[f.round]||b.n!==foes[f.round].n||
-   b.cells.length!==b.n*b.n||!b.cells.every(g=>count(g.kind)&&g.kind<=5)||!Array.isArray(b.rocks)||
-   !Array.isArray(b.kinds)||!f.perks||!(f.remaining>0))throw Error('run')
+  const floor=foes[f.round]
+  const timer=(v:number)=>Number.isFinite(v)&&v>=0
+  if(!demoRoster.includes(f.hero)||f.lab!==false||!f.hp||f.hp!==p.hp||!count(f.round)||!floor||
+   f.seed!==42+p.starts||f.rule!==caveRule(f.round,f.seed)||!f.perks||Array.isArray(f.perks)||typeof f.perks!=='object'||
+   Object.entries(f.perks).some(([id,v])=>!catalog.some(c=>c.id===id)||!v||!count(v)||v>3)||
+   ![f.enemy,f.add,f.armor,f.ward,f.strikes,f.addStrikes,f.gold,f.ore,f.banked,f.stolen,f.charge,f.streak,f.spores].every(count)||
+   f.enemy>floor.hp||f.add>helper.hp||f.charge>cost*capacity(f)||f.banked>f.gold||
+   ![f.targetAdd,f.summoned,f.chest,f.visited].every(v=>typeof v==='boolean')||
+   ![f.elapsed,f.addTime,f.freeze,f.streakMs].every(timer)||f.elapsed>=floor.period||f.addTime>=helper.period||
+   f.streakMs>seriesTime(f)||(floor.limit?!(f.remaining>0&&f.remaining<=floor.limit&&timer(f.remaining)):f.remaining!==Infinity)
+  )throw Error('battle')
+  const start=layout(f.round,f.seed+f.round,f.seed)
+  if(b.n!==floor.n||!count(b.seed)||b.seed>0xffffffff||!count(b.serial)||
+   !Array.isArray(b.kinds)||b.kinds.join()!==start.kinds.join()||!b.kinds.every(count)||
+   !Array.isArray(b.rocks)||b.rocks.some(k=>!start.rocks.includes(k))||new Set(b.rocks).size!==b.rocks.length||
+   !Array.isArray(b.cells)||b.cells.length!==b.n*b.n||
+   b.cells.some(g=>!count(g.id)||g.id>b.serial||!b.kinds.includes(g.kind)||
+    (g.power!==undefined&&!['row','column','blast','cross','nova'].includes(g.power)))||
+   new Set(b.cells.map(g=>g.id)).size!==b.cells.length||!playable(b))throw Error('board')
  }
  return p
 }
