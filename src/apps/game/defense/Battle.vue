@@ -1,12 +1,20 @@
 <script setup lang="ts">
 import {ref,computed,onMounted,onUnmounted} from 'vue'
 import {type Hero,queenAction,queenKind,roadLine,pads,skills,bugs,waves,start,step,place,sell,launch,upgrade,free,power,range,price} from '../../../modules/defense'
+import {loadRanger,rangerMotion} from './ranger'
 import {effects} from './effects'
 import {art,strides} from './art'
-const props=defineProps<{team:Hero[],atlas?:string,trial?:boolean,save?:()=>Promise<void>}>()
+const props=defineProps<{team:Hero[],ranger?:string,atlas?:string,trial?:boolean,save?:()=>Promise<void>}>()
 const emit=defineEmits<{close:[]}>()
 const b=ref(start(props.team)),selected=ref(-1),pause=ref(false),speed=ref(1),numbers=ref(true)
 const swarm=ref<string[]>([]),stone=ref(''),sprites=ref<string[]>([]),status=ref('')
+const archer=ref('')
+const motion=rangerMotion()
+const poses=computed(()=>{
+ const state=b.value
+ if(!archer.value||state.phase!=='fight'||!state.tick)return []
+ return state.units.map(u=>u&&motion.poses.get(u))
+})
 const unit=computed(()=>b.value.units[selected.value])
 const preview=computed(()=>{
  const order=waves[b.value.wave]??[]
@@ -58,7 +66,7 @@ async function save(){
 }
 onMounted(async()=>{
  document.addEventListener('visibilitychange',hide)
- animator=effects(canvas.value!)
+ animator=effects(canvas.value!,motion.origin)
  function frame(now:number){
   timer=requestAnimationFrame(frame)
   const dt=Math.min(80,now-last)
@@ -70,6 +78,7 @@ onMounted(async()=>{
    while(carry>=50&&b.value.phase==='fight'){
     carry-=50
     step(b.value)
+    if(archer.value)motion.update(b.value)
     animator?.tick(b.value)
    }
    if(String(b.value.phase)==='won')void save()
@@ -79,7 +88,8 @@ onMounted(async()=>{
  }
  timer=requestAnimationFrame(frame)
  try{
-  const [a,c,d]=await art(props.atlas)
+  const [[a,c,d],sheet]=await Promise.all([art(props.atlas),props.ranger?loadRanger(props.ranger).catch(()=>''):''])
+  archer.value=sheet
   walk.value=await strides(a);swarm.value=a;stone.value=c[0];sprites.value=d
  }catch{status.value='Ошибка загрузки графики'}
 })
@@ -122,7 +132,10 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
  <button v-for="(p,i) in pads" :key="i" class="pad" :aria-label="'Позиция '+(i+1)" :style="xy(p)" @click="inspect(i)">
   <img v-if="stone" :src="stone" class="base" alt="">
   <template v-if="b.units[i]">
-   <img v-if="atlas||b.units[i]!.hero.image" class="hero" :class="{firing:b.shots.some(s=>s.from.x===p.x&&s.from.y===p.y-81&&s.ticks>=s.total-1),portrait:!atlas,air:atlas&&[1,4].includes(b.units[i]!.hero.skill)}" :src="atlas?sprites[b.units[i]!.hero.skill]:b.units[i]!.hero.image" alt="">
+   <div v-if="archer&&b.units[i]!.hero.skill===0" class="hero ranger" :style="{scale:(poses[i]?.side??1)+' 1'}">
+    <img :src="archer" alt="Арбалетчица" :data-frame="poses[i]?.frame??0" :style="{transform:'translateX(-'+(poses[i]?.frame??0)*12.5+'%)'}">
+   </div>
+   <img v-else-if="atlas||b.units[i]!.hero.image" class="hero" :class="{firing:b.shots.some(s=>s.from.x===p.x&&s.from.y===p.y-81&&s.ticks>=s.total-1),portrait:!atlas,air:atlas&&[1,4].includes(b.units[i]!.hero.skill)}" :src="atlas?sprites[b.units[i]!.hero.skill]:b.units[i]!.hero.image" alt="">
    <strong v-else>{{b.units[i]!.hero.name}}</strong>
    <small class="rank" :key="b.units[i]!.level" :class="{acid:b.units[i]!.acid}"><i/>Ур. {{b.units[i]!.level}}</small>
   </template>

@@ -5,7 +5,7 @@ const {sin,cos,PI}=Math,turn=2*PI
 type Burst=Point&{age:number,k:number,value:number,kill:boolean}
 type Shot=Battle['shots'][number]
 
-export function effects(canvas:HTMLCanvasElement){
+export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.from){
  const g=canvas.getContext('2d')!
  const ratio=Math.min(1,Math.max(.5,canvas.clientWidth*devicePixelRatio/1152))
  canvas.width=1152*ratio;canvas.height=2048*ratio
@@ -48,7 +48,7 @@ export function effects(canvas:HTMLCanvasElement){
   g.restore()
  }
  function missile(s:Shot,f:number){
-  const {from,to,k}=s,dx=to.x-from.x,dy=to.y-from.y
+  const from=origin(s),{to,k}=s,dx=to.x-from.x,dy=to.y-from.y
   const color=palette[k],arc=k===3||k===4?135:0
   const x=from.x+dx*f,y=from.y+dy*f-4*arc*f*(1-f)
   const a=Math.atan2(dy-4*arc*(1-2*f),dx)
@@ -143,7 +143,7 @@ export function effects(canvas:HTMLCanvasElement){
  }
  function tick(b:Battle){
   for(const f of b.fx)if(f.ticks===10)add(f,f.k,f.value,f.kill)
-  for(const s of b.shots)if(s.total===s.ticks)add(s.from,7+s.k)
+  for(const s of b.shots)if(s.total===s.ticks)add(origin(s),7+s.k)
  }
  function draw(dt:number,b:Battle,fraction:number,show:boolean){
   time+=dt
