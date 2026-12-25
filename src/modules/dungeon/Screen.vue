@@ -38,8 +38,8 @@ const props=defineProps<{available:Companion[],host:JourneyHost,sandbox?:boolean
 const {input,down,swipe}=boardInput(()=>canvas.value!,unit,x,y,N,
  ()=>firstPick.value||busy.value||menu.value||mode.value==='ready'||ended.value,
  ()=>{restartHint();message.value=''},move)
-const choices=computed(()=>demoRoster.filter(id=>props.available.includes(id)))
-const chosen=ref<Companion>(choices.value[0]??'tiger')
+const choices=computed(()=>[...demoRoster.filter(id=>props.available.includes(id)),'solo' as const])
+const chosen=ref<Companion>(choices.value[0])
 const hero=computed(()=>companions[mode.value==='fight'?fight.value.hero:chosen.value])
 const cinematic=ref(false)
 const mode=ref<'ready'|'fight'|'training'>('ready')
@@ -57,7 +57,7 @@ function failed(e:unknown){
  warning.value=e instanceof Error?e.message:'Ошибка сохранения'
 }
 const battleTime=battleClock()
-const gate=ref(!!profile.value.run)
+const gate=ref(!!profile.value.run||!props.available.length)
 const journey=ref(false)
 const shown=computed(()=>refresh(profile.value,now.value))
 const launchReady=ref(false)
@@ -120,7 +120,11 @@ function leave(){
 const route=ref(1)
 const cave=computed(()=>mode.value==='fight'&&fight.value.round>=10)
 const boost=computed(()=>factor(fight.value.streak))
-const rule=computed(()=>fight.value.rule?rules[fight.value.rule]:null)
+const rule=computed(()=>{
+ const f=fight.value
+ if(f.hero==='solo'&&f.rule==='eclipse')return {...rules.eclipse,tip:'Броня от щитов вдвое слабее.'}
+ return f.rule?rules[f.rule]:null
+})
 const encounter=computed(()=>room(fight.value))
 function collect(option:0|1){
  if(!ended.value||menu.value)return
@@ -146,12 +150,13 @@ const full=computed(()=>stock.value>=limit.value)
 const progress=computed(()=>fight.value.charge%cost)
 const note=computed(()=>{
  const s=fight.value
+ if(s.hero==='solo'&&s.round===6)return hero.value.detail
  if(floor.value.limit&&s.rule)return 'Осталось '+Math.ceil(s.remaining/1000)+' с · '+rules[s.rule].name+(s.rule==='spores'?' +'+s.spores:'')
  if(floor.value.guard&&s.rule)return 'Щит '+s.ward+' · '+rules[s.rule].name+(s.rule==='spores'?' +'+s.spores:'')
  if(s.rule==='spores')return 'Споры '+s.spores+'/5 · Сердца очищают споры'
  if(s.enemy&&s.add)return 'Коснись второго врага сверху для смены цели'
  if(s.chest)return 'Ряд на сундуке +20 · Украдено '+s.stolen+' золота'
- if(cave.value&&s.rule&&!floor.value.limit)return rules[s.rule].tip
+ if(cave.value&&s.rule&&!floor.value.limit)return rule.value!.tip
  if(floor.value.thief)return 'Сундук открыт · Вор крадёт по 3 золота'
  if(floor.value.guard)return 'Щит врага '+s.ward+' · Обновляется раз в 2 удара'
  if(floor.value.limit)return 'Осталось '+Math.ceil(s.remaining/1000)+' с'
@@ -253,7 +258,7 @@ async function launch(next=false,round=0,charged=false,lab=false){
  if(next&&encounter.value>=0)return
  fight.value=next?advance(fight.value):begin(round,chosen.value,42+route.value,lab)
  if(!next){journey.value=false;route.value=route.value%999+1}
- if(charged&&!next&&round===6)fight.value.charge=3*cost
+ if(charged&&!next&&round===6&&chosen.value!=='solo')fight.value.charge=3*cost
  impact.value='';mode.value='fight';locked=true
  await reset(floor.value.n)
  battleTime.reset();locked=false
@@ -398,10 +403,9 @@ onUnmounted(()=>{visibilityHost?.defaultView?.removeEventListener('pagehide',sta
  <aside v-if="pending" style="z-index:49"><div>Сохранение…</div></aside>
  <Gate v-if="gate&&mode==='ready'" :ready="launchReady" :profile="shown" :hero="chosen" :now="now" :warning="warning" @back="gate=false" @go="startPaid" @resume="restore" :game="!sandbox" @close="depart"><slot name="supply" :profile="profile" :update="updateProfile"/></Gate>
  <CompanionPicker v-else-if="mode==='ready'&&choices.length" :options="choices" :selected="chosen" @choose="chosen=$event" @enter="now=currentTime();gate=true">
-  <slot name="tools" :launch="launch" :practice="practice" :pause="pause"/>
+  <slot name="tools" :solo="chosen==='solo'" :launch="launch" :practice="practice" :pause="pause"/>
   <button v-if="!sandbox" @click="depart">В окрестности</button>
  </CompanionPicker>
- <aside v-if="!choices.length&&!profile.run&&mode==='ready'"><div>Для спуска нужна полученная SSR-героиня.<button v-if="!sandbox" @click="depart">В окрестности</button></div></aside>
  <img hidden ref="fungi" src="../../../art/dungeon/fungi.webp?inline" alt="">
  <img hidden ref="sheet" src="../../../art/dungeon/goblins.webp?inline" alt="">
  <img hidden ref="atlas" src="../../../art/dungeon/tokens.webp?inline" alt="">
@@ -423,7 +427,8 @@ onUnmounted(()=>{visibilityHost?.defaultView?.removeEventListener('pagehide',sta
  <button :disabled="busy" @click="launch()">В бой</button></nav></footer>
 
  <footer v-else-if="mode==='fight'" class="live">{{message||(busy&&action?action:busy&&combo>1?'Каскад ×'+combo:note)}}
- <div v-if="fight.round<6" class="progress"><div class="avatar" :aria-label="hero.name"></div><span v-for="(_,i) in foes.slice(0,10)" :key="i" :class="{past:i<fight.round,here:i===fight.round}">{{i+1}}</span></div>
+ <div v-if="fight.hero==='solo'" class="solo-note">Без героини · 4 урона за меч · Без ульты</div>
+ <div v-else-if="fight.round<6" class="progress"><div class="avatar" :aria-label="hero.name"></div><span v-for="(_,i) in foes.slice(0,10)" :key="i" :class="{past:i<fight.round,here:i===fight.round}">{{i+1}}</span></div>
  <button v-else class="magic"  :disabled="busy||fight.charge<cost" @click="blast"><em :style="{width:full?'100%':progress/cost*100+'%'}"></em><span class="avatar"></span><span>{{hero.power}}</span><b>×{{stock}}/{{limit}}</b><span v-if="full">МАКС</span><span v-else>{{progress}} / {{cost}}</span></button></footer>
  <div v-if="cinematic" class="cutin"><div class="banner"><span>{{hero.name}}</span><strong>{{hero.power}}</strong></div></div>
  <canvas ref="layer"  class="vfx" aria-hidden="true"></canvas>
@@ -439,7 +444,7 @@ onUnmounted(()=>{visibilityHost?.defaultView?.removeEventListener('pagehide',sta
  <p v-if="journey&&!fight.hp">Потеряно на этаже · {{fight.gold-safeLoot.gold}} золота · {{fight.ore-safeLoot.ore}} руды</p>
  <template v-if="fight.hp&&fight.round<foes.length-1">
  <p v-if="fight.round===9">Открыты Грибные пещеры</p>
- <p>Дальше — {{foes[fight.round+1].name}}. {{foes[fight.round+1].tip}}</p>
+ <p>Дальше — {{foes[fight.round+1].name}}. {{fight.hero==='solo'&&fight.round===5?hero.detail:foes[fight.round+1].tip}}</p>
  <button @click="launch(true)">Следующий бой</button></template>
  <button v-else-if="!journey" @click="launch(false,0,false,fight.lab)">Новый спуск</button>
  <button v-if="!fight.hp||fight.round===foes.length-1" @click="pick">{{journey?'К карте глубин':'Выбор героини'}}</button>
@@ -455,7 +460,7 @@ onUnmounted(()=>{visibilityHost?.defaultView?.removeEventListener('pagehide',sta
  <button @click="leave">Завершить забег</button>
  </div></aside>
  <aside v-else-if="menu" @click.self="resume"><div>
- <h2>{{mode==='fight'?'Пауза':'Подземелье · V1.0'}}</h2>
+ <h2>{{mode==='fight'?'Пауза':'Подземелье · V1.0.1'}}</h2>
  <template v-if="mode==='fight'">
  <strong>{{hero.name}} · {{journey?'Обычный спуск':fight.lab?'Испытание усилений':'Тренировка'}}</strong>
  <p v-if="journey">При гибели и выходе сохраняется добыча пройденных этажей за вычетом покупок.</p>
@@ -463,7 +468,7 @@ onUnmounted(()=>{visibilityHost?.defaultView?.removeEventListener('pagehide',sta
  <p v-if="!taken.length">{{fight.lab?'Выбор перед каждым этажом':'Первое усиление после 5-го этажа'}}</p>
  <div v-for="p in taken" :key="p.id" class="taken"><strong>{{p.title}} · {{['','I','II','III'][fight.perks[p.id]!]}}</strong><br>{{p.condition}} · {{value(fight.perks,p.id)}} {{p.unit}}</div>
  <p v-if="rule">{{rule.name}} · {{rule.tip}}</p>
- <p>Этаж {{fight.round+1}} · {{floor.name}}. {{floor.tip}} Здоровье и заряд сохраняются, щит сбрасывается.</p></template>
+ <p>Этаж {{fight.round+1}} · {{floor.name}}. {{fight.hero==='solo'&&fight.round===6?hero.detail:floor.tip}} {{fight.hero==='solo'?'Здоровье сохраняется':'Здоровье и заряд сохраняются'}}, щит сбрасывается.</p></template>
  <template v-else-if="sandbox"><p>Тренировка · без оплаты и рекордов</p>
  <button class="route" @click="route=route%999+1">Маршрут №{{route}} · сменить ↻</button>
  <h3>Заброшенные шахты</h3>
@@ -472,7 +477,8 @@ onUnmounted(()=>{visibilityHost?.defaultView?.removeEventListener('pagehide',sta
  <div class="select"><button v-for="(f,i) in foes.slice(10)" :key="i" :disabled="busy" @click="launch(false,i+10)">{{i+11}}</button></div></template>
  <p>Сделай следующий удачный ход за {{seriesTime(fight)/1000}} с. Серия усиливает мечи, золото и руду до ×3. Время анимаций не считается.</p>
  <p>Три меча наносят {{hero.sword*3}} урона, три щита дают 6 брони, три сердца лечат на 3 HP. Базовый предел брони — 30. Враг атакует по таймеру. Во время каскада отсчёт стоит.</p>
- <p>{{hero.name}} · {{hero.passive}} {{hero.power}} с 7-го этажа за каждые 9 зарядов. Запас до 5 ульт. «Резерв магии» повышает лимит до 6, 7 или 8. Лишний заряд сгорает. Одно нажатие расходует одну ульту. {{hero.detail}}</p>
+ <p v-if="fight.hero==='solo'">{{hero.passive}} {{hero.detail}}</p>
+ <p v-else>{{hero.name}} · {{hero.passive}} {{hero.power}} с 7-го этажа за каждые 9 зарядов. Запас до 5 ульт. «Резерв магии» повышает лимит до 6, 7 или 8. Лишний заряд сгорает. Одно нажатие расходует одну ульту. {{hero.detail}}</p>
  <p>Через 5 секунд без хода подсветится пара. Кнопка «?» покажет её сразу. Фишка в камне участвует в рядах, но двигать её нельзя. Четвёрка создаёт луч, пятёрка очищает цвет, угол даёт взрыв, буква Т — крест.</p>
  <label><input type="checkbox" v-model="motion"> Анимации и вспышки</label>
  <template v-if="sandbox&&mode!=='fight'"><p>Начать тренировку на поле</p>

@@ -26,8 +26,8 @@ function refill(update:(p:Profile)=>void){store.supply();update(state.value)}
 </script>
 <template>
  <Screen :available="demoRoster" :host="host" sandbox>
-  <template #tools="{launch,practice,pause}">
-   <button class="test" @click="launch(false,6,true)">✦ Испытать 3 ульты на 7-м этаже</button>
+  <template #tools="{launch,practice,pause,solo}">
+   <button v-if="!solo" class="test" @click="launch(false,6,true)">✦ Испытать 3 ульты на 7-м этаже</button>
    <button class="lab" @click="launch(false,0,false,true)">Испытать усиления · каждый этаж</button>
    <div class="minor"><button @click="practice(7)">Тренировка</button><button @click="pause">Выбор этажа</button></div>
   </template>

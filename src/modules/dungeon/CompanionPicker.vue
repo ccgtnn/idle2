@@ -6,16 +6,16 @@ defineEmits<{choose:[id:Companion],enter:[],test:[],lab:[],train:[],menu:[]}>()
 <template>
 <div class="picker" :class="selected">
  <div class="eyebrow">ФЕЛЛАРИЯ · ПОДЗЕМЕЛЬЕ</div>
- <h1>Выбери героиню</h1>
- <div class="subtitle">Одна спутница на все 20 этажей</div>
+ <h1>С кем спуститься?</h1>
+ <div class="subtitle">Выбор действует весь спуск</div>
  <div class="choices">
   <button v-for="id in options" :key="id" :class="['card',id]" :aria-pressed="id===selected" @click="$emit('choose',id)">
-   <span class="rarity">SSR</span>
+   <span v-if="id!=='solo'" class="rarity">SSR</span>
    <span class="cardname">{{companions[id].name}}<small>{{companions[id].faction}}</small></span>
   </button>
  </div>
  <div class="traits" :key="selected">
-  <strong>Пассивный эффект</strong>
+  <strong>{{selected==='solo'?'Базовый бой':'Пассивный эффект'}}</strong>
   <div>{{companions[selected].passive}}</div>
   <strong>✦ {{companions[selected].power}} · с 7-го этажа</strong>
   <div>{{companions[selected].detail}}</div>
@@ -25,6 +25,10 @@ defineEmits<{choose:[id:Companion],enter:[],test:[],lab:[],train:[],menu:[]}>()
 </div>
 </template>
 <style>
+.solo{--accent:#f7cb80;--glow:#c8862c;--hero:url('../../../art/dungeon/mine.webp?inline');--pos:center 28%}
+.solo-note{font-size:13px;color:#f7cb80;margin:8px auto}
+.picker .card.solo .cardname{font-size:clamp(14px,4.3vw,20px)}
+
 .tiger{--accent:#ff9a78;--glow:#df4933;--hero:url('../../../art/ssr/huntresses/raina.webp?inline');--pos:50% 20%}
 .cel{--accent:#92dfff;--glow:#377fff;--hero:url('../../../art/ssr/researchers/celestia.webp?inline');--pos:50% 20%}
 .picker{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;gap:clamp(5px,1.15dvh,12px);padding:3dvh 4% 1.6dvh;background:linear-gradient(#05082280,#080e24 65%);text-align:center;overflow:auto}

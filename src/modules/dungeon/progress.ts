@@ -1,8 +1,8 @@
 import {day,minute} from '../../core/time'
 import {begin,alive,foes,capacity,cost,seriesTime,type Battle} from './battle'
-import {catalog} from './perks'
+import {catalog,requiresMagic} from './perks'
 import {layout,helper,caveRule} from './floors'
-import {demoRoster,type Companion} from './companions'
+import {modes,type Companion} from './companions'
 import {playable,type Board} from './index'
 
 export const portals=[3,7,11]
@@ -27,7 +27,7 @@ export function refresh(p:Profile,now:number){
 export const price=(p:Profile,floor=1)=>floor!==1||p.used===0?0:50*(p.used+1)
 export function enter(p:Profile,now:number,hero:Companion,floor:number,quote:number){
  const a=refresh(p,now),fee=price(a,floor)
- if(a.run||!a.hp||fee!==quote||fee>a.crystals||!demoRoster.includes(hero))return p
+ if(a.run||!a.hp||fee!==quote||fee>a.crystals||!modes.includes(hero))return p
  if(floor!==1&&(floor>a.best||!portals.includes(floor)||!a.inventory[floor]))return p
  const inventory={...a.inventory}
  if(floor!==1)inventory[floor]--
@@ -64,9 +64,9 @@ export function decode(text:string,terminal=false):Profile{
   if(f.bankedOre===undefined){f.banked=f.gold;f.bankedOre=f.ore}
   const floor=foes[f.round]
   const timer=(v:number)=>Number.isFinite(v)&&v>=0
-  if(!demoRoster.includes(f.hero)||f.lab!==false||(!terminal&&!f.hp)||f.hp!==p.hp||!count(f.round)||!floor||
+  if(!modes.includes(f.hero)||f.lab!==false||(!terminal&&!f.hp)||f.hp!==p.hp||!count(f.round)||!floor||
    f.seed!==42+p.starts||f.rule!==caveRule(f.round,f.seed)||!f.perks||Array.isArray(f.perks)||typeof f.perks!=='object'||
-   Object.entries(f.perks).some(([id,v])=>!catalog.some(c=>c.id===id)||!v||!count(v)||v>3)||
+   Object.entries(f.perks).some(([id,v])=>(f.hero==='solo'&&requiresMagic(id))||!catalog.some(c=>c.id===id)||!v||!count(v)||v>3)||
    ![f.enemy,f.add,f.armor,f.ward,f.strikes,f.addStrikes,f.gold,f.ore,f.banked,f.bankedOre,f.stolen,f.charge,f.streak,f.spores].every(count)||
    f.enemy>floor.hp||f.add>helper.hp||f.charge>cost*capacity(f)||f.banked>f.gold||f.bankedOre>f.ore||
    ![f.targetAdd,f.summoned,f.chest,f.visited].every(v=>typeof v==='boolean')||

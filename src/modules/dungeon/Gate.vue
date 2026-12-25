@@ -26,6 +26,7 @@ const until=computed(()=>{
  </div>
  <div class="pack">
   <div class="line"><strong>{{companions[profile.run?.fight.hero??hero].name}}</strong><span>♦ {{profile.crystals}} кристаллов</span></div>
+  <div v-if="(profile.run?.fight.hero??hero)==='solo'">4 урона за меч · Без пассивных бонусов и ульты</div>
   <HealthBar :hp="profile.hp" :motion="false"/>
   <div v-if="!profile.run&&profile.hp<100">{{profile.hp}} / 100 HP · До полного здоровья · {{until}}</div>
   <div>{{game?'В инвентаре':'В хранилище'}} · {{profile.gold}} золота · {{profile.ore}} руды</div>
@@ -39,7 +40,7 @@ const until=computed(()=>{
   <div class="portals"><button v-for="n in [1,...portals]" :key="n" :aria-pressed="floor===n" :disabled="n>1&&(n>profile.best||!profile.inventory[n])" @click="floor=n">{{n}} этаж<small>{{n===1?'Вход':n>profile.best?'Закрыт':'Портал ×'+profile.inventory[n]}}</small></button></div>
   <p>{{floor>1?'Только 1 портал. Вход и кристаллы сохраняются. Пропущенные этажи без наград и усилений.':'Первый вход бесплатный. Обновление в 04:00 Екб. Порталы открываются при достижении этажа.'}}</p>
   <button class="go" :disabled="!ready||!profile.hp||fee>profile.crystals" @click="$emit('go',floor,fee)">{{!profile.hp?'Нужно восстановить здоровье':fee>profile.crystals?'Не хватает кристаллов':floor>1?'Войти · 1 портал':'Войти · '+(fee?fee+' кристаллов':'бесплатно')}}</button>
-  <button @click="$emit('back')">Выбор героини</button>
+  <button @click="$emit('back')">Выбор спутницы</button>
   <slot/>
  </template>
  <template v-if="game">

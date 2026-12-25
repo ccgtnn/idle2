@@ -1,5 +1,23 @@
 import assert from 'node:assert/strict'
 export async function depths(browser,base){
+ const solo=await browser.newPage({viewport:{width:360,height:604},isMobile:true,hasTouch:true})
+ solo.setDefaultTimeout(10000)
+ try{
+  for(const label of ['Войти · бесплатно','Продолжить без оплаты']){
+   await solo.goto(base)
+   await solo.getByRole('button',{name:'Окрестности'}).click()
+   await solo.locator('.entrance button').click()
+   await solo.getByText(label,{exact:true}).click()
+   await solo.locator('idle-depths .solo-note').waitFor()
+   await solo.locator('idle-depths header button').first().click()
+   if(label==='Войти · бесплатно')await solo.getByText('Сохранить и выйти',{exact:true}).click()
+   else{
+    await solo.getByText('Прервать забег',{exact:true}).click()
+    await solo.getByText('Завершить забег',{exact:true}).click()
+    await solo.getByText('Войти · 100 кристаллов',{exact:true}).waitFor()
+   }
+  }
+ }finally{await solo.close()}
  const p=await browser.newPage({viewport:{width:360,height:707},isMobile:true,hasTouch:true})
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
@@ -16,7 +34,9 @@ export async function depths(browser,base){
   })
   await p.goto(base)
   await go()
-  await p.locator('dialog[open]').waitFor()
+  await root.locator('.go').waitFor()
+  assert.match(await root.locator('.pack').innerText(),/Без героини/)
+  assert.equal(await root.locator('.card').count(),0)
   await p.reload()
   await click('Pip-Boy')
   await p.getByLabel('Силовая').check()
@@ -30,8 +50,9 @@ export async function depths(browser,base){
   await dialog.getByText('Получено · 1').waitFor()
   await p.reload()
   await go()
-  await root.locator('.card').waitFor()
-  assert.equal(await root.locator('.card').count(),1)
+  await root.locator('.card.solo').waitFor()
+  assert.equal(await root.locator('.card').count(),2)
+  assert.equal(await root.locator('.card[aria-pressed=true] .rarity').count(),1)
   assert.equal(await root.locator('.test,.lab,details').count(),0)
   await root.locator('.enter').click()
   await root.locator('.go').click()

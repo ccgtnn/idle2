@@ -32,7 +32,7 @@ export function dungeonOperation(s:State,r:Request,at:number,id:string):DungeonR
  const awards=old?.awardDay===awardDay?[...old.awards]:[]
  if(r.kind==='start'){
   hero=r.hero;floor=r.floor
-  if(!s.party?.book[hero])throw Error('Нужна полученная SSR-героиня')
+  if(hero!=='solo'&&!s.party?.book[hero])throw Error('Нужна полученная SSR-героиня')
   next=enter(base,at,hero,floor,r.fee)
   if(next===base)throw Error('Условия входа изменились. Проверьте карту.')
   if(floor!==1)cost[portal(floor)]=1

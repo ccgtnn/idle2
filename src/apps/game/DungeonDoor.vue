@@ -5,7 +5,6 @@ import {featured} from '../../modules/summon'
 import type {Progress} from '../progress/session'
 import {connect} from './descent'
 const props=defineProps<{progress:Progress}>()
-const emit=defineEmits<{altar:[]}>()
 const state=computed(()=>props.progress.current.value)
 const available=computed(()=>featured.filter(id=>state.value?.party?.book[id]))
 const host=shallowRef<HTMLElement>()
@@ -14,7 +13,6 @@ const Dungeon=defineCustomElement(Screen)
 if(!customElements.get('idle-depths'))customElements.define('idle-depths',Dungeon)
 async function open(){
  if(waiting.value||host.value)return
- if(!available.value.length)return emit('altar')
  waiting.value=true;error.value=''
  try{
   const bridge=await connect(props.progress,()=>{host.value?.remove();host.value=undefined})
@@ -30,7 +28,7 @@ async function open(){
 <div class="entrance">
  <button :disabled="!state||waiting" @click="open">
   <span>Подземелье</span>
-  <small>{{state?.dungeon?.key?'Продолжить спуск':available.length?'Карта глубин · 20 этажей':'Нужна SSR · К алтарю'}} ›</small>
+  <small>{{state?.dungeon?.key?'Продолжить спуск':available.length?'Карта глубин · 20 этажей':'Спуститься без героини'}} ›</small>
  </button>
  <p v-if="error" role="alert">{{error}}</p>
 </div>

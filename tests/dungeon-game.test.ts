@@ -24,7 +24,7 @@ function cleared(p:Profile){
  const fight=advance({...f,enemy:0,gold:f.gold+10,ore:f.ore+2})
  return checkpoint(p,{fight,board:layout(fight.round,fight.seed+fight.round,fight.seed)},at)
 }
-it('allows owned SSR only and charges nothing on a rejected call',()=>{
+it('rejects selecting an unowned SSR and charges nothing on a rejected call',()=>{
  const s=initialGame([],1)
  expect(()=>dungeonOperation(s,start,at,'1')).toThrow()
  expect(s.wallet).toEqual({})
@@ -93,5 +93,23 @@ it.each(['win','loss'])('commits terminal %s snapshots and restores the ledger',
  const paid=await host.record(end,run,false,at)
  expect(paid).toMatchObject({wins:win?1:0,gold:a.gold+(win?81:60),ore:win?57:30,run:null})
  expect((await unpack(await pack(await p.archive()),at)).copy.current.wallet).toEqual(p.current.value!.wallet)
+ p.close()
+})
+it('plays solo on a fresh account and restores the same paid state without granting a heroine',async()=>{
+ const p=open('fresh-solo')
+ await p.load()
+ const id=crypto.randomUUID(),r={...start,hero:'solo'} as const
+ await p.perform(id,dungeonKey(r,at),s=>dungeonOperation(s,r,at,id))
+ const restored=(await unpack(await pack(await p.archive()),at)).copy.current
+ expect(restored.party).toBeUndefined()
+ const solo=projection(restored,at)
+ expect(solo).toMatchObject({crystals:0,used:1,run:{fight:{hero:'solo'}}})
+ const next=cleared(cleared(solo))
+ const end={kind:'end',key:id,snapshot:encode(next),abandon:true} as const
+ const finish=crypto.randomUUID()
+ await p.perform(finish,dungeonKey(end,at),s=>dungeonOperation(s,end,at,finish))
+ expect(p.current.value!.wallet).toMatchObject({gold:20,ore:4,portal3:1})
+ expect((await p.history())[0].info).toContain('Без героини')
+ await unpack(await pack(await p.archive()),at)
  p.close()
 })

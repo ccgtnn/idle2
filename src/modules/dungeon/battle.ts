@@ -13,7 +13,7 @@ export function startMove(s:Battle){
  return {...s,streak:s.streak+1,streakMs:seriesTime(s)}
 }
 export type Battle=ReturnType<typeof begin>
-export const capacity=(s:Battle)=>5+value(s.perks,'reserve')
+export const capacity=(s:Battle)=>s.hero==='solo'?0:5+value(s.perks,'reserve')
 function chargeAfter(s:Battle,delta:number){
  return Math.min(cost*capacity(s),s.charge+delta)
 }
@@ -32,7 +32,7 @@ export function visit(s:Battle,choice:0|1){
  const id=room(s)
  if(id<0||(choice!==0&&choice!==1))return s
  const next={...s,visited:true}
- const trade=tradeAt(id)
+ const trade=tradeAt(id,s.hero==='solo')
  if(trade){
   if(choice===1)next.hp=Math.min(100,s.hp+12)
   else {
@@ -61,7 +61,7 @@ export function draft(s:Battle,first=false){
  if(room(s)>=0||(first&&!alive(s))||!s.hp||s.picked===(first?s.round:s.round+1))return []
  const round=first?s.round:s.round+1
  if(!foes[round]||(first?(!s.lab||s.round!==0||s.picked!==-1):(alive(s)||(!s.lab&&round%5!==0))))return []
- return offers(s.perks,(s.seed^Math.imul(round+1,2654435761))>>>0,round)
+ return offers(s.perks,(s.seed^Math.imul(round+1,2654435761))>>>0,round,s.hero==='solo')
 }
 export function choose(s:Battle,id:string,first=false){
  if(!draft(s,first).some(p=>p.id===id))return s
@@ -164,7 +164,7 @@ export function resolveWave(s:Battle,w:Pick<Wave,'before'|'removed'>,chain=1){
 }
 // Resolve one activation as a fixed sequence, without retargeting overkill.
 export function ultimate(s:Battle):Battle[]{
- if(!s.hp||!alive(s)||s.charge<cost||s.round<6)return []
+ if(s.hero==='solo'||!s.hp||!alive(s)||s.charge<cost||s.round<6)return []
  const paid={...s,charge:chargeAfter(s,-cost+value(s.perks,'refund')),hp:Math.min(100,s.hp+value(s.perks,'renew'))}
  if(s.hero==='cel')return [hit({...paid,freeze:s.freeze+4000},24)]
  const steps:Battle[]=[]

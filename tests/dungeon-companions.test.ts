@@ -52,3 +52,14 @@ it('extends remaining stasis and refunds each cast exactly once',()=>{
  const next=cast(tick(cast(s),1000))
  expect(next).toMatchObject({charge:4,freeze:7000,enemy:48})
 })
+it('solo keeps base damage and cannot gain charge, cast or draft magic-only effects',()=>{
+ const s=begin(6,'solo')
+ expect(resolveWave(s,wave(0)).enemy).toBe(84)
+ expect(resolveWave(s,wave(4)).charge).toBe(0)
+ expect(ultimate({...s,charge:9})).toEqual([])
+ for(let seed=43;seed<80;seed++)for(const floor of [5,10,15]){
+  const cards=draft({...begin(floor-1,'solo',seed),enemy:0,add:0})
+  expect(cards).toHaveLength(3)
+  for(const card of cards)expect(card.condition+card.unit).not.toMatch(/заряд|ульт/i)
+ }
+})

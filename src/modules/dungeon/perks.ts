@@ -38,8 +38,9 @@ export function value(r:Ranks,id:string){
  return records.get(id)?.values[(r[id]??0)-1]??0
 }
 export function owned(r:Ranks){return catalog.filter(p=>r[p.id])}
-export function offers(r:Ranks,seed:number,round:number){
- const options=catalog.filter(p=>p.from<=round&&(r[p.id]??0)<3)
+export const requiresMagic=(id:string)=>/^w[0-7]4$/.test(id)||['pulse','aegis','surge','block','reserve','refund','renew'].includes(id)
+export function offers(r:Ranks,seed:number,round:number,solo=false){
+ const options=catalog.filter(p=>(!solo||!requiresMagic(p.id))&&p.from<=round&&(r[p.id]??0)<3)
  const pool=options.filter(p=>!r[p.id]),upgrades=options.filter(p=>r[p.id])
  function take(list:Perk[]){
   seed=(Math.imul(seed,1664525)+1013904223)>>>0
@@ -53,7 +54,7 @@ export function offers(r:Ranks,seed:number,round:number){
    if(i>=0)list.splice(i,1)
   }
  }
- if(round===5&&!r.reserve)include(records.get('reserve')!)
+ if(!solo&&round===5&&!r.reserve)include(records.get('reserve')!)
  const tier=round===5?'rare':round===10||round===15?'legend':undefined
  if(tier){
   const fresh=pool.filter(p=>p.rarity===tier)
@@ -80,7 +81,7 @@ export const trades=[
  {name:'Кузнец глубин',id:'steel',currency:'ore',price:30},
  {name:'Лесная ведунья',id:'pulse',currency:'gold',price:40}
 ] as const
-export function tradeAt(room:number){
- const trade=trades[room-3]
+export function tradeAt(room:number,solo=false){
+ const trade=solo&&room===5?{...trades[2],id:'rest'}:trades[room-3]
  return trade?{...trade,perk:records.get(trade.id)!}:undefined
 }
