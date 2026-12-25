@@ -130,3 +130,10 @@ article.series.maxed{--fire:#d675ff}
 .route{width:100%;color:#b3ffe1}
 aside h3{font:17px Georgia;margin:14px 0 8px}
 @media(max-height:735px){.rule{display:none}.cave .live{font-size:10px}}
+.nest:before{filter:hue-rotate(96deg) saturate(.85) brightness(.76)}
+.nest .vista:before,.nest .vista:after{content:"";position:absolute;width:62%;aspect-ratio:1;top:-40%;left:-26%;pointer-events:none;opacity:.46;background:repeating-radial-gradient(circle,transparent 0 19px,#d6bbfc 20px,transparent 21px),repeating-conic-gradient(#fbe8ff 0deg .7deg,transparent 1deg 18deg);mask-image:radial-gradient(black 20%,transparent 71%)}
+.nest .vista:after{left:64%;top:-24%}
+.nest .vista i{background:#ffa1cf;box-shadow:0 0 8px #ed67ff}
+.nest .arena:not(.danger){background:linear-gradient(120deg,#230e35fa,#2c163df5);border-color:#c38ae7}
+.nest article{background:linear-gradient(145deg,#f4bbff,#512968,#a78cf5,#f686ab)}
+.nest .portrait{filter:drop-shadow(0 1px 5px #08031c)}

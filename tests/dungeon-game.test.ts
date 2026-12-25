@@ -86,8 +86,8 @@ it.each(['win','loss'])('commits terminal %s snapshots and restores the ledger',
  const host=await connect(p,()=>{})
  const a=await host.start(hero,1,0)
  const win=kind==='win'
- const f={...a.run!.fight,round:win?19:8,enemy:win?0:10,hp:win?50:0,remaining:win?Infinity:0,
-  rule:win?'spores' as const:undefined,gold:81,ore:57,banked:60,bankedOre:30}
+ const f={...a.run!.fight,round:win?29:8,enemy:win?0:10,hp:win?50:0,remaining:win?Infinity:0,
+  rule:win?'venom' as const:undefined,gold:81,ore:57,banked:60,bankedOre:30}
  const run={fight:f,board:layout(f.round,f.seed+f.round,f.seed)}
  const end=checkpoint(a,run,at)
  const paid=await host.record(end,run,false,at)
@@ -111,5 +111,20 @@ it('plays solo on a fresh account and restores the same paid state without grant
  expect(p.current.value!.wallet).toMatchObject({gold:20,ore:4,portal3:1})
  expect((await p.history())[0].info).toContain('Без героини')
  await unpack(await pack(await p.archive()),at)
+ p.close()
+})
+it('replays an archived V1.0.1 victory on floor 20 without reopening its payout',async()=>{
+ const p=open('legacy-20')
+ await p.load()
+ const id=crypto.randomUUID(),r={...start,hero:'solo'} as const
+ await p.perform(id,dungeonKey(r,at),s=>dungeonOperation(s,r,at,id))
+ const a=projection(p.current.value!,at)
+ const run={fight:{...a.run!.fight,round:19,enemy:0,rule:'spores' as const,gold:77},board:layout(19,62,43)}
+ const snap={...a,run,best:20,wins:1,carry:0,gold:0,ore:0,inventory:{3:0,7:0,11:0}}
+ const end={kind:'end',key:id,snapshot:encode(snap),abandon:false} as const
+ const finish=crypto.randomUUID()
+ await p.perform(finish,dungeonKey(end,at),s=>dungeonOperation(s,end,at,finish))
+ const copy=(await unpack(await pack(await p.archive()),at)).copy
+ expect(projection(copy.current,at)).toMatchObject({gold:77,best:20,wins:1,run:null})
  p.close()
 })

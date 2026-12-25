@@ -28,7 +28,7 @@ it('shows the upcoming heavy blow and stops at defeat',()=>{
  expect(end.hp).toBe(0)
  expect(resolveWave(end,match(2,2,2))).toBe(end)
  expect(advance(end)).toBe(end)
- expect(advance({...begin(19),enemy:0}).round).toBe(19)
+ expect(advance({...begin(29),enemy:0}).round).toBe(29)
 })
 it('casts once per full charge',()=>{
  const s=resolveWave({...begin(6),charge:8},match(4,4,4))

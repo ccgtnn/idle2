@@ -15,10 +15,14 @@ export function projection(s:State,at:number){
  return {...p,crystals:s.wallet.crystals??0,gold:s.wallet.gold??0,ore:s.wallet.ore??0,
   inventory:Object.fromEntries(portals.map(n=>[n,s.wallet[portal(n)]??0]))}
 }
+// V1.0 receipts marked the twentieth floor as a win. Do not promote live runs.
+function oldVictory(base:Profile,p:Profile){
+ return p.run?.fight.round===19&&p.wins===base.wins+1
+}
 export function bindRun(base:Profile,text:string,ending=false){
  const p=decode(text,ending),f=p.run?.fight,start=base.run?.fight
  if(!start||!f||start.seed!==f.seed||start.hero!==f.hero||f.round<start.round||
-    p.starts!==base.starts||p.used!==base.used||p.day!==base.day||p.wins!==base.wins+Number(ending&&!!f.hp&&!alive(f)&&f.round===foes.length-1)||
+    p.starts!==base.starts||p.used!==base.used||p.day!==base.day||p.wins!==base.wins+Number(ending&&!!f.hp&&!alive(f)&&(f.round===foes.length-1||oldVictory(base,p)))||
     p.best!==Math.max(base.best,f.round+1)||(p.carry!==0&&p.carry!==base.carry))throw Error('Снимок другого спуска')
  return {...base,run:p.run,carry:ending?base.carry:p.carry,hp:f.hp,best:p.best,stamp:p.stamp}
 }
@@ -41,7 +45,7 @@ export function dungeonOperation(s:State,r:Request,at:number,id:string):DungeonR
   if(r.kind!=='end'||!old?.key||r.key!==old.key||typeof r.abandon!=='boolean')throw Error('Спуск уже завершён')
   const p=bindRun(base,r.snapshot,true),f=p.run!.fight
   hero=f.hero;floor=f.round+1
-  next=checkpoint(p,p.run!,at,r.abandon)
+  next=checkpoint(p,p.run!,at,r.abandon,!r.abandon&&oldVictory(base,decode(r.snapshot,true)))
   if(next.run||r.abandon&&(!f.hp||floor===foes.length&&!alive(f)))throw Error('Неверный итог спуска')
   if(next.gold>base.gold)amounts.gold=next.gold-base.gold
   if(next.ore>base.ore)amounts.ore=next.ore-base.ore

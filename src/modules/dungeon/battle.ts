@@ -12,7 +12,7 @@ export function factor(streak:number){
 export function startMove(s:Battle){
  return {...s,streak:s.streak+1,streakMs:seriesTime(s)}
 }
-export type Battle=ReturnType<typeof begin>
+export type Battle=ReturnType<typeof begin>&{venom?:boolean}
 export const capacity=(s:Battle)=>s.hero==='solo'?0:5+value(s.perks,'reserve')
 function chargeAfter(s:Battle,delta:number){
  return Math.min(cost*capacity(s),s.charge+delta)
@@ -21,7 +21,7 @@ export function begin(round=0,hero:Companion='cel',seed=42,lab=false){
  const f=foes[round]
  if(!f)throw RangeError('floor')
  return {round,hero,seed,lab,streak:0,streakMs:0,rule:caveRule(round,seed),spores:0,visited:false,perks:{} as Ranks,picked:-1,freeze:0,hp:100,armor:0,enemy:f.hp,elapsed:0,strikes:0,charge:0,gold:0,ore:0,
-  ward:f.guard?12:0,add:f.duo?helper.hp:0,addTime:0,addStrikes:0,targetAdd:false,summoned:false,
+  ward:caveRule(round,seed)==='shell'?16:f.guard?12:0,add:f.duo?helper.hp:0,addTime:0,addStrikes:0,targetAdd:false,summoned:false,
   chest:!!f.thief,banked:0,bankedOre:0,stolen:0,remaining:f.limit??Infinity}
 }
 export const alive=(s:Battle)=>s.enemy+s.add>0
@@ -78,7 +78,7 @@ export function advance(s:Battle){
 }
 export function damage(s:Battle){
  const pattern=foes[s.round].hits
- return pattern[s.strikes%pattern.length]+(s.rule==='vein'?2:s.spores)
+ return pattern[s.strikes%pattern.length]+(s.rule==='vein'?2:s.venom?8:s.spores)
 }
 export function switchTarget(s:Battle){
  return s.add&&s.enemy?{...s,targetAdd:!s.targetAdd}:s
@@ -112,6 +112,8 @@ export function tick(s:Battle,ms:number,boardBusy=false){
   if(!next.remaining){next.hp=0;break}
   if(dt===a){
    hurt(damage(next));next.strikes++;next.elapsed=0
+   if(s.rule==='venom')next.venom=next.strikes%2===0
+   if(s.rule==='shell'&&next.strikes%3===0)next.ward=16
    if(s.rule==='spores')next.spores=Math.min(5,next.spores+1)
    if(s.rule==='bloom')next.enemy=Math.min(f.hp,next.enemy+4)
    if(f.guard&&next.strikes%2===0)next.ward=12
@@ -156,7 +158,8 @@ export function resolveWave(s:Battle,w:Pick<Wave,'before'|'removed'>,chain=1){
  const armor=Math.min(30+value(r,'fort'),s.armor+pick*value(r,'steel')+shield*(s.rule==='eclipse'?1:2)+guard+extra)
  const boost=(amount:number)=>Math.round(amount*factor(s.streak))
  const strike=surge+boost(base)+attack+(s.hp<=40?sword*value(r,'blood'):0)+(sword?Math.ceil(armor*value(r,'bash')/100):0)
- return hit({...s,armor,spores:heart?0:s.spores,hp:Math.min(100,health),
+ const ward=s.rule==='shell'?Math.max(0,s.ward-4*pick):s.ward
+ return hit({...s,ward,...(s.venom&&heart?{venom:false}:{}),armor,spores:heart?0:s.spores,hp:Math.min(100,health),
   gold:s.gold+boost(coin*multiplier)+wealth+pick*value(r,'mine')+(open?20+s.stolen:0),
   ore:s.ore+boost(pick*multiplier*(s.rule==='vein'?2:1))+metal+coin*value(r,'forge'),
   chest:s.chest&&!open,stolen:open?0:s.stolen,

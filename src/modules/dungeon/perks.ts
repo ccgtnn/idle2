@@ -55,7 +55,7 @@ export function offers(r:Ranks,seed:number,round:number,solo=false){
   }
  }
  if(!solo&&round===5&&!r.reserve)include(records.get('reserve')!)
- const tier=round===5?'rare':round===10||round===15?'legend':undefined
+ const tier=round===5?'rare':round>=10&&round%5===0?'legend':undefined
  if(tier){
   const fresh=pool.filter(p=>p.rarity===tier)
   if(fresh.length)include(take(fresh))

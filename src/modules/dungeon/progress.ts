@@ -41,10 +41,10 @@ export function enter(p:Profile,now:number,hero:Companion,floor:number,quote:num
 export function secured(f:Battle){
  return f.hp&&!alive(f)?{gold:f.gold,ore:f.ore}:{gold:f.banked,ore:f.bankedOre}
 }
-export function checkpoint(p:Profile,run:Run,now:number,abandon=false):Profile{
+export function checkpoint(p:Profile,run:Run,now:number,abandon=false,legacyWin=false):Profile{
  const f=run.fight
  if(!p.run||p.run.fight.seed!==f.seed||p.run.fight.hero!==f.hero||f.lab)return p
- const win=!!f.hp&&!alive(f)&&f.round===foes.length-1
+ const win=!!f.hp&&!alive(f)&&(f.round===foes.length-1||legacyWin&&f.round===19)
  const done=abandon||!f.hp||win
  const loot=secured(f)
  const carry=f.hp===100?0:p.carry??0
@@ -68,7 +68,8 @@ export function decode(text:string,terminal=false):Profile{
    f.seed!==42+p.starts||f.rule!==caveRule(f.round,f.seed)||!f.perks||Array.isArray(f.perks)||typeof f.perks!=='object'||
    Object.entries(f.perks).some(([id,v])=>(f.hero==='solo'&&requiresMagic(id))||!catalog.some(c=>c.id===id)||!v||!count(v)||v>3)||
    ![f.enemy,f.add,f.armor,f.ward,f.strikes,f.addStrikes,f.gold,f.ore,f.banked,f.bankedOre,f.stolen,f.charge,f.streak,f.spores].every(count)||
-   f.enemy>floor.hp||f.add>helper.hp||f.charge>cost*capacity(f)||f.banked>f.gold||f.bankedOre>f.ore||
+   (f.venom!==undefined&&(f.rule!=='venom'||typeof f.venom!=='boolean'))||
+   f.ward>(f.rule==='shell'?16:floor.guard?12:0)||f.enemy>floor.hp||f.add>helper.hp||f.charge>cost*capacity(f)||f.banked>f.gold||f.bankedOre>f.ore||
    ![f.targetAdd,f.summoned,f.chest,f.visited].every(v=>typeof v==='boolean')||
    ![f.elapsed,f.addTime,f.freeze,f.streakMs].every(timer)||f.elapsed>=floor.period||f.addTime>=helper.period||
    f.streakMs>seriesTime(f)||(floor.limit?!((f.remaining>0||(terminal&&!f.hp&&f.remaining===0))&&f.remaining<=floor.limit&&timer(f.remaining)):f.remaining!==Infinity)

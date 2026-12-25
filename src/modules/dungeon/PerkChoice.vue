@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {foes} from './floors'
 import {value,type Ranks,type Perk} from './perks'
 defineProps<{cards:Perk[],ranks:Ranks,floor:number,hero:string,motion:boolean}>()
 defineEmits<{take:[id:string]}>()
@@ -6,7 +7,7 @@ const colors=['#ff947e','#75caff','#6cf2c7','#ffd278','#d7a4ff','#75eaf6']
 </script>
 <template>
 <aside class="draft" :class="{animate:motion,deep:floor>10}"><div>
- <small>{{hero}} · ЭТАЖ {{floor}} / 20</small>
+ <small>{{hero}} · ЭТАЖ {{floor}} / {{foes.length}}</small>
  <h2>Выбери усиление</h2>
  <p>Действует до конца спуска</p>
  <button v-for="(p,i) in cards" :key="p.id" :class="p.rarity" :style="{'--tone':p.rarity==='legend'?'#ffce68':p.rarity?'#cfa4ff':colors[p.kind],'--delay':i*65+'ms'}" @click="$emit('take',p.id)">

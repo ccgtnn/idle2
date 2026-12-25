@@ -2,6 +2,7 @@
 import {computed,ref} from 'vue'
 import {companions,type Companion} from './companions'
 import {price,portals,healStep,type Profile} from './progress'
+import {biomes,foes} from './floors'
 import HealthBar from './HealthBar.vue'
 const props=defineProps<{game:boolean,ready:boolean,profile:Profile,hero:Companion,now:number,warning:string}>()
 defineEmits<{close:[],back:[],go:[floor:number,fee:number],resume:[],supply:[]}>()
@@ -17,10 +18,10 @@ const until=computed(()=>{
 <div class="gate">
  <small>ФЕЛЛАРИЯ · ПОДЗЕМЕЛЬЕ</small>
  <h1>{{profile.run?'Спуск приостановлен':'Карта глубин'}}</h1>
- <div class="summary"><span>Рекорд<b>{{profile.best}} / 20</b></span><span>Забеги<b>{{profile.starts}}</b></span><span>Победы<b>{{profile.wins}}</b></span></div>
+ <div class="summary"><span>Рекорд<b>{{profile.best}} / {{foes.length}}</b></span><span>Забеги<b>{{profile.starts}}</b></span><span>Победы<b>{{profile.wins}}</b></span></div>
  <div class="map">
-  <div v-for="k in [0,1]" :key="k" class="zone">
-   <strong>{{k?'Грибные пещеры':'Заброшенные шахты'}}</strong>
+  <div v-for="(name,k) in biomes" :key="k" class="zone">
+   <strong>{{name}}</strong>
    <div class="nodes"><span v-for="j in 10" :key="j" :class="{reached:profile.best>=10*k+j,here:10*k+j===(profile.run?profile.run.fight.round+1:floor)}">{{10*k+j}}</span></div>
   </div>
  </div>
@@ -58,9 +59,10 @@ h1{font-size:27px}
 .summary{background:#080f26d9;border-radius:14px;padding:9px;color:#ddd9ef;font-size:12px}
 .summary span{flex:1}
 .summary b{font-size:19px}
-.map{display:grid;gap:7px;flex:1;max-height:32dvh}
-.zone{border:1px solid #ac915a;border-radius:14px;padding:12px 7px;background:linear-gradient(#05091944,#070b20cc),url('../../../art/dungeon/mine.webp?inline') center 30%/cover;display:flex;flex-direction:column;justify-content:space-between;gap:14px;font:bold 18px Georgia}
+.map{display:grid;gap:7px;flex:0 0 auto}
+.zone{border:1px solid #ac915a;border-radius:14px;padding:7px;background:linear-gradient(#05091944,#070b20cc),url('../../../art/dungeon/mine.webp?inline') center 30%/cover;display:flex;flex-direction:column;justify-content:space-between;gap:6px;font:bold 16px Georgia}
 .zone+ .zone{border-color:#548e92;background-image:linear-gradient(#05091944,#070b20cc),url('../../../art/dungeon/caves.webp?inline')}
+.zone:nth-child(3){border-color:#b886d7;background-image:linear-gradient(#230f36a6,#120a24e8),repeating-conic-gradient(from 12deg at 80% 30%,#d2bbff 0deg 1deg,#57356b 1deg 19deg)}
 .nodes span{width:9%;max-width:34px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:#090f22e6;border:1px solid #666981;font:12px system-ui;color:#c5c8df}
 .nodes .reached{color:#80ffe2;border-color:#50c7b5}
 .nodes .here{background:#ffcf76;color:#24142a;font-weight:800;box-shadow:0 0 13px #ffb144;text-shadow:none}

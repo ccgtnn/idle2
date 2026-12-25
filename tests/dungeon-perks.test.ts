@@ -36,7 +36,7 @@ it('requires exactly one choice after the fifth floor',()=>{
  const win=choose(s,list[1].id)
  expect(choose(win,list[2].id)).toBe(win)
  expect(advance(win)).toMatchObject({hero:'tiger',round:5,perks:{[list[1].id]:1}})
- expect(draft({...s,round:19})).toEqual([])
+ expect(draft({...s,round:29})).toEqual([])
  expect(draft({...s,hp:0})).toEqual([])
 })
 it('never changes heroine across ten accelerated drafts or leaks perks on restart',()=>{

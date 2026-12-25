@@ -44,7 +44,7 @@ it('heals outside combat only, one point per six minutes, without losing fractio
 })
 it('restores all floors, choices, board and timers and credits a win just once',()=>{
  let p=enter(initial(t),t,'tiger',1,0)
- for(let i=0;i<20;i++){
+ for(let i=0;i<30;i++){
   const restored=decode(encode(p))
   expect(restored).toEqual(p)
   let f={...restored.run!.fight,enemy:0,add:0,gold:500,ore:200}
@@ -54,11 +54,11 @@ it('restores all floors, choices, board and timers and credits a win just once',
   expect(alive(f)).toBe(false)
   const run={fight:f,board:p.run!.board}
   p=checkpoint(p,run,t)
-  if(i===19){expect(checkpoint(p,run,t)).toBe(p);break}
+  if(i===29){expect(checkpoint(p,run,t)).toBe(p);break}
   const fight=advance(f)
   p=checkpoint(p,{fight,board:layout(fight.round,fight.seed+fight.round,fight.seed)},t)
  }
- expect(p).toMatchObject({best:20,starts:1,wins:1,run:null,gold:500,ore:200})
+ expect(p).toMatchObject({best:30,starts:1,wins:1,run:null,gold:500,ore:200})
 })
 it('refuses unrelated runs and damaged snapshots',()=>{
  const p=enter({...initial(t),best:11},t,'cel',11,0)

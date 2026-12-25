@@ -12,7 +12,7 @@ const seconds=computed(()=>Math.ceil((foe.value.period-elapsed.value)/100)/10)
 </script>
 <template>
  <div class="vista"><i v-for="k in 23" :key="k" :style="{'--k':k}"></i>
- <div v-if="fight.rule" class="rule">{{rules[fight.rule!].name}}<span v-if="floor.guard"> · Щит {{fight.ward}}</span></div>
+ <div v-if="fight.rule" class="rule">{{rules[fight.rule!].name}}<span v-if="floor.guard||fight.rule==='shell'"> · Щит {{fight.ward}}</span></div>
  <div v-if="!training" class="arena"  :class="{danger:seconds<=1.5,boss:floor.guard||floor.king}">
   <div class="crest" :key="fight.round+'-'+fight.strikes" :class="{lunge:motion&&fight.strikes}"><img v-if="faces.length" class="portrait" :src="faces[foe.face]" :alt="foe.name"></div>
   <div class="enemy">
