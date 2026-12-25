@@ -3,6 +3,7 @@ export type Hero={id:string,name:string,stars:number,copies:number,skill:number,
 const points=(pairs:number[][])=>pairs.map(([x,y])=>({x,y}))
 export const pads=points([[320,692],[533,680],[750,640],[390,1040],[590,1030],[806,1010],[433,1440],[686,1370],[340,1650],[850,1720]])
 const path=points([[240,260],[330,395],[470,460],[780,460],[890,520],[945,617],[939,704],[868,782],[750,836],[395,835],[265,885],[190,975],[181,1065],[250,1150],[376,1200],[510,1200],[756,1178],[880,1215],[950,1300],[970,1390],[919,1470],[821,1520],[658,1584],[588,1660],[575,1770],[575,1890]])
+export const roadLine=path.map(p=>p.x+","+p.y).join(" ")
 const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y)
 const lengths=path.slice(1).map((p,i)=>dist(p,path[i]))
 export const end=lengths.reduce((a,b)=>a+b)

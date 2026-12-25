@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {ref,computed,onMounted,onUnmounted} from 'vue'
-import {type Hero,pads,skills,bugs,waves,start,step,place,sell,launch,upgrade,free,power,range,price} from '../../../modules/defense'
+import {type Hero,roadLine,pads,skills,bugs,waves,start,step,place,sell,launch,upgrade,free,power,range,price} from '../../../modules/defense'
 import {effects} from './effects'
 import {art,strides} from './art'
 const props=defineProps<{team:Hero[],atlas?:string,save?:()=>Promise<void>}>()
@@ -8,7 +8,17 @@ const emit=defineEmits<{close:[]}>()
 const b=ref(start(props.team)),selected=ref(-1),pause=ref(false),speed=ref(1),numbers=ref(true)
 const swarm=ref<string[]>([]),stone=ref(''),sprites=ref<string[]>([]),status=ref('')
 const unit=computed(()=>b.value.units[selected.value])
-const preview=computed(()=>[...new Set(waves[b.value.wave-(b.value.phase==='fight'?1:0)]||[])])
+const preview=computed(()=>{
+ const order=waves[b.value.wave]??[]
+ return [...new Set(order)].map(k=>({k,count:order.filter(n=>n===k).length}))
+})
+const candidate=ref<Hero>()
+const radius=computed(()=>unit.value?range(unit.value):candidate.value?skills[candidate.value.skill].range:0)
+function inspect(i:number){
+ selected.value=i
+ candidate.value=props.team.find(h=>free(b.value,h)>0&&skills[h.skill].cost<=b.value.gold)
+   ?? props.team.find(h=>free(b.value,h)>0) ?? props.team[0]
+}
 const sizes=[88,82,116,134,104,121]
 const canvas=ref<HTMLCanvasElement>(),walk=ref<string[]>([])
 let animator:ReturnType<typeof effects>|undefined
@@ -74,13 +84,23 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
   <span>❤️ {{b.lives}}</span><b>🪙 {{b.gold}}</b><span>Волна {{b.wave}}/{{waves.length}}</span>
   <button @click="speed=speed%3+1">×{{speed}}</button><button aria-label="Пауза" @click="pause=true">II</button>
  </div>
- <div v-if="unit" class="ring" :style="{...xy(pads[selected]),width:range(unit)/5.76+'%'}"/>
- <button v-for="(p,i) in pads" :key="i" class="pad" :aria-label="'Позиция '+(i+1)" :style="xy(p)" @click="selected=i">
+ <template v-if="selected>=0&&radius">
+  <div class="ring" :style="{...xy(pads[selected]),width:radius/5.76+'%'}"/>
+  <svg class="coverage" viewBox="0 0 1152 2048" :style="{clipPath:'circle('+radius/Math.hypot(11.52,20.48)*Math.SQRT2+'% at '+pads[selected].x/11.52+'% '+pads[selected].y/20.48+'%)'}">
+   <polyline :points="roadLine" stroke="#005e53" stroke-width="26" opacity=".45"/>
+   <polyline :points="roadLine" stroke="#95fff2" stroke-width="10" stroke-dasharray="19 26"/>
+  </svg>
+ </template>
+ <button v-for="(p,i) in pads" :key="i" class="pad" :aria-label="'Позиция '+(i+1)" :style="xy(p)" @click="inspect(i)">
   <img v-if="stone" :src="stone" class="base" alt="">
   <template v-if="b.units[i]">
    <img v-if="atlas||b.units[i]!.hero.image" class="hero" :class="{firing:b.shots.some(s=>s.from.x===p.x&&s.from.y===p.y-81&&s.ticks>=s.total-1),portrait:!atlas,air:atlas&&[1,4].includes(b.units[i]!.hero.skill)}" :src="atlas?sprites[b.units[i]!.hero.skill]:b.units[i]!.hero.image" alt="">
    <strong v-else>{{b.units[i]!.hero.name}}</strong>
    <small :class="{acid:b.units[i]!.acid}">{{b.units[i]!.level}} ★</small>
+  </template>
+  <template v-else-if="selected===i&&candidate">
+   <img v-if="atlas||candidate.image" class="hero ghost" :class="{portrait:!atlas}" :src="atlas?sprites[candidate.skill]:candidate.image" alt="">
+   <strong v-else>{{candidate.name}}</strong>
   </template>
   <span v-else>+</span>
  </button>
@@ -91,10 +111,12 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
   <i v-if="e.hp<e.max" :style="{width:e.hp/e.max*100+'%'}"/>
  </div>
  <canvas ref="canvas" aria-hidden="true"/>
- <div v-if="!b.wave&&!b.units.some(Boolean)" class="hint">{{team.length?'Нажми + и поставь защитницу':'Сначала призови героиню на Алтаре'}}</div>
+ <div v-if="selected<0&&!b.wave&&!b.units.some(Boolean)" class="hint">{{team.length?'Нажми + и поставь защитницу':'Сначала призови героиню на Алтаре'}}</div>
  <div class="foot barTD">
-  <span>{{b.phase==='ready'?'Далее':'В пути'}}</span>
-  <img v-for="k in preview" :alt="bugs[k]" :src="swarm[k]">
+  <span>{{preview.length?'Далее':'Финал'}}</span>
+  <div class="incoming">
+   <span v-for="{k,count} in preview" :key="k"><img :alt="bugs[k]" :src="swarm[k]"><b>×{{count}}</b></span>
+  </div>
   <button :disabled="!stone||!b.units.some(Boolean)||b.phase!=='ready'" @click="launch(b)">{{b.phase==='fight'?b.spawn+' / '+waves[b.wave-1].length:'В бой ▶'}}</button>
  </div>
  <div v-if="selected>=0" class="veil" :class="{upper:pads[selected].y>1080}" @click.self="selected=-1">
@@ -104,18 +126,28 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
     <b>{{unit.hero.name}} · {{unit.level}}/{{unit.hero.stars}} ★</b>
     <p>{{skills[unit.hero.skill].name}} · Урон {{power(unit)}} · Радиус {{range(unit)}}</p>
     <button @click="unit.priority=(unit.priority+1)%4">Цель · {{['Первая','Сильная','Быстрая','Слабая'][unit.priority]}}</button>
+    <p v-if="unit.level<unit.hero.stars">Следующий уровень · урон {{power({...unit,level:unit.level+1})}} · радиус {{range({...unit,level:unit.level+1})}}</p>
     <button v-if="unit.level<unit.hero.stars" :disabled="price(unit)>b.gold" @click="improve()">Улучшить · {{price(unit)}} 🪙</button>
     <p v-else>Достигнут предел звёздности</p>
     <button @click="sell(b,selected);selected=-1">Продать · +{{Math.floor(unit.spent*.75)}} 🪙</button>
    </template>
    <template v-else>
-    <b>Позиция {{selected+1}} · {{b.gold}} 🪙</b>
-    <p v-if="!team.length">Призови героиню на Алтаре</p>
-    <button class="pick" v-for="h in team" :disabled="!free(b,h)||skills[h.skill].cost>b.gold" @click="choose(h.id)">
-     <img v-if="atlas||h.image" :src="atlas?sprites[h.skill]:h.image" alt="">
-     <span>{{h.name}} · {{h.stars}}★ ×{{free(b,h)}}<br>{{skills[h.skill].name}}</span>
-     <b>{{skills[h.skill].cost}} 🪙</b>
-    </button>
+    <p v-if="!candidate">Призови героиню на Алтаре</p>
+    <template v-else>
+     <div class="label">{{candidate.name}} · {{candidate.stars}}★ · {{b.gold}} 🪙</div>
+     <div class="choices">
+      <button class="pick" v-for="h in team" :key="h.id" :aria-label="h.name" :aria-pressed="candidate.id===h.id" @click="candidate=h">
+       <img v-if="atlas||h.image" :src="atlas?sprites[h.skill]:h.image" alt="">
+       <span v-else>{{h.name.slice(0,3)}}</span>
+       <small>×{{free(b,h)}}</small>
+       <b :class="{poor:skills[h.skill].cost>b.gold}">{{skills[h.skill].cost}}</b>
+      </button>
+     </div>
+     <div class="order">
+      <div>{{skills[candidate.skill].name}}<br><small>Урон {{skills[candidate.skill].power}} · Радиус {{radius}}</small></div>
+      <button class="buy" :disabled="!free(b,candidate)||skills[candidate.skill].cost>b.gold" @click="choose(candidate.id)">{{!free(b,candidate)?'Все заняты':skills[candidate.skill].cost>b.gold?'Не хватает '+(skills[candidate.skill].cost-b.gold):'Поставить · '+skills[candidate.skill].cost}} 🪙</button>
+     </div>
+    </template>
    </template>
   </div>
  </div>

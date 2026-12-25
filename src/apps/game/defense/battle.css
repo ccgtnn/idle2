@@ -28,8 +28,6 @@
 .panel{width:96%;margin:2%;padding:3cqw;max-height:48%;overflow:auto;font-size:3.75cqw;text-align:center}
 .panel button{margin:1cqw auto;display:block;min-height:9cqw}
 .panel .close{float:right;margin:0;font-size:6cqw;padding:0 3cqw}
-.panel .pick{display:flex;align-items:center;gap:2cqw;width:100%;text-align:left;font-size:3.5cqw}
-.pick img{height:10cqw;width:10cqw;object-fit:contain}.pick b{margin-left:auto}
 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .body{overflow:hidden;transition:transform .14s linear}
 .bug .body img{width:800%;max-width:none}
@@ -42,3 +40,19 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-in
 @keyframes arrive{from{opacity:.1;translate:0 -3cqw;filter:brightness(2)}}
 .frozen *{animation-play-state:paused!important}
 .pad small{font-size:2.7cqw;border:1px solid #b08e52;bottom:2%}
+.coverage{position:absolute;inset:0;pointer-events:none;fill:none;stroke-linecap:round;stroke-linejoin:round;width:100%;height:100%}
+.ring{background:#72ffdd26;border:1px solid #bbffed;box-shadow:inset 0 0 18px #6effe184}
+.hero.ghost{opacity:.85;animation:none;filter:drop-shadow(0 0 5px #72ffe5)}
+.panel .label{text-align:left;line-height:9cqw;font-size:4.3cqw}
+.choices{clear:both;display:flex;gap:1cqw;overflow-x:auto;scrollbar-width:thin;padding:1cqw 0}
+.choices .pick{position:relative;flex:0 0 14cqw;margin:0;padding:.8cqw 0;font-size:3.4cqw;background:#223644;border-color:#56707c}
+.pick[aria-pressed=true]{background:linear-gradient(#196a68,#163442);border-color:#f7d380;box-shadow:inset 0 0 8px #fce19566}
+.pick img{display:block;width:100%;height:14cqw;object-fit:contain}
+.pick small{position:absolute;top:0;right:0;border-radius:4px;background:#09111ecc;padding:0 .6cqw}
+.pick .poor{color:#ff9985}
+.order{display:flex;text-align:left;justify-content:space-between;align-items:center;font-size:3.4cqw;padding-top:2cqw}
+.order small{color:#b0dee2;font-size:3.2cqw}
+.order .buy{margin:0;background:linear-gradient(#408765,#1f533b);min-height:11cqw}
+.incoming{display:flex;gap:1.3cqw;align-items:center}
+.incoming span{display:grid;justify-items:center;font-size:2.9cqw;line-height:1}
+.incoming img{width:7.5cqw;height:5.8cqw;object-fit:contain}
