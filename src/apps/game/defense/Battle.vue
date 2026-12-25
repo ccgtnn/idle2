@@ -93,6 +93,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
   <i v-for="n in 8" :key="n" :style="{left:(n*37%97)+'%',animationDelay:-n*3.7+'s',animationDuration:(13+n%5*3)+'s'}"/>
  </div>
  <div class="hud barTD">
+  <div class="trim" aria-hidden="true"><i v-for="n in 4" :key="n"/><b/></div>
   <div class="resources">
    <span :key="'life'+b.lives" :aria-label="'Здоровье '+b.lives"><i class="heart"/>{{b.lives}}</span>
    <span :key="'gold'+b.gold" :aria-label="'Золото '+b.gold"><i class="coin"/>{{b.gold}}</span>
@@ -106,6 +107,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
   <span>Призывает жуков, затем делает рывки. Прорыв матки — поражение.</span>
  </div>
  <div v-if="queen&&selected<0" class="royal meter" :class="{red:queen.brood?.rage}">
+  <div class="trim" aria-hidden="true"><i v-for="n in 4" :key="n"/><b/></div>
   <div><b>Матка роя · {{queen.brood?.rage?'II':'I'}}</b> {{Math.ceil(100*queen.hp/queen.max)}}%</div>
   <div class="track"><div :style="{width:100*queen.hp/queen.max+'%'}"/></div>
   <div>{{queenAction(queen)==='Матка роя'?'Собирает рой':queenAction(queen)}}</div>
@@ -122,7 +124,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
   <template v-if="b.units[i]">
    <img v-if="atlas||b.units[i]!.hero.image" class="hero" :class="{firing:b.shots.some(s=>s.from.x===p.x&&s.from.y===p.y-81&&s.ticks>=s.total-1),portrait:!atlas,air:atlas&&[1,4].includes(b.units[i]!.hero.skill)}" :src="atlas?sprites[b.units[i]!.hero.skill]:b.units[i]!.hero.image" alt="">
    <strong v-else>{{b.units[i]!.hero.name}}</strong>
-   <small :class="{acid:b.units[i]!.acid}">{{b.units[i]!.level}} ★</small>
+   <small class="rank" :key="b.units[i]!.level" :class="{acid:b.units[i]!.acid}"><i/>Ур. {{b.units[i]!.level}}</small>
   </template>
   <template v-else-if="selected===i&&candidate">
    <img v-if="atlas||candidate.image" class="hero ghost" :class="{portrait:!atlas}" :src="atlas?sprites[candidate.skill]:candidate.image" alt="">
@@ -142,6 +144,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
  <div v-if="selected<0&&!b.wave&&!b.units.some(Boolean)" class="hint">{{team.length?'Нажми + и поставь защитницу':'Сначала призови героиню на Алтаре'}}</div>
  <button v-if="trialAvailable" class="trial" @click="trial">Проба босса · волна 15</button>
  <div v-if="!queen" class="foot barTD">
+  <div class="trim" aria-hidden="true"><i v-for="n in 4" :key="n"/><b/></div>
   <span class="next">{{preview.length?'Далее':'Финал'}}<small v-if="preview.length">№ {{b.wave+1}}</small></span>
   <div class="incoming">
    <span v-for="{k,count} in preview" :key="k"><img :alt="bugs[k]" :class="{crowned:k===queenKind}" :src="swarm[k===queenKind?5:k]"><b>×{{count}}</b></span>
