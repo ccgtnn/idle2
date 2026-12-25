@@ -12,6 +12,7 @@
     "mobile": "node scripts/browser.mjs && node tests/mobile/fellaria.mjs",
     "build:game": "node scripts/apps.mjs game",
     "build:lab": "node scripts/apps.mjs lab",
+    "build:dungeon": "node scripts/inline.mjs dungeon",
     "build:sandboxes": "vite build && node scripts/inline.mjs",
     "game": "npm run build:game && vite preview --outDir dist --host 127.0.0.1 --port 4180 --strictPort",
     "lab": "npm run build:lab && vite preview --outDir dist-lab --host 127.0.0.1 --port 4181 --strictPort"
