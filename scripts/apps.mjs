@@ -8,11 +8,12 @@ import {mkdirSync,cpSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
 export async function bundle(mode,root=process.cwd()){
  if(!['game','lab'].includes(mode))throw Error('Unknown build')
  const game=mode==='game'
- const output=await build({root,configFile:false,publicDir:false,logLevel:'silent',plugins:[vue(),{
+ const output=await build({root,configFile:false,publicDir:false,logLevel:'silent',plugins:[vue({features:{customElement:/modules\/dungeon\/.*\.vue$/}}),{
   name:'isolation',
   moduleParsed({id}){
    const path=relative(root,id).split('?')[0].replaceAll('\\','/')
    const forbidden=game?/^src\/(apps\/lab\/|modules\/special\/(demo|lab|Preview)\.)/:/^src\/(apps\/game\/|modules\/special\/personal\.|core\/live-clock\.)/
+   if(game&&/^src\/modules\/dungeon\/(?!start\.|journey\.|Lab)/.test(path))return
    if(forbidden.test(path)||/^src\/modules\/(?!bonds\/(index|personality|memory|progress|dialogue)\.ts$|heroes\/index\.ts$|summon\/(index|art)\.ts$|special\/|inventory\/(wallet|art)\.ts$|economy\/(balance|earned|production)\.ts$)/.test(path))throw Error('Forbidden dependency '+path)
   }
  }],build:{write:false,assetsInlineLimit:Infinity,cssCodeSplit:false,

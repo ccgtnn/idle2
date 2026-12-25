@@ -6,8 +6,8 @@ import type {Wallet} from '../../modules/inventory/wallet'
 import type {Receipt} from './settle'
 import type {HouseReceipt} from './house'
 import type {Operation} from './storage'
-export type Entry={key:string,source:'Дом'|'Pip-Boy'|'Алтарь'|'Прокачка',title:string,at:number,amounts:Wallet,cost?:Wallet,info:string}
-type RecordOp=Operation&{result:Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt}
+export type Entry={key:string,source:'Подземелье'|'Дом'|'Pip-Boy'|'Алтарь'|'Прокачка',title:string,at:number,amounts:Wallet,cost?:Wallet,info:string}
+type RecordOp=Operation&{result:Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt|{type:'dungeon',request:{kind:string},floor:number,at:number,hero:'cel'|'tiger'|'solo',cost:Wallet,amounts:Wallet}}
 const names={sleep:'Сон',excellent:'Отличный сон',task:'Дело',strength:'Силовая',pushups:'Отжимания',squats:'Приседания',abs:'Пресс'}
 export function entries(ops:RecordOp[]){
  const rows:Entry[]=[]
@@ -19,6 +19,9 @@ export function entries(ops:RecordOp[]){
     rows.push({key:id+'/'+e.key,source:'Pip-Boy',at:e.at,amounts:e.amounts,info,
      title:names[e.kind]+(e.kind==='task'?' '+ '★'.repeat(e.units):count>1?' × '+count:'')})
    }
+  }else if(r.type==='dungeon'){
+   rows.push({key:id,source:'Подземелье',at:r.at,amounts:r.amounts,cost:r.cost,
+    title:r.request.kind==='tree'?'Древо глубин':r.request.kind==='start'?'Вход в подземелье':'Итог спуска',info:r.request.kind==='tree'?(r.cost.crystals?'Сброс навыков':'Улучшение навыка'):(r.hero==='solo'?'Без героини':pool[r.hero].name)+' · Этаж '+r.floor})
   }else if(r.type==='meeting'){
    continue // Choices stay in the meeting, outside the resource ledger.
   }else if(r.type==='train'){
