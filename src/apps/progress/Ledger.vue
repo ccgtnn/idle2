@@ -22,7 +22,7 @@ watch(()=>props.progress.current.value?.revision,async(_,__,cleanup)=>{
 </script>
 <template>
  <div class="sources">
-  <button v-for="s in (altar?['Все','Алтарь','Прокачка']:['Все','Дом','Pip-Boy','Алтарь','Прокачка'])" :key="s" :aria-pressed="source===s" @click="source=s;limit=15">{{s}}</button>
+  <button v-for="s in (altar?['Все','Алтарь','Прокачка']:['Все','Дом','Подземелье','Pip-Boy','Алтарь','Прокачка'])" :key="s" :aria-pressed="source===s" @click="source=s;limit=15">{{s}}</button>
  </div>
  <button v-if="filter" class="tag" @click="filter=undefined">{{catalog[filter][0]}} ×</button>
  <p v-if="message">{{message}}</p>

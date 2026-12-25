@@ -1,4 +1,3 @@
-import {demoRoster} from './companions'
 import {createApp} from 'vue'
-import Screen from './Screen.vue'
-createApp(Screen,{available:demoRoster}).mount('#app')
+import Lab from './Lab.vue'
+createApp(Lab).mount('#app')

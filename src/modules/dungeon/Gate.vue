@@ -3,8 +3,8 @@ import {computed,ref} from 'vue'
 import {companions,type Companion} from './companions'
 import {price,portals,healStep,type Profile} from './progress'
 import HealthBar from './HealthBar.vue'
-const props=defineProps<{ready:boolean,profile:Profile,hero:Companion,now:number,warning:string}>()
-defineEmits<{back:[],go:[floor:number,fee:number],resume:[],supply:[]}>()
+const props=defineProps<{game:boolean,ready:boolean,profile:Profile,hero:Companion,now:number,warning:string}>()
+defineEmits<{close:[],back:[],go:[floor:number,fee:number],resume:[],supply:[]}>()
 const floor=ref(1)
 const fee=computed(()=>price(props.profile,floor.value))
 const until=computed(()=>{
@@ -28,7 +28,7 @@ const until=computed(()=>{
   <div class="line"><strong>{{companions[profile.run?.fight.hero??hero].name}}</strong><span>♦ {{profile.crystals}} кристаллов</span></div>
   <HealthBar :hp="profile.hp" :motion="false"/>
   <div v-if="!profile.run&&profile.hp<100">{{profile.hp}} / 100 HP · До полного здоровья · {{until}}</div>
-  <div>В хранилище · {{profile.gold}} золота · {{profile.ore}} руды</div>
+  <div>{{game?'В инвентаре':'В хранилище'}} · {{profile.gold}} золота · {{profile.ore}} руды</div>
  </div>
  <template v-if="profile.run">
   <p>Этаж {{profile.run.fight.round+1}} · {{profile.run.fight.gold}} золота · {{profile.run.fight.ore}} руды в сумке</p>
@@ -40,7 +40,11 @@ const until=computed(()=>{
   <p>{{floor>1?'Только 1 портал. Вход и кристаллы сохраняются. Пропущенные этажи без наград и усилений.':'Первый вход бесплатный. Обновление в 04:00 Екб. Порталы открываются при достижении этажа.'}}</p>
   <button class="go" :disabled="!ready||!profile.hp||fee>profile.crystals" @click="$emit('go',floor,fee)">{{!profile.hp?'Нужно восстановить здоровье':fee>profile.crystals?'Не хватает кристаллов':floor>1?'Войти · 1 портал':'Войти · '+(fee?fee+' кристаллов':'бесплатно')}}</button>
   <button @click="$emit('back')">Выбор героини</button>
-  <details><summary>Лаборатория · тестовые ресурсы</summary><button @click="$emit('supply')">Восстановить HP · +1000 ♦ и по порталу</button></details>
+  <slot/>
+ </template>
+ <template v-if="game">
+  <p>Пройди 2-й, 6-й или 10-й этаж и перейди дальше. В конце спуска получишь портал на следующий этаж. Каждый портал выдаётся раз в день.</p>
+  <button @click="$emit('close')">В окрестности</button>
  </template>
  <p v-if="warning" class="warn">{{warning}}</p>
 </div>

@@ -53,7 +53,7 @@ export function checkpoint(p:Profile,run:Run,now:number,abandon=false):Profile{
   run:done?null:run}
 }
 export const encode=(p:Profile)=>JSON.stringify(p,(_,v)=>v===Infinity?'unlimited':v)
-export function decode(text:string):Profile{
+export function decode(text:string,terminal=false):Profile{
  const p:Profile=JSON.parse(text,(k,v)=>k==='remaining'&&v==='unlimited'?Infinity:v)
  const count=(v:number)=>Number.isSafeInteger(v)&&v>=0
  if(!count(p.carry??0)||(p.carry??0)>=healStep||p.version!==1||!/^\d{4}-\d{2}-\d{2}$/.test(p.day)||p.hp>100||p.best>foes.length||
@@ -64,14 +64,14 @@ export function decode(text:string):Profile{
   if(f.bankedOre===undefined){f.banked=f.gold;f.bankedOre=f.ore}
   const floor=foes[f.round]
   const timer=(v:number)=>Number.isFinite(v)&&v>=0
-  if(!demoRoster.includes(f.hero)||f.lab!==false||!f.hp||f.hp!==p.hp||!count(f.round)||!floor||
+  if(!demoRoster.includes(f.hero)||f.lab!==false||(!terminal&&!f.hp)||f.hp!==p.hp||!count(f.round)||!floor||
    f.seed!==42+p.starts||f.rule!==caveRule(f.round,f.seed)||!f.perks||Array.isArray(f.perks)||typeof f.perks!=='object'||
    Object.entries(f.perks).some(([id,v])=>!catalog.some(c=>c.id===id)||!v||!count(v)||v>3)||
    ![f.enemy,f.add,f.armor,f.ward,f.strikes,f.addStrikes,f.gold,f.ore,f.banked,f.bankedOre,f.stolen,f.charge,f.streak,f.spores].every(count)||
    f.enemy>floor.hp||f.add>helper.hp||f.charge>cost*capacity(f)||f.banked>f.gold||f.bankedOre>f.ore||
    ![f.targetAdd,f.summoned,f.chest,f.visited].every(v=>typeof v==='boolean')||
    ![f.elapsed,f.addTime,f.freeze,f.streakMs].every(timer)||f.elapsed>=floor.period||f.addTime>=helper.period||
-   f.streakMs>seriesTime(f)||(floor.limit?!(f.remaining>0&&f.remaining<=floor.limit&&timer(f.remaining)):f.remaining!==Infinity)
+   f.streakMs>seriesTime(f)||(floor.limit?!((f.remaining>0||(terminal&&!f.hp&&f.remaining===0))&&f.remaining<=floor.limit&&timer(f.remaining)):f.remaining!==Infinity)
   )throw Error('battle')
   const start=layout(f.round,f.seed+f.round,f.seed)
   if(b.n!==floor.n||!count(b.seed)||b.seed>0xffffffff||!count(b.serial)||

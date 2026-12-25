@@ -21,9 +21,7 @@ defineEmits<{choose:[id:Companion],enter:[],test:[],lab:[],train:[],menu:[]}>()
   <div>{{companions[selected].detail}}</div>
  </div>
  <button class="enter" @click="$emit('enter')">Карта глубин · вход</button>
- <button class="test" @click="$emit('test')">✦ Испытать 3 ульты на 7-м этаже</button>
- <button class="lab" @click="$emit('lab')">Испытать усиления · каждый этаж</button>
- <div class="minor"><button @click="$emit('train')">Тренировка</button><button @click="$emit('menu')">Выбор этажа</button></div>
+ <slot/>
 </div>
 </template>
 <style>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {journeyStore} from './journey'
+import type {JourneyHost} from './contract'
 import {battleClock} from './battleClock'
 import Gate from './Gate.vue'
 import BattleHUD from './BattleHUD.vue'
@@ -7,9 +7,9 @@ import Chamber from './Chamber.vue'
 import {renderer} from './renderer'
 import {animations} from './animations'
 import {boardInput} from './boardInput'
-import {initial,refresh,secured,checkpoint,enter,type Profile} from './progress'
+import {refresh,secured,checkpoint} from './progress'
 import {currentTime} from '../../core/live-clock'
-import {localFile} from '../../core/local-file'
+
 import HealthBar from './HealthBar.vue'
 import PerkChoice from './PerkChoice.vue'
 import {owned,value} from './perks'
@@ -34,7 +34,7 @@ function draw(g:Gem,i:number,t:number,dx=0,dy=0,scale=1){
  jewel(ctx,art,g,x(i)+dx,y(i)+dy,unit()*scale,t)
 }
 const {tween,hold,fall,render}=animations(()=>motion.value,()=>cells,()=>clock,y,unit,draw)
-const props=defineProps<{available:Companion[]}>()
+const props=defineProps<{available:Companion[],host:JourneyHost,sandbox?:boolean}>()
 const {input,down,swipe}=boardInput(()=>canvas.value!,unit,x,y,N,
  ()=>firstPick.value||busy.value||menu.value||mode.value==='ready'||ended.value,
  ()=>{restartHint();message.value=''},move)
@@ -44,13 +44,18 @@ const hero=computed(()=>companions[mode.value==='fight'?fight.value.hero:chosen.
 const cinematic=ref(false)
 const mode=ref<'ready'|'fight'|'training'>('ready')
 const fight=ref(begin()),floor=computed(()=>foes[fight.value.round])
-const file=localFile('idle2.lab.dungeon.v1')
+
 const now=ref(currentTime())
 const safeLoot=computed(()=>secured(fight.value))
-const profile=ref<Profile>(initial(now.value))
-const warning=ref('')
-const conflict=ref(false)
-const {supply,save,due}=journeyStore(file,currentTime,profile,warning,conflict)
+const profile=ref(props.host.profile)
+const warning=ref(props.host.warning??'')
+const conflict=ref(false),pending=ref(false)
+let lastSave=0
+const due=()=>currentTime()-lastSave>=1000
+function failed(e:unknown){
+ conflict.value=true
+ warning.value=e instanceof Error?e.message:'Ошибка сохранения'
+}
 const battleTime=battleClock()
 const gate=ref(!!profile.value.run)
 const journey=ref(false)
@@ -58,16 +63,40 @@ const shown=computed(()=>refresh(profile.value,now.value))
 const launchReady=ref(false)
 function record(f=fight.value,b=state,abandonRun=false){
  if(!journey.value||!profile.value.run)return
- save(checkpoint(profile.value,{fight:f,board:b},currentTime(),abandonRun))
+ if(pending.value||conflict.value)return
+ const run={fight:f,board:b}
+ const at=currentTime()
+ const next=checkpoint(profile.value,run,at,abandonRun)
+ try{
+  const result=props.host.record(next,run,abandonRun,at)
+  profile.value=next
+  warning.value=props.host.warning??''
+  lastSave=at
+  if(result){
+   pending.value=true
+   result.then(p=>profile.value=p).catch(failed).finally(()=>pending.value=false)
+  }
+ }catch(e){failed(e)}
 }
 function stable(){
  if(!busy.value&&!locked)record()
 }
-function startPaid(n:number,fee:number){
- if(!gate.value||!launchReady.value||busy.value||profile.value.run)return
- now.value=currentTime()
- const next=enter(profile.value,now.value,chosen.value,n,fee)
- if(next!==profile.value&&save(next))restore()
+async function startPaid(n:number,fee:number){
+ if(!gate.value||!launchReady.value||busy.value||profile.value.run||pending.value)return
+ pending.value=true
+ try{
+  profile.value=await props.host.start(chosen.value,n,fee)
+  warning.value=props.host.warning??''
+  now.value=currentTime()
+  restore()
+ }catch(e){warning.value=e instanceof Error?e.message:'Не удалось войти'}
+ finally{pending.value=false}
+}
+function updateProfile(p:JourneyHost['profile']){profile.value=p}
+function depart(){
+ if(pending.value||busy.value)return
+ if(mode.value==='fight')stable()
+ if(!conflict.value&&!pending.value)props.host.close()
 }
 function restore(){
  const run=profile.value.run
@@ -365,10 +394,14 @@ onUnmounted(()=>{visibilityHost?.defaultView?.removeEventListener('pagehide',sta
 </script>
 <template>
 <main :class="[chosen,{cave,choosing:mode==='ready',frozen:mode==='fight'&&fight.freeze>0}]">
- <aside v-if="conflict" style="z-index:50"><div>Сохранение изменено в другой вкладке. Открой игру заново, чтобы продолжить с последней записи.</div></aside>
- <Gate v-if="gate&&mode==='ready'" :ready="launchReady" :profile="shown" :hero="chosen" :now="now" :warning="warning" @back="gate=false" @go="startPaid" @resume="restore" @supply="supply"/>
- <CompanionPicker v-else-if="mode==='ready'&&choices.length" :options="choices" :selected="chosen" @choose="chosen=$event" @enter="now=currentTime();gate=true" @test="launch(false,6,true)" @lab="launch(false,0,false,true)" @train="practice(7)" @menu="pause"/>
- <aside v-if="!choices.length&&!profile.run&&mode==='ready'"><div>Для спуска нужна полученная SSR-героиня.</div></aside>
+ <aside v-if="conflict" style="z-index:50"><div>{{warning}}. Открой игру заново, чтобы продолжить с последней записи.<button v-if="!sandbox" @click="host.close()">В окрестности</button></div></aside>
+ <aside v-if="pending" style="z-index:49"><div>Сохранение…</div></aside>
+ <Gate v-if="gate&&mode==='ready'" :ready="launchReady" :profile="shown" :hero="chosen" :now="now" :warning="warning" @back="gate=false" @go="startPaid" @resume="restore" :game="!sandbox" @close="depart"><slot name="supply" :profile="profile" :update="updateProfile"/></Gate>
+ <CompanionPicker v-else-if="mode==='ready'&&choices.length" :options="choices" :selected="chosen" @choose="chosen=$event" @enter="now=currentTime();gate=true">
+  <slot name="tools" :launch="launch" :practice="practice" :pause="pause"/>
+  <button v-if="!sandbox" @click="depart">В окрестности</button>
+ </CompanionPicker>
+ <aside v-if="!choices.length&&!profile.run&&mode==='ready'"><div>Для спуска нужна полученная SSR-героиня.<button v-if="!sandbox" @click="depart">В окрестности</button></div></aside>
  <img hidden ref="fungi" src="../../../art/dungeon/fungi.webp?inline" alt="">
  <img hidden ref="sheet" src="../../../art/dungeon/goblins.webp?inline" alt="">
  <img hidden ref="atlas" src="../../../art/dungeon/tokens.webp?inline" alt="">
@@ -414,7 +447,7 @@ onUnmounted(()=>{visibilityHost?.defaultView?.removeEventListener('pagehide',sta
  <aside v-if="abandon"><div>
  <h2>Завершить забег?</h2>
  <template v-if="journey">
- <p>В хранилище · {{safeLoot.gold}} золота · {{safeLoot.ore}} руды</p>
+ <p>{{sandbox?'В хранилище':'В инвентарь'}} · {{safeLoot.gold}} золота · {{safeLoot.ore}} руды</p>
  <p>Потеряете · {{fight.gold-safeLoot.gold}} золота · {{fight.ore-safeLoot.ore}} руды</p>
  </template>
  <p>Усиления сбросятся. Продолжить этот забег будет нельзя.</p>
@@ -422,7 +455,7 @@ onUnmounted(()=>{visibilityHost?.defaultView?.removeEventListener('pagehide',sta
  <button @click="leave">Завершить забег</button>
  </div></aside>
  <aside v-else-if="menu" @click.self="resume"><div>
- <h2>{{mode==='fight'?'Пауза':'Подземелье · V0.9.3'}}</h2>
+ <h2>{{mode==='fight'?'Пауза':'Подземелье · V1.0'}}</h2>
  <template v-if="mode==='fight'">
  <strong>{{hero.name}} · {{journey?'Обычный спуск':fight.lab?'Испытание усилений':'Тренировка'}}</strong>
  <p v-if="journey">При гибели и выходе сохраняется добыча пройденных этажей за вычетом покупок.</p>
@@ -431,7 +464,7 @@ onUnmounted(()=>{visibilityHost?.defaultView?.removeEventListener('pagehide',sta
  <div v-for="p in taken" :key="p.id" class="taken"><strong>{{p.title}} · {{['','I','II','III'][fight.perks[p.id]!]}}</strong><br>{{p.condition}} · {{value(fight.perks,p.id)}} {{p.unit}}</div>
  <p v-if="rule">{{rule.name}} · {{rule.tip}}</p>
  <p>Этаж {{fight.round+1}} · {{floor.name}}. {{floor.tip}} Здоровье и заряд сохраняются, щит сбрасывается.</p></template>
- <template v-else><p>Тренировка · без оплаты и рекордов</p>
+ <template v-else-if="sandbox"><p>Тренировка · без оплаты и рекордов</p>
  <button class="route" @click="route=route%999+1">Маршрут №{{route}} · сменить ↻</button>
  <h3>Заброшенные шахты</h3>
  <div class="select"><button v-for="(f,i) in foes.slice(0,10)"  :key="i" :disabled="busy" @click="launch(false,i)">{{i+1}}</button></div>
@@ -439,12 +472,13 @@ onUnmounted(()=>{visibilityHost?.defaultView?.removeEventListener('pagehide',sta
  <div class="select"><button v-for="(f,i) in foes.slice(10)" :key="i" :disabled="busy" @click="launch(false,i+10)">{{i+11}}</button></div></template>
  <p>Сделай следующий удачный ход за {{seriesTime(fight)/1000}} с. Серия усиливает мечи, золото и руду до ×3. Время анимаций не считается.</p>
  <p>Три меча наносят {{hero.sword*3}} урона, три щита дают 6 брони, три сердца лечат на 3 HP. Базовый предел брони — 30. Враг атакует по таймеру. Во время каскада отсчёт стоит.</p>
- <p>{{hero.name}} · {{hero.passive}} {{hero.power}} с 7-го этажа за каждые 9 зарядов. Запас до 5 ульт. «Резерв магии» повышает лимит до 6, 7 или 8. Лишний заряд сгорает. Одно нажатие расходует одну ульту. {{hero.detail}} Золото и руда тестовые.</p>
+ <p>{{hero.name}} · {{hero.passive}} {{hero.power}} с 7-го этажа за каждые 9 зарядов. Запас до 5 ульт. «Резерв магии» повышает лимит до 6, 7 или 8. Лишний заряд сгорает. Одно нажатие расходует одну ульту. {{hero.detail}}</p>
  <p>Через 5 секунд без хода подсветится пара. Кнопка «?» покажет её сразу. Фишка в камне участвует в рядах, но двигать её нельзя. Четвёрка создаёт луч, пятёрка очищает цвет, угол даёт взрыв, буква Т — крест.</p>
  <label><input type="checkbox" v-model="motion"> Анимации и вспышки</label>
- <template v-if="mode!=='fight'"><p>Начать тренировку на поле</p>
+ <template v-if="sandbox&&mode!=='fight'"><p>Начать тренировку на поле</p>
  <nav><button v-for="n in [5,6,7,8]" :key="n" @click="practice(n)">{{n}}×{{n}}</button></nav></template>
  <button @click="resume">Продолжить</button>
+ <button v-if="!sandbox&&journey" :disabled="busy" @click="depart">Сохранить и выйти</button>
  <button v-if="mode==='fight'" :disabled="busy" @click="abandon=true">Прервать забег</button>
  <button v-if="mode==='training'" :disabled="busy" @click="pick">Выбор героини</button>
  </div></aside>

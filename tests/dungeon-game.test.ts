@@ -1,0 +1,97 @@
+import 'fake-indexeddb/auto'
+import {afterEach,expect,it,vi} from 'vitest'
+import {progress} from '../src/apps/progress/session'
+import {save} from '../src/modules/special'
+import {pack,unpack} from '../src/apps/game/archive'
+import {connect,includeDescent} from '../src/apps/game/descent'
+import {dungeonKey,dungeonOperation,projection,type Request} from '../src/apps/game/dungeon'
+import {encode,checkpoint,enter,type Profile} from '../src/modules/dungeon/contract'
+import {advance} from '../src/modules/dungeon/battle'
+import {layout} from '../src/modules/dungeon/floors'
+import {initialGame} from '../src/apps/progress/settle'
+const at=1797997320000
+const start={kind:'start',hero:'cel',floor:1,fee:0} as const
+const open=(name:string)=>progress({name,now:()=>at,read:()=>null,seed:()=>2552})
+afterEach(()=>{vi.unstubAllGlobals();vi.useRealTimers()})
+async function setup(name:string){
+ const p=open(name),s=await p.load()
+ await s.persist(save([],at,{kind:'training',strength:true,pushups:0,abs:0,squats:0}))
+ const {results}=await p.summon('chest_ssr',1)
+ return {p,hero:results[0].id as 'cel'|'tiger'}
+}
+function cleared(p:Profile){
+ const f=p.run!.fight
+ const fight=advance({...f,enemy:0,gold:f.gold+10,ore:f.ore+2})
+ return checkpoint(p,{fight,board:layout(fight.round,fight.seed+fight.round,fight.seed)},at)
+}
+it('allows owned SSR only and charges nothing on a rejected call',()=>{
+ const s=initialGame([],1)
+ expect(()=>dungeonOperation(s,start,at,'1')).toThrow()
+ expect(s.wallet).toEqual({})
+ expect(s.dungeon).toBeUndefined()
+})
+it('replays entry and reward once, verifies archive and grants one daily portal per reached milestone',async()=>{
+ const {p,hero}=await setup('depths-main')
+ const initial=p.current.value!.wallet
+ const act=(request:Request,id:string)=>p.perform(id,dungeonKey(request,at),s=>dungeonOperation(s,request,at,id))
+ const key=crypto.randomUUID(),id=crypto.randomUUID()
+ await act({...start,hero},key)
+ await act({...start,hero},key)
+ const state=()=>projection(p.current.value!,at)
+ expect(state().starts).toBe(1)
+ const run=cleared(cleared(state()))
+ const end={kind:'end',key,snapshot:encode(run),abandon:true} as const
+ await act(end,id);await act(end,id)
+ await expect(act(end,crypto.randomUUID())).rejects.toThrow()
+ expect(p.current.value!.wallet).toMatchObject({gold:initial.gold!+20,ore:4,portal3:1})
+ const second=crypto.randomUUID()
+ await act({...start,hero,fee:100},second)
+ await act({...end,key:second,snapshot:encode(cleared(cleared(state())))},crypto.randomUUID())
+ expect(p.current.value!.wallet.portal3).toBe(1)
+ const crystals=state().crystals
+ await act({...start,hero,floor:3},crypto.randomUUID())
+ expect(state()).toMatchObject({crystals,used:2,inventory:{3:0},run:{fight:{round:2,gold:0,ore:0}}})
+ expect((await unpack(await pack(await p.archive()),at)).copy.current.wallet).toEqual(p.current.value!.wallet)
+ p.close()
+})
+it('retains an active local board in full backups and settles a crash before the payout only once',async()=>{
+ vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(at)
+ const files=new Map<string,string>()
+ vi.stubGlobal('localStorage',{getItem:(k:string)=>files.get(k)??null,setItem:(k:string,v:string)=>files.set(k,v),removeItem:(k:string)=>files.delete(k)})
+ const {p,hero}=await setup('depths-crash')
+ const host=await connect(p,()=>{})
+ const first=await host.start(hero,1,0)
+ const next=cleared(first)
+ host.record(next,next.run!,false,at)
+ const archive=await unpack(await pack(includeDescent(await p.archive())),at)
+ expect(archive.copy.current.dungeon!.resume).toBeTruthy()
+ const key='idle2.game.dungeon.'+p.current.value!.dungeon!.key
+ const frame=JSON.parse(files.get(key)!)
+ files.set(key,JSON.stringify({...frame,done:true,abandon:true}))
+ const gold=p.current.value!.wallet.gold!
+ p.close()
+ const q=open('depths-crash');await q.load()
+ const recovered=await connect(q,()=>{})
+ expect(recovered.profile.run).toBeNull()
+ expect(recovered.profile.gold).toBe(gold+10)
+ expect((await connect(q,()=>{})).profile.gold).toBe(gold+10)
+ expect(files.has(key)).toBe(false)
+ q.close()
+})
+it.each(['win','loss'])('commits terminal %s snapshots and restores the ledger',async kind=>{
+ vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(at)
+ const files=new Map<string,string>()
+ vi.stubGlobal('localStorage',{getItem:(k:string)=>files.get(k)??null,setItem:(k:string,v:string)=>files.set(k,v),removeItem:(k:string)=>files.delete(k)})
+ const {p,hero}=await setup('depths-'+kind)
+ const host=await connect(p,()=>{})
+ const a=await host.start(hero,1,0)
+ const win=kind==='win'
+ const f={...a.run!.fight,round:win?19:8,enemy:win?0:10,hp:win?50:0,remaining:win?Infinity:0,
+  rule:win?'spores' as const:undefined,gold:81,ore:57,banked:60,bankedOre:30}
+ const run={fight:f,board:layout(f.round,f.seed+f.round,f.seed)}
+ const end=checkpoint(a,run,at)
+ const paid=await host.record(end,run,false,at)
+ expect(paid).toMatchObject({wins:win?1:0,gold:a.gold+(win?81:60),ore:win?57:30,run:null})
+ expect((await unpack(await pack(await p.archive()),at)).copy.current.wallet).toEqual(p.current.value!.wallet)
+ p.close()
+})

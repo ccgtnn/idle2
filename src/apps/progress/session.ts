@@ -63,6 +63,17 @@ export function progress({name,read,now,seed,chapter}:Options){
   tail=job.then(()=>{})
   return job
  }
+ function perform<R>(id:string,signature:string,apply:(game:Game)=>R){
+  const revision=current.value?.revision
+  const job=tail.then(async()=>{
+   if(!db||closed||revision===undefined)throw Error('Сохранение недоступно')
+   const outcome=await commit<Game,R>(db,read,{id,revision,signature},apply)
+   current.value=outcome.state
+   return outcome.result
+  })
+  tail=job.then(()=>{},()=>{})
+  return job
+ }
  function building(kind:Command){
   const at=Math.floor(now()),id=crypto.randomUUID(),expected=current.value?.house?.level
   const job=tail.then(async()=>{
@@ -173,6 +184,6 @@ export function progress({name,read,now,seed,chapter}:Options){
   return entries(await readOperations(db,current.value.revision))
  }
  function close(){closed=true;db?.close()}
- return {current,reward,warning,load,archive,close,building,history,summon,improve,answer}
+ return {current,reward,warning,load,archive,close,perform,building,history,summon,improve,answer}
 }
 export type Progress=ReturnType<typeof progress>
