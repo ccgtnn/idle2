@@ -9,7 +9,7 @@
 .foot button{background:linear-gradient(#569149,#1e5338);min-width:26%;padding:2.4cqw}
 .hint{position:absolute;top:9%;left:50%;transform:translateX(-50%);padding:2cqw;white-space:nowrap;font-size:3.8cqw;pointer-events:none}
 .pad,.ring,.bug{position:absolute;transform:translate(-50%,-50%)}
-.field .pad{width:14%;aspect-ratio:1;border:none;padding:0;background:none;overflow:visible;display:grid;place-items:center;font-size:3cqw}
+.field .pad{z-index:1;width:14%;aspect-ratio:1;border:none;padding:0;background:none;overflow:visible;display:grid;place-items:center;font-size:3cqw}
 .base{position:absolute;width:100%;filter:drop-shadow(0 .7cqw .6cqw #22301788)}
 .pad span,.pad small,.pad strong{position:relative;text-shadow:0 1px 3px black}
 .pad span{font-size:7cqw;color:#fff3aa;text-shadow:0 0 6px #d37809,0 1px 2px #813}
@@ -33,7 +33,7 @@
 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .body{overflow:hidden;transition:transform .14s linear}
 .bug .body img{width:800%;max-width:none}
-.bug{transition:top 50ms linear,left 50ms linear}
+.bug{z-index:0;transition:top 50ms linear,left 50ms linear}
 .bug:before{content:'';position:absolute;inset:32% 10% 1%;background:radial-gradient(ellipse,#37172288,transparent 72%);z-index:-1}
 .bug i{position:absolute;top:-10%;border-radius:3px}
 .hero{transform-origin:50% 93%;transition:transform .15s,filter .18s;animation:arrive .36s ease-out}

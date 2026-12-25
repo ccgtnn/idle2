@@ -12,6 +12,12 @@ const preview=computed(()=>[...new Set(waves[b.value.wave-(b.value.phase==='figh
 const sizes=[88,82,116,134,104,121]
 const canvas=ref<HTMLCanvasElement>(),walk=ref<string[]>([])
 let animator:ReturnType<typeof effects>|undefined
+// Mirror the lateral view independently of pitch so bends never roll the sprite.
+function facing(angle:number){
+ const dx=Math.cos(angle)
+ const pitch=Math.atan2(Math.sin(angle),Math.abs(dx))-.53
+ return {scale:dx<0?'-1 1':'1 1',transform:'rotate('+Math.max(-.62,Math.min(.62,pitch))+'rad)'}
+}
 const xy=(p:{x:number,y:number})=>({left:p.x/11.52+'%',top:p.y/20.48+'%'})
 function choose(id:string){
  const i=selected.value
@@ -79,7 +85,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
   <span v-else>+</span>
  </button>
  <div v-for="e in b.enemies" :key="e.id" class="bug" :style="{...xy(e),width:sizes[e.k]/11.52+'%'}">
-  <div class="body" :style="{transform:'rotate('+(e.angle-.53)+'rad)',filter:b.fx.some(f=>f.id===e.id&&f.ticks>7)?'brightness(2)':e.slow?'drop-shadow(0 0 4px cyan)':e.stop?'sepia(1)':''}">
+  <div class="body" :style="{...facing(e.angle),filter:b.fx.some(f=>f.id===e.id&&f.ticks>7)?'brightness(2)':e.slow?'drop-shadow(0 0 4px cyan)':e.stop?'sepia(1)':''}">
    <img :src="walk[e.k]" :style="{transform:'translateX(-'+(Math.floor(e.d/5)%8)*12.5+'%)'}" alt="">
   </div>
   <i v-if="e.hp<e.max" :style="{width:e.hp/e.max*100+'%'}"/>
