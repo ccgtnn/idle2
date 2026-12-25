@@ -3,9 +3,9 @@ import {foes,layout,helper} from '../src/modules/dungeon/floors'
 import {begin,advance,tick,switchTarget,resolveWave,cast,alive} from '../src/modules/dungeon/battle'
 import {hint,play} from '../src/modules/dungeon/index'
 const swords={before:[0,1,2].map(id=>({kind:0,id})),removed:[0,1,2]}
-it('all thirty layouts have a legal opening and intended palette',()=>{
- expect(foes.length).toBe(30)
- for(let i=0;i<30;i++)for(let seed=0;seed<20;seed++){
+it('all hundred layouts have a legal opening and intended palette',()=>{
+ expect(foes.length).toBe(100)
+ for(let i=0;i<100;i++)for(let seed=0;seed<20;seed++){
   const s=layout(i,seed),[a,b]=hint(s)!
   expect(s.kinds.length).toBe(i<2?4:i<6?5:6)
   expect(play(s,a,b)).toBeDefined()

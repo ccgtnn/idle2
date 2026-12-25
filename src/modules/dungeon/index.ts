@@ -1,7 +1,7 @@
 export type Power = 'row'|'column'|'blast'|'cross'|'nova'
 export type Gem = { id:number, kind:number, power?:Power }
 export type Board = { n:number, seed:number, serial:number, cells:Gem[], kinds:number[], rocks:number[] }
-export type Wave = { before:Gem[], removed:number[], after:Gem[], fired:number[], origins:number[],rocks:number[] }
+export type Wave = { five?:boolean, blasts?:number[],barrels?:number[], before:Gem[], removed:number[], after:Gem[], fired:number[], origins:number[],rocks:number[] }
 const row=(i:number,n:number)=>Math.floor(i/n)
 const adjacent=(a:number,b:number,n:number)=>[a,b].every(i=>Number.isInteger(i)&&i>=0&&i<n*n)
  && Math.abs(a%n-b%n)+Math.abs(row(a,n)-row(b,n))===1
@@ -91,52 +91,63 @@ function rewards(lines:number[][],preferred:number[],n:number){
  }
  return gifts
 }
-export function play(input:Board,a:number,b:number){
+export type FieldOptions={up?:boolean,barrels?:number[],primed?:boolean}
+export function play(input:Board,a:number,b:number,options:FieldOptions={}){
  const n=input.n
  if(!adjacent(a,b,n)||input.rocks.includes(a)||input.rocks.includes(b))return
  const s={...input,cells:swap(input.cells,a,b)}
  const waves:Wave[]=[]
+ const barrels=new Set(options.barrels)
  for(;;){
   const before=s.cells, lines=runs(before,n)
   const pair=!waves.length&&combo(before,a,b)
   if(!pair&&!lines.length)break
   if(waves.length>=128)throw RangeError("cascade")
   const hits=new Set(lines.flat()),fired:number[]=[]
+  const blasts=new Set<number>(),burned:number[]=[]
+  function explode(i:number){blasts.add(i);hits.add(i)}
   const gifts=rewards(lines,waves.length?[]:[b,a],n)
   if(pair){
-   hits.add(a);hits.add(b)
+   explode(a);explode(b)
    const both=before[a].power==='nova'&&before[b].power==='nova'
-   if(both)before.forEach((_,i)=>hits.add(i))
+   if(both)before.forEach((_,i)=>explode(i))
    else if(before[a].power&&before[b].power)
-    before.forEach((_,i)=>{if(Math.abs(i%n-b%n)<=1&&Math.abs(row(i,n)-row(b,n))<=1)hits.add(i)})
+    before.forEach((_,i)=>{if(Math.abs(i%n-b%n)<=1&&Math.abs(row(i,n)-row(b,n))<=1)explode(i)})
   }
   // Set iteration visits newly triggered neighbours exactly once.
   for(const k of hits){
+   for(const j of barrels){
+    const dx=Math.abs(k%n-j%n),dy=Math.abs(row(k,n)-row(j,n))
+    if(dx+dy>1&&!options.primed)continue
+    barrels.delete(j);burned.push(j)
+    before.forEach((_,i)=>{if(Math.abs(i%n-j%n)+Math.abs(row(i,n)-row(j,n))<=1)explode(i)})
+   }
    const p=before[k].power
    if(!p)continue
-   fired.push(k)
+   fired.push(k);blasts.add(k)
    const color=pair&&(k===a||k===b)?before[k===a?b:a].kind:before[k].kind
    before.forEach((g,i)=>{
     const x=Math.abs(k%n-i%n),y=Math.abs(row(k,n)-row(i,n))
     if((p==='nova'&&g.kind===color)||(p==='blast'&&x<=1&&y<=1)||
-       (p==='cross'&&(!x||!y))||(p==='row'&&!y)||(p==='column'&&!x))hits.add(i)
+       (p==='cross'&&(!x||!y))||(p==='row'&&!y)||(p==='column'&&!x))explode(i)
    })
   }
   const after:Gem[]=[],origins:number[]=[]
   for(let x=0;x<n;x++){
-   let dest=x+n*(n-1)
-   for(let k=dest;k>=0;k-=n){
+   const step=options.up?-n:n
+   let dest=options.up?x:x+n*(n-1)
+   for(let k=dest;k>=0&&k<n*n;k-=step){
     const power=gifts.get(k)
     if(power)after[dest]={...before[k],power,id:++s.serial}
     else if(!hits.has(k))after[dest]=before[k]
     else continue
-    origins[dest]=k; dest-=n
+    origins[dest]=k; dest-=step
    }
-   const drop=Math.floor(dest/n)+1
-   for(;dest>=0;dest-=n){after[dest]=draw(s);origins[dest]=dest-drop*n}
+   const drop=options.up?n-Math.floor(dest/n):Math.floor(dest/n)+1
+   for(;dest>=0&&dest<n*n;dest-=step){after[dest]=draw(s);origins[dest]=dest-drop*step}
   }
   s.rocks=s.rocks.filter(k=>!hits.has(k)&&![k-1,k+1,k-n,k+n].some(i=>adjacent(k,i,n)&&hits.has(i)))
-  waves.push({before,after,removed:[...hits],fired,origins,rocks:s.rocks})
+  waves.push({five:lines.some(l=>l.length>=5),blasts:[...blasts],barrels:burned,before,after,removed:[...hits],fired,origins,rocks:s.rocks})
   s.cells=after
  }
  if(!waves.length)return

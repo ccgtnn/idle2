@@ -9,7 +9,7 @@
     "test": "vitest run",
     "build": "vue-tsc --noEmit && npm run build:sandboxes && npm run build:game && npm run build:lab",
     "verify": "node scripts/check.mjs && npm test && npm run build && node scripts/isolation.mjs",
-    "mobile": "node scripts/browser.mjs && node tests/mobile/fellaria.mjs",
+    "mobile": "node scripts/browser.mjs && node tests/mobile/fellaria.mjs && node tests/mobile/dungeon-payout.mjs",
     "build:game": "node scripts/apps.mjs game",
     "build:lab": "node scripts/apps.mjs lab",
     "build:dungeon": "node scripts/inline.mjs dungeon",

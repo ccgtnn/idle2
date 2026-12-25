@@ -1,5 +1,15 @@
 import assert from 'node:assert/strict'
 export default async function({page,click,see}){
+ await page.locator('.switch').click()
+ await page.locator('.card.iskra').click()
+ await page.locator('.test').click()
+ await page.locator('.magic:enabled').click()
+ await page.waitForSelector('.magic:enabled',{timeout:12000})
+ assert.match(await page.locator('.live').innerText(),/Детонатор готов/)
+ assert.equal(await page.locator('[data-stat=diamond]').innerText(),'1')
+ assert.match(await page.locator('.diamonds').getAttribute('aria-label'),/Тест без выплат/)
+ assert.equal(await page.evaluate(()=>localStorage.getItem('idle2.lab.dungeon.v1')),null)
+ await page.reload()
  await page.locator('.card.tiger').click()
  await page.locator('.minor button:last-child').click()
  await page.locator('.select button').nth(2).click()
@@ -28,7 +38,7 @@ export default async function({page,click,see}){
  await page.waitForFunction(()=>document.querySelector('.nest .portrait')?.naturalWidth>0)
  await page.locator('header button').first().click()
  await click('Прервать забег');await click('Завершить забег')
- for(const [hero,hp] of [['tiger',60],['cel',72]]){
+ for(const [hero,hp] of [['tiger',48],['cel',72]]){
   await page.locator('.card.'+hero).click()
   await page.locator('.test').click()
   assert.equal(await page.getByRole('meter',{name:'Здоровье героини'}).getAttribute('aria-valuenow'),'100')
@@ -95,6 +105,8 @@ export default async function({page,click,see}){
  await see('Войти · 1 портал')
  await page.locator('.go').click()
  await page.waitForSelector('.player')
+ assert.equal(await page.locator('[data-stat=ore] + .diamonds').count(),1)
+ assert.equal(await page.locator('[data-stat=run-diamonds]').innerText(),'(0)')
  const entry=await profile()
  assert.equal(entry.used,1)
  assert.equal(entry.inventory[3],0)

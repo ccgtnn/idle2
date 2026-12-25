@@ -1,11 +1,12 @@
+import {lower,realms,deepRule} from './ascent'
 import {lair,lairRule} from './lair'
 import type {Floor,Rule} from './floorTypes'
 export type {Rule} from './floorTypes'
-export const biomes=['Заброшенные шахты','Грибные пещеры','Паучье логово']
+export const biomes=['Заброшенные шахты','Грибные пещеры','Паучье логово',...realms]
 import {board} from './index'
 
 export const helper={name:'Подручный',face:0,hp:24,period:5700,hits:[5]}
-export const foes:Floor[]=[
+const encounters:Floor[]=[
  {name:'Гоблин-разведчик',face:0,hp:36,period:7000,hits:[6],n:5,tip:'Мечи атакуют, щиты защищают, сердца лечат.'},
  {name:'Налётчик',face:1,hp:54,period:6200,hits:[5,11],n:5,tip:'Перед каждым вторым ударом запасай щиты.'},
  {name:'Капитан гоблинов',face:2,hp:78,period:5800,hits:[6,6,13],n:5,tip:'Собирай кирки для добычи руды.'},
@@ -26,8 +27,9 @@ export const foes:Floor[]=[
  {name:'Засада в чаще',face:1,hp:108,period:4000,hits:[7,9],n:7,duo:true,tip:'Два противника. Выбирай цель.'},
  {name:'Вестник тьмы',face:1,hp:120,period:3800,hits:[8,12],n:7,limit:60000,tip:'Победи за минуту.'},
  {name:'Владыка спор',face:2,hp:158,period:3800,hits:[8,11,16],n:7,king:true,tip:'При половине здоровья вызывает подручного.'},
- ...lair
+ ...lair,...lower
 ]
+export const foes=encounters.map((foe,i)=>({...foe,hp:Math.round(foe.hp*(1+0.032*Math.max(0,i-7)))}))
 export function layout(round:number,seed:number,runSeed=seed){
  const floor=foes[round]
  const webs=caveRule(round,runSeed)==='web'
@@ -47,6 +49,7 @@ export const rules:Record<Rule,{name:string,tip:string}>={
 }
 export function caveRule(round:number,seed:number):Rule|undefined{
  if(round<10)return
+ if(round>=30)return deepRule(round,seed)
  if(round>=20)return lairRule(round,seed)
  const choices:Rule[][]=[
   ['spores'],['web','bloom'],['vein','eclipse'],['spores','web'],['bloom','vein'],
@@ -61,7 +64,7 @@ export const chambers=[
  {name:'Алтарь спор',text:'Алтарь пульсирует в такт сердцу. За кровь он отдаст золото.',a:'Отдать 10 HP · +200 золота',b:'Сорвать цветок · +12 HP'}
 ]
 export function chamber(round:number,seed:number){
- if(round>=20)round-=10
+ if(round>=20)round=10+round%10
  if(round===11||round===17)return 3+((seed>>>0)+(round===17?1:0))%3
  const idx=[10,13,16].indexOf(round)
  return idx<0?-1:((seed>>>0)+idx)%3

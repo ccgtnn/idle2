@@ -1,11 +1,11 @@
 <script setup lang="ts">
-defineProps<{hp:number,motion:boolean}>()
+defineProps<{max?:number,hp:number,motion:boolean}>()
 </script>
 <template>
- <span class="life" role="meter" aria-label="Здоровье героини" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="hp"
+ <span class="life" role="meter" aria-label="Здоровье героини" aria-valuemin="0" :aria-valuemax="max??100" :aria-valuenow="hp"
   :class="{warn:hp<=50,critical:hp<=25,smooth:motion}">
   <svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C10 19 1 13 1 7C1 1 8 -1 12 5C16 -1 23 1 23 7C23 13 14 19 12 21Z" fill="currentColor" stroke="#fff1ca"/><path d="M4 8Q4 4 8 5" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round"/></svg>
-  <span class="track"><span class="fill" :style="{width:hp+'%'}"></span></span>
+  <span class="track"><span class="fill" :style="{width:hp*100/(max??100)+'%'}"></span></span>
  </span>
 </template>
 <style scoped>

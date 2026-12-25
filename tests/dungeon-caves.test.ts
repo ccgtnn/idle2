@@ -49,21 +49,21 @@ it('all three chambers appear once, prevent repeats, and cannot kill the player'
  }
  expect(seen.size).toBe(3)
 })
-it('orders room then draft in lab and ends on 30 in both modes',()=>{
+it('orders room then draft in lab and ends on 100 in both modes',()=>{
  for(const lab of [true,false]){
   let s=begin(0,'tiger',44,lab)
   if(lab)s=choose(s,draft(s,true)[0].id,true)
-  for(let i=0;i<30;i++){
+  for(let i=0;i<100;i++){
    expect(s.round).toBe(i)
    s={...s,enemy:0,add:0}
    if(room(s)>=0){
     expect(draft(s)).toEqual([])
-    s=visit(s,1)
+    s=visit(s,room(s)===0?0:1)
    }
    if(draft(s).length)s=choose(s,draft(s)[0].id)
    s=advance(s)
   }
-  expect(s.round).toBe(29)
+  expect(s.round).toBe(99)
   expect(draft(s)).toEqual([])
  }
 })

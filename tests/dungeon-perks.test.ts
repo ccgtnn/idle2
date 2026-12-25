@@ -36,7 +36,7 @@ it('requires exactly one choice after the fifth floor',()=>{
  const win=choose(s,list[1].id)
  expect(choose(win,list[2].id)).toBe(win)
  expect(advance(win)).toMatchObject({hero:'tiger',round:5,perks:{[list[1].id]:1}})
- expect(draft({...s,round:29})).toEqual([])
+ expect(draft({...s,round:99})).toEqual([])
  expect(draft({...s,hp:0})).toEqual([])
 })
 it('never changes heroine across ten accelerated drafts or leaks perks on restart',()=>{
@@ -66,7 +66,7 @@ it('handles armor cap, block charge, refund and healing once per ultimate',()=>{
  expect(wave.armor).toBe(40)
  const charged=tick(wave,4800)
  expect(charged.charge).toBe(10)
- expect(cast(charged)).toMatchObject({charge:3,hp:84,enemy:60})
+ expect(cast(charged)).toMatchObject({charge:3,hp:84,enemy:48})
 })
 it('combines loot, low health, entry bonuses and chain thresholds',()=>{
  const s={...begin(6),hp:30,perks:{mine:2,forge:3,blood:2,start:2,rest:2,w70:1,w60:1}}

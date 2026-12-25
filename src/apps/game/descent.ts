@@ -44,13 +44,13 @@ export async function connect(progress:Progress,close:()=>void):Promise<JourneyH
    profile=frame.done?await finish(frame,frame.at):p
   }
  }
- return {profile,close,
+ return {profile,close,edit:e=>apply(e,currentTime()),
   async start(hero,floor,fee){
    // Check browser storage before charging. The entry transaction holds a restart point.
    const probe=cache('probe')
    probe.read()
    if(!probe.write('1'))throw Error('Хранилище занято')
-   const result=await apply({kind:'start',hero,floor,fee},currentTime())
+   const result=await apply({kind:'start',hero,floor,fee,modern:true,campaign:true,tree:true},currentTime())
    key=current().dungeon!.key
    file=cache(key);file.read()
    return result

@@ -1,26 +1,27 @@
 <script setup lang="ts">
 import {foes} from './floors'
 import {value,type Ranks,type Perk} from './perks'
-defineProps<{cards:Perk[],ranks:Ranks,floor:number,hero:string,motion:boolean}>()
-defineEmits<{take:[id:string]}>()
+defineProps<{reroll:boolean,extra:boolean,enhanced:boolean,second:boolean,cards:Perk[],ranks:Ranks,floor:number,hero:string,motion:boolean}>()
+defineEmits<{reroll:[],take:[id:string]}>()
 const colors=['#ff947e','#75caff','#6cf2c7','#ffd278','#d7a4ff','#75eaf6']
 </script>
 <template>
 <aside class="draft" :class="{animate:motion,deep:floor>10}"><div>
  <small>{{hero}} · ЭТАЖ {{floor}} / {{foes.length}}</small>
- <h2>Выбери усиление</h2>
- <p>Действует до конца спуска</p>
+ <h2>{{second?'Ещё одно усиление':extra?'Выбери два усиления':'Выбери усиление'}}</h2>
+ <button v-if="reroll" class="reroll" @click="$emit('reroll')">↻ Перебросить варианты</button>
+ <p>{{enhanced?"Двойной уровень · до III":"Действует до конца спуска"}}</p>
  <button v-for="(p,i) in cards" :key="p.id" :class="p.rarity" :style="{'--tone':p.rarity==='legend'?'#ffce68':p.rarity?'#cfa4ff':colors[p.kind],'--delay':i*65+'ms'}" @click="$emit('take',p.id)">
   <span class="gem" :style="{backgroundPosition:['0%','50%','100%'][p.kind%3]+' '+(p.kind<3?'0%':'100%')}"></span>
   <span class="perktext"><small v-if="p.rarity">{{p.rarity==='legend'?'✦ ЛЕГЕНДАРНОЕ':'✧ РЕДКОЕ'}}</small><strong>{{p.title}}</strong><span>{{p.condition}}</span>
-  <span class="stat"><template v-if="ranks[p.id]">{{value(ranks,p.id)}} → </template>{{p.values[ranks[p.id]??0]}} {{p.unit}}</span></span>
-  <span class="tier">{{['I','II','III'][ranks[p.id]??0]}}</span>
+  <span class="stat"><template v-if="ranks[p.id]">{{value(ranks,p.id)}} → </template>{{p.values[Math.min(2,(ranks[p.id]??0)+Number(enhanced))]}} {{p.unit}}</span></span>
+  <span class="tier">{{['I','II','III'][Math.min(2,(ranks[p.id]??0)+Number(enhanced))]}}</span>
  </button>
  <p v-if="cards.some(p=>ranks[p.id])">Стрелка показывает эффект до и после улучшения</p>
 </div></aside>
 </template>
 <style scoped>
-.draft{background:linear-gradient(#060b20bb,#050719ef),url('../../../art/dungeon/mine.webp?inline') center/cover;z-index:6;text-align:center;padding:10px}
+.reroll{min-height:38px;padding:8px;justify-content:center;background:#232947;color:#ffde91;border:1px solid #aa986d}.draft{background:linear-gradient(#060b20bb,#050719ef),url('../../../art/dungeon/mine.webp?inline') center/cover;z-index:6;text-align:center;padding:10px}
 .draft>div{border:0;background:none;padding:8px 4px;width:100%;max-height:96dvh}
 .draft.deep{background-image:linear-gradient(#060b20aa,#050719ef),url('../../../art/dungeon/caves.webp?inline')}
 .rare,.legend{overflow:hidden;box-shadow:inset 0 0 18px color-mix(in srgb,var(--tone) 14%,transparent),0 0 13px color-mix(in srgb,var(--tone) 28%,transparent)}

@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import {computed} from 'vue'
+import {floorGems} from './depths'
 import {foes,helper,rules} from './floors'
-import {damage,type Battle} from './battle'
+import {enemyMax,damage,type Battle} from './battle'
+import {maxHp} from './tree'
 import HealthBar from './HealthBar.vue'
-const props=defineProps<{fight:Battle,training:boolean,motion:boolean,faces:string[],impact:string,eventId:number,score:number,combo:number,moves:number}>()
+const props=defineProps<{fight:Battle,claimed:boolean,diamonds:number,journey:boolean,training:boolean,motion:boolean,faces:string[],impact:string,eventId:number,score:number,combo:number,moves:number}>()
+const reward=computed(()=>props.claimed||!props.fight.hp?0:props.fight.depths?floorGems(props.fight.depths,props.fight.round,props.fight.build,props.fight.seed):1)
+const label=computed(()=>`${props.journey?'Кристаллы':'Тест без выплат'} · за этаж ${reward.value}, за спуск ${props.diamonds}`)
 const floor=computed(()=>foes[props.fight.round])
 const foe=computed(()=>props.fight.targetAdd?helper:floor.value)
+const hpLimit=computed(()=>props.fight.targetAdd?helper.hp:enemyMax(props.fight))
 const targetHp=computed(()=>props.fight.targetAdd?props.fight.add:props.fight.enemy)
 const elapsed=computed(()=>props.fight.targetAdd?props.fight.addTime:props.fight.elapsed)
 const seconds=computed(()=>Math.ceil((foe.value.period-elapsed.value)/100)/10)
@@ -17,7 +22,7 @@ const seconds=computed(()=>Math.ceil((foe.value.period-elapsed.value)/100)/10)
   <div class="crest" :key="fight.round+'-'+fight.strikes" :class="{lunge:motion&&fight.strikes}"><img v-if="faces.length" class="portrait" :src="faces[foe.face]" :alt="foe.name"></div>
   <div class="enemy">
    <strong>{{foe.name}}</strong>
-   <div class="meter"><em :style="{width:targetHp/foe.hp*100+'%'}"></em><span>{{targetHp}} / {{foe.hp}}</span></div>
+   <div class="meter"><em :style="{width:targetHp/hpLimit*100+'%'}"></em><span>{{targetHp}} / {{hpLimit}}</span></div>
    <div v-if="fight.freeze" class="intent"><span>Стазис</span><strong>{{(fight.freeze/1000).toFixed(1)}} с</strong></div>
    <div v-else class="intent"><span>Удар · {{fight.targetAdd?helper.hits[0]:damage(fight)}} урона</span><strong>{{seconds.toFixed(1)}} с</strong></div>
    <div class="timer"><em :style="{width:(1-elapsed/foe.period)*100+'%'}"></em></div>
@@ -26,9 +31,13 @@ const seconds=computed(()=>Math.ceil((foe.value.period-elapsed.value)/100)/10)
  </div></div>
  <section v-if="training"><div>Очки<b>{{score}}</b></div><div>Комбо<b>×{{combo}}</b></div><div>Ходы<b>{{moves}}</b></div></section>
  <section v-else class="player">
- <HealthBar :hp="fight.hp" :motion="motion"/>
+ <HealthBar :max="maxHp(fight.build)" :hp="fight.hp" :motion="motion"/>
  <div class="resources" :key="fight.round+':'+fight.strikes+':'+fight.addStrikes" :class="{hit:motion&&(fight.strikes||fight.addStrikes)}">
  <div data-stat="armor">Щит<b>{{fight.armor}}</b></div>
- <div data-stat="gold">Золото<b>{{fight.gold}}</b></div><div data-stat="ore">Руда<b>{{fight.ore}}</b></div></div>
+ <div data-stat="gold">Золото<b>{{fight.gold}}</b></div><div data-stat="ore">Руда<b>{{fight.ore}}</b></div>
+ <div v-if="fight.depths" class="diamonds" role="group" :aria-label="label" :title="label">
+  <span aria-hidden="true">♦</span><b data-stat="diamond">{{reward}}</b><span data-stat="run-diamonds">({{diamonds}})</span>
+ </div>
+ </div>
  </section>
 </template>

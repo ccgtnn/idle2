@@ -21,7 +21,7 @@ export function entries(ops:RecordOp[]){
    }
   }else if(r.type==='dungeon'){
    rows.push({key:id,source:'Подземелье',at:r.at,amounts:r.amounts,cost:r.cost,
-    title:r.request.kind==='start'?'Вход в подземелье':'Итог спуска',info:(r.hero==='solo'?'Без героини':pool[r.hero].name)+' · Этаж '+r.floor})
+    title:r.request.kind==='tree'?'Древо глубин':r.request.kind==='start'?'Вход в подземелье':'Итог спуска',info:r.request.kind==='tree'?(r.cost.crystals?'Сброс навыков':'Улучшение навыка'):(r.hero==='solo'?'Без героини':pool[r.hero].name)+' · Этаж '+r.floor})
   }else if(r.type==='meeting'){
    continue // Choices stay in the meeting, outside the resource ledger.
   }else if(r.type==='train'){

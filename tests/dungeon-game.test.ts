@@ -86,7 +86,7 @@ it.each(['win','loss'])('commits terminal %s snapshots and restores the ledger',
  const host=await connect(p,()=>{})
  const a=await host.start(hero,1,0)
  const win=kind==='win'
- const f={...a.run!.fight,round:win?29:8,enemy:win?0:10,hp:win?50:0,remaining:win?Infinity:0,
+ const f={...a.run!.fight,round:win?99:8,enemy:win?0:10,hp:win?50:0,remaining:win?55000:0,
   rule:win?'venom' as const:undefined,gold:81,ore:57,banked:60,bankedOre:30}
  const run={fight:f,board:layout(f.round,f.seed+f.round,f.seed)}
  const end=checkpoint(a,run,at)
@@ -126,5 +126,40 @@ it('replays an archived V1.0.1 victory on floor 20 without reopening its payout'
  await p.perform(finish,dungeonKey(end,at),s=>dungeonOperation(s,end,at,finish))
  const copy=(await unpack(await pack(await p.archive()),at)).copy
  expect(projection(copy.current,at)).toMatchObject({gold:77,best:20,wins:1,run:null})
+ p.close()
+})
+
+it('replays an archived V1.2.4 victory on floor 30 without reopening its payout',async()=>{
+ const p=open('legacy-30')
+ await p.load()
+ const id=crypto.randomUUID(),r={...start,modern:true,hero:'solo'} as const
+ await p.perform(id,dungeonKey(r,at),s=>dungeonOperation(s,r,at,id))
+ const a=projection(p.current.value!,at)
+ const run={fight:{...a.run!.fight,round:29,enemy:0,rule:'venom' as const,gold:77},board:layout(29,72,43)}
+ const snap={...a,run,best:30,wins:1,carry:0,gold:0,ore:0,inventory:{3:0,7:0,11:0}}
+ const end={kind:'end',key:id,snapshot:encode(snap),abandon:false} as const
+ const finish=crypto.randomUUID()
+ await p.perform(finish,dungeonKey(end,at),s=>dungeonOperation(s,end,at,finish))
+ const copy=(await unpack(await pack(await p.archive()),at)).copy
+ expect(projection(copy.current,at)).toMatchObject({gold:77,best:30,wins:1,run:null})
+ p.close()
+})
+it('replays earned tree XP, an upgrade and one paid refund in the same archive',async()=>{
+ vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(at)
+ const files=new Map<string,string>()
+ vi.stubGlobal('localStorage',{getItem:(k:string)=>files.get(k)??null,setItem:(k:string,v:string)=>files.set(k,v),removeItem:(k:string)=>files.delete(k)})
+ const {p}=await setup('tree-archive')
+ const host=await connect(p,()=>{})
+ const a=await host.start('solo',1,0)
+ const f={...a.run!.fight,round:4,enemy:0}
+ const run={fight:f,board:layout(f.round,f.seed+f.round,f.seed)}
+ const b=await host.record(checkpoint(a,run,at,true),run,true,at)
+ expect(b?.xp).toBe(50)
+ const c=await host.edit({kind:'tree',index:0,reset:false,fee:0,expected:'[50,{}]'})
+ expect(c.build).toEqual({sword:1})
+ const d=await host.edit({kind:'tree',index:0,reset:true,fee:100,expected:'[50,{"sword":1}]'})
+ const copy=(await unpack(await pack(await p.archive()),at)).copy
+ expect(projection(copy.current,at)).toMatchObject({build:{},xp:50,crystals:c.crystals-100})
+ expect(d.crystals).toBe(c.crystals-100)
  p.close()
 })

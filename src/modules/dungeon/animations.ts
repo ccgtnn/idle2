@@ -21,9 +21,9 @@ function fall(after:Gem[],from:number[],update?:()=>void){
   update?.()
   after.forEach((g,i)=>{
   const h=y(i)-y(from[i])
-  const u=Math.min(1,f*(1.04+.28/(1+h/unit()))),v=Math.min(1,u/.78)
+  const u=Math.min(1,f*(1.04+.28/(1+Math.abs(h)/unit()))),v=Math.min(1,u/.78)
   const bounce=u>.78?Math.sin((u-.78)/.22*Math.PI)*unit()*.075:0
-  draw(g,i,clock(),0,-h*(1-v*v)-(h?bounce:0))
+  draw(g,i,clock(),0,-h*(1-v*v)-Math.sign(h)*bounce)
   })
  })
 }

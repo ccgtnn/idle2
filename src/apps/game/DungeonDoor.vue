@@ -28,7 +28,7 @@ async function open(){
 <div class="entrance">
  <button :disabled="!state||waiting" @click="open">
   <span>Подземелье</span>
-  <small>{{state?.dungeon?.key?'Продолжить спуск':available.length?'Карта глубин · 30 этажей':'Спуститься без героини'}} ›</small>
+  <small>{{state?.dungeon?.key?'Продолжить спуск':available.length?'Карта глубин · 100 этажей':'Спуститься без героини'}} ›</small>
  </button>
  <p v-if="error" role="alert">{{error}}</p>
 </div>

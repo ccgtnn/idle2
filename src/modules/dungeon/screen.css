@@ -48,7 +48,15 @@ em{position:absolute;inset:0 auto 0 0;background:linear-gradient(#fb755e,#b52250
 .resources div{font-size:9px;letter-spacing:.5px;display:flex;justify-content:center;align-items:center;gap:5px}
 .resources b{font-size:17px;line-height:20px}
 .resources div:first-child b{color:#70ccff}
-.resources div:last-child b{color:#79f3ff}
+.resources [data-stat=ore] b{color:#79f3ff}
+.resources .diamonds{gap:3px;font:bold 15px/20px system-ui;letter-spacing:0;white-space:nowrap;color:#ead1ff}
+.resources .diamonds b{color:#fff}
+.resources .diamonds span:first-child{color:#c98eff;font-size:18px}
+@media(max-width:360px),(max-height:650px){
+ .resources div{gap:3px;letter-spacing:0;font-size:8px}
+ .resources .diamonds{font-size:13px}
+ .resources b{font-size:14px}
+}
 aside .life{margin:10px 0}
 .magic{display:block;width:100%;margin-top:9px;background:#211639;border-color:#a476c9}
 .magic em{background:linear-gradient(#9256cb,#4b2981)}

@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import {companions,type Companion} from './companions'
-defineProps<{options:Companion[],selected:Companion}>()
+import {guide} from './depths'
+import {companions,modes,type Companion} from './companions'
+defineProps<{guests:Companion[],options:Companion[],selected:Companion}>()
 defineEmits<{choose:[id:Companion],enter:[],test:[],lab:[],train:[],menu:[]}>()
 </script>
 <template>
 <div class="picker" :class="selected">
  <div class="eyebrow">ФЕЛЛАРИЯ · ПОДЗЕМЕЛЬЕ</div>
  <h1>С кем спуститься?</h1>
- <div class="subtitle">Выбор действует весь спуск</div>
+ <button v-if="guests.length" class="switch" @click="$emit('choose',modes.includes(selected)?guests[0]:'tiger')">{{modes.includes(selected)?'Испытать новых SSR →':'← Основные героини'}}</button>
+ <div v-else class="subtitle">Выбор действует весь спуск</div>
  <div class="choices">
   <button v-for="id in options" :key="id" :class="['card',id]" :aria-pressed="id===selected" @click="$emit('choose',id)">
    <span v-if="id!=='solo'" class="rarity">SSR</span>
@@ -16,11 +18,11 @@ defineEmits<{choose:[id:Companion],enter:[],test:[],lab:[],train:[],menu:[]}>()
  </div>
  <div class="traits" :key="selected">
   <strong>{{selected==='solo'?'Базовый бой':'Пассивный эффект'}}</strong>
-  <div>{{companions[selected].passive}}</div>
+  <div>{{companions[selected].passive}}</div><div v-if="modes.includes(selected)">{{guide[selected]}}</div>
   <strong>✦ {{companions[selected].power}} · с 7-го этажа</strong>
   <div>{{companions[selected].detail}}</div>
  </div>
- <button class="enter" @click="$emit('enter')">Карта глубин · вход</button>
+ <button class="enter" @click="$emit('enter')">{{modes.includes(selected)?'Карта глубин · вход':'Тренировка · с первого этажа'}}</button>
  <slot/>
 </div>
 </template>
@@ -31,6 +33,7 @@ defineEmits<{choose:[id:Companion],enter:[],test:[],lab:[],train:[],menu:[]}>()
 
 .tiger{--accent:#ff9a78;--glow:#df4933;--hero:url('../../../art/ssr/huntresses/raina.webp?inline');--pos:50% 20%}
 .cel{--accent:#92dfff;--glow:#377fff;--hero:url('../../../art/ssr/researchers/celestia.webp?inline');--pos:50% 20%}
+.picker .switch{font:600 13px system-ui;background:#21243e;color:#f9d68c;align-self:center;min-height:29px;padding:3px 16px;border-radius:20px;border:1px solid #967b56}
 .picker{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;gap:clamp(5px,1.15dvh,12px);padding:3dvh 4% 1.6dvh;background:linear-gradient(#05082280,#080e24 65%);text-align:center;overflow:auto}
 .picker .eyebrow{color:#f6ce83;font-size:10px;font-weight:700;letter-spacing:3px;text-shadow:0 1px 4px black}
 .picker h1{font-size:clamp(22px,3.5dvh,32px);text-shadow:0 2px 4px #020513;margin:0}
@@ -42,6 +45,7 @@ defineEmits<{choose:[id:Companion],enter:[],test:[],lab:[],train:[],menu:[]}>()
 .card[aria-pressed=true]:after{content:'✓';position:absolute;right:6px;top:6px;background:var(--accent);color:#141026;width:22px;line-height:22px;border-radius:50%}
 .cardname{position:absolute;inset:auto 0 9px;font:bold 21px Georgia;color:#fff5df}
 .cardname small{display:block;color:var(--accent);font:11px system-ui;letter-spacing:0;margin-top:3px}
+.card.iskra small,.card.cel small{font-size:min(2.5vw,1.4dvh,10px);letter-spacing:-.25px}
 .traits{padding:12px 14px;border:1px solid #414566;border-radius:13px;background:#101732e8;text-align:left;font-size:14px;line-height:1.35;color:#e8ecff}
 .traits strong{color:var(--accent);display:block;font-size:13px;margin-bottom:3px}
 .traits div+strong{margin-top:10px}

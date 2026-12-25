@@ -1,3 +1,4 @@
+import {maxHp} from './tree'
 import {decode,encode,refresh,portals,type Profile} from './progress'
 type FileStore={read:()=>string|null,write:(text:string)=>boolean}
 type Box<T>={value:T}
@@ -29,7 +30,7 @@ function supply(){
  if(profile.value.run)return
  const a=refresh(profile.value,currentTime()),inventory={...a.inventory}
  for(const n of portals)inventory[n]++
- save({...a,hp:100,crystals:a.crystals+1000,inventory})
+ save({...a,hp:maxHp(a.build),xp:(a.xp??0)+25000,crystals:a.crystals+1000,inventory})
 }
  return {supply,save,due:()=>currentTime()-lastSave>=1000}
 }

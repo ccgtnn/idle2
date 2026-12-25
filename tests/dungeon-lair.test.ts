@@ -39,9 +39,9 @@ it('keeps venom across reload and resolves the queen only after her helper falls
  expect(summoned.add).toBe(24)
  const boss=cast({...summoned,enemy:24})
  expect(checkpoint(q,{...run,fight:boss},t).wins).toBe(0)
- expect(checkpoint(q,{...run,fight:cast(boss)},t)).toMatchObject({wins:1,run:null,best:30})
+ expect(checkpoint(q,{...run,fight:cast(boss)},t)).toMatchObject({wins:0,best:30})
 })
-it('solo runs can clear every new room and finish',()=>{
+it('solo runs can clear the lair and enter the next biome',()=>{
  let f=begin(20,'solo',44)
  for(let i=20;i<30;i++){
   expect(f.round).toBe(i)
@@ -50,5 +50,5 @@ it('solo runs can clear every new room and finish',()=>{
   if(draft(f).length)f=choose(f,draft(f)[0].id)
   f=advance(f)
  }
- expect(f.round).toBe(29)
+ expect(f.round).toBe(30)
 })
