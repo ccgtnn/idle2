@@ -88,10 +88,19 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
 <template>
 <div class="td-shell">
 <div class="field" :class="{frozen:pause||selected>=0}">
- <div class="hud barTD">
-  <span>❤️ {{b.lives}}</span><b>🪙 {{b.gold}}</b><span>Волна {{b.wave}}/{{waves.length}}</span>
-  <button @click="speed=speed%3+1">×{{speed}}</button><button aria-label="Пауза" @click="pause=true">II</button>
+ <div class="sun" aria-hidden="true"></div>
+ <div class="canopy" aria-hidden="true">
+  <i v-for="n in 8" :key="n" :style="{left:(n*37%97)+'%',animationDelay:-n*3.7+'s',animationDuration:(13+n%5*3)+'s'}"/>
  </div>
+ <div class="hud barTD">
+  <div class="resources">
+   <span :key="'life'+b.lives" :aria-label="'Здоровье '+b.lives"><i class="heart"/>{{b.lives}}</span>
+   <span :key="'gold'+b.gold" :aria-label="'Золото '+b.gold"><i class="coin"/>{{b.gold}}</span>
+   <div class="wave">Волна {{b.wave}}/{{waves.length}}<div><i :style="{width:100*(b.phase==='fight'?b.wave-1+b.spawn/waves[b.wave-1].length:b.wave)/waves.length+'%'}"/></div></div>
+  </div>
+  <button @click="speed=speed%3+1">×{{speed}}</button><button aria-label="Пауза" @click="pause=true"><i class="pauseIcon"/></button>
+ </div>
+ <div v-if="b.phase==='fight'&&b.wave<waves.length&&b.tick<38" class="salute" :key="b.wave">Волна {{b.wave}}</div>
  <div v-if="finalReady&&selected<0" class="royal alertTD">
   <b>Матка роя · последняя волна</b>
   <span>Призывает жуков, затем делает рывки. Прорыв матки — поражение.</span>
@@ -119,7 +128,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
    <img v-if="atlas||candidate.image" class="hero ghost" :class="{portrait:!atlas}" :src="atlas?sprites[candidate.skill]:candidate.image" alt="">
    <strong v-else>{{candidate.name}}</strong>
   </template>
-  <span v-else>+</span>
+  <span v-else class="summon" :style="{animationDelay:-i*.34+'s'}">+</span>
  </button>
  <div v-for="e in b.enemies" :key="e.id" class="bug" :class="{queen:!!e.brood,red:e.brood?.rage,charge:e.brood&&e.brood.clock>=(e.brood.rage?48:78)}" :style="{...xy(e),width:sizes[e.k]/11.52+'%'}">
   <div v-if="e.brood" class="wings" :style="facing(e.angle)"><i/><i/></div>
@@ -133,28 +142,36 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
  <div v-if="selected<0&&!b.wave&&!b.units.some(Boolean)" class="hint">{{team.length?'Нажми + и поставь защитницу':'Сначала призови героиню на Алтаре'}}</div>
  <button v-if="trialAvailable" class="trial" @click="trial">Проба босса · волна 15</button>
  <div v-if="!queen" class="foot barTD">
-  <span>{{preview.length?'Далее':'Финал'}}</span>
+  <span class="next">{{preview.length?'Далее':'Финал'}}<small v-if="preview.length">№ {{b.wave+1}}</small></span>
   <div class="incoming">
    <span v-for="{k,count} in preview" :key="k"><img :alt="bugs[k]" :class="{crowned:k===queenKind}" :src="swarm[k===queenKind?5:k]"><b>×{{count}}</b></span>
   </div>
-  <button :disabled="!stone||!b.units.some(Boolean)||b.phase!=='ready'" @click="launch(b)">{{b.phase==='fight'?b.spawn+' / '+waves[b.wave-1].length:'В бой ▶'}}</button>
+  <button class="go" :disabled="!stone||!b.units.some(Boolean)||b.phase!=='ready'" @click="launch(b)">{{b.phase==='fight'?b.spawn+' / '+waves[b.wave-1].length:'В бой'}}</button>
  </div>
  <div v-if="selected>=0" class="veil" :class="{upper:pads[selected].y>1080}" @click.self="selected=-1">
   <div class="panel">
-   <button class="close" @click="selected=-1">×</button>
+   <button class="close" aria-label="Закрыть" @click="selected=-1">×</button>
    <template v-if="unit">
-    <b>{{unit.hero.name}} · {{unit.level}}/{{unit.hero.stars}} ★</b>
-    <p>{{skills[unit.hero.skill].name}} · Урон {{power(unit)}} · Радиус {{range(unit)}}</p>
-    <button @click="unit.priority=(unit.priority+1)%5">Цель · {{['Первая','Сильная','Быстрая','Слабая','Матка'][unit.priority]}}</button>
-    <p v-if="unit.level<unit.hero.stars">Следующий уровень · урон {{power({...unit,level:unit.level+1})}} · радиус {{range({...unit,level:unit.level+1})}}</p>
-    <button v-if="unit.level<unit.hero.stars" :disabled="price(unit)>b.gold" @click="improve()">Улучшить · {{price(unit)}} 🪙</button>
-    <p v-else>Достигнут предел звёздности</p>
-    <button @click="sell(b,selected);selected=-1">Продать · +{{Math.floor(unit.spent*.75)}} 🪙</button>
+    <div class="summary">
+     <img v-if="atlas||unit.hero.image" :src="atlas?sprites[unit.hero.skill]:unit.hero.image" alt="">
+     <div><b>{{unit.hero.name}}</b><br>{{skills[unit.hero.skill].name}}</div>
+    </div>
+    <div class="stats">
+     <span>Уровень<b>{{unit.level}} / {{unit.hero.stars}} ★</b></span>
+     <span>Урон<b>{{power(unit)}} <em v-if="unit.level<unit.hero.stars">→ {{power({...unit,level:unit.level+1})}}</em></b></span>
+     <span>Радиус<b>{{range(unit)}} <em v-if="unit.level<unit.hero.stars">→ {{range({...unit,level:unit.level+1})}}</em></b></span>
+    </div>
+    <button class="aim" @click="unit.priority=(unit.priority+1)%5">◎ Цель · {{['Первая','Сильная','Быстрая','Слабая','Матка'][unit.priority]}} ↻</button>
+    <div class="trade">
+     <button @click="sell(b,selected);selected=-1">Продать · +{{Math.floor(unit.spent*.75)}} <i class="coin"/></button>
+     <button class="go" v-if="unit.level<unit.hero.stars" :disabled="price(unit)>b.gold" @click="improve()">Улучшить · {{price(unit)}} <i class="coin"/></button>
+     <span v-else>Предел звёзд</span>
+    </div>
    </template>
    <template v-else>
     <p v-if="!candidate">Призови героиню на Алтаре</p>
     <template v-else>
-     <div class="label">{{candidate.name}} · {{candidate.stars}}★ · {{b.gold}} 🪙</div>
+     <div class="label">{{candidate.name}} · {{candidate.stars}}★ · {{b.gold}} <i class="coin"/></div>
      <div class="choices">
       <button class="pick" v-for="h in team" :key="h.id" :aria-label="h.name" :aria-pressed="candidate.id===h.id" @click="candidate=h">
        <img v-if="atlas||h.image" :src="atlas?sprites[h.skill]:h.image" alt="">
@@ -165,19 +182,22 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
      </div>
      <div class="order">
       <div>{{skills[candidate.skill].name}}<br><small>Урон {{skills[candidate.skill].power}} · Радиус {{radius}}</small></div>
-      <button class="buy" :disabled="!free(b,candidate)||skills[candidate.skill].cost>b.gold" @click="choose(candidate.id)">{{!free(b,candidate)?'Все заняты':skills[candidate.skill].cost>b.gold?'Не хватает '+(skills[candidate.skill].cost-b.gold):'Поставить · '+skills[candidate.skill].cost}} 🪙</button>
+      <button class="buy" :disabled="!free(b,candidate)||skills[candidate.skill].cost>b.gold" @click="choose(candidate.id)">{{!free(b,candidate)?'Все заняты':skills[candidate.skill].cost>b.gold?'Не хватает '+(skills[candidate.skill].cost-b.gold):'Поставить · '+skills[candidate.skill].cost}} <i class="coin"/></button>
      </div>
     </template>
    </template>
   </div>
  </div>
  <div v-else-if="pause||['lost','won'].includes(b.phase)||status.startsWith('Ошибка')" class="veil center">
-  <div class="panel">
+  <div class="panel endpanel" :class="{victory:b.phase==='won'}">
+   <div class="crest" aria-hidden="true">{{b.phase==='won'?'♛':b.phase==='lost'?'✕':'Ⅱ'}}</div>
    <h2>{{b.phase==='won'?'Поляна свободна':b.phase==='lost'?'Рой прорвался':'Лесная поляна'}}</h2>
    <p v-if="b.phase==='won'">Матка повержена. Дорога в поселение снова открыта.</p>
+   <div v-if="b.phase==='won'&&atlas" class="parade"><img v-for="(h,n) in team.filter(h=>free(b,h)<h.copies)" :key="h.id" :src="sprites[h.skill]" :style="{animationDelay:(.3+n*.14)+'s'}" :alt="h.name"></div>
+   <div class="result">Волна {{b.wave}} / {{waves.length}}  ·  Здоровье {{b.lives}} / 20</div>
    <p v-if="status">{{status}}</p>
    <button v-if="status.startsWith('Повторить')" @click="save">Сохранить</button>
-   <template v-if="pause"><button @click="pause=false">Продолжить</button><button @click="numbers=!numbers">Числа урона · {{numbers?'да':'нет'}}</button></template>
+   <template v-if="pause"><button class="go" @click="pause=false">Продолжить</button><button @click="numbers=!numbers">Числа урона · {{numbers?'да':'нет'}}</button></template>
    <button @click="reset">Начать заново</button>
    <button v-if="!atlas" @click="emit('close')">В окрестности</button>
   </div>
@@ -186,3 +206,4 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
 </div>
 </template>
 <style scoped src="./battle.css"></style>
+<style scoped src="./jewel.css"></style>
