@@ -14,7 +14,7 @@ export async function depths(browser,base){
    else{
     await solo.getByText('Прервать забег',{exact:true}).click()
     await solo.getByText('Завершить забег',{exact:true}).click()
-    await solo.getByText('Войти · 100 кристаллов',{exact:true}).waitFor()
+    await solo.getByText('Не хватает кристаллов',{exact:true}).waitFor()
    }
   }
  }finally{await solo.close()}
