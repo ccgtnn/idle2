@@ -30,7 +30,7 @@ export const waves=orders.map((line,i)=>Array.from(line.repeat(i<4?1:2),Number))
 type Unit={hero:Hero,level:number,spent:number,delay:number,priority:number,acid:number}
 type Bug=Point&{id:number,k:number,hp:number,max:number,d:number,angle:number,slow:number,stop:number}
 type Shot={from:Point,to:Point,target:number,ticks:number,total:number,power:number,k:number}
-type Effect=Point&{ticks:number,k:number,value:number}
+type Effect=Point&{ticks:number,k:number,value:number,id:number,kill:boolean}
 export function start(team:Hero[]){
  return {team,units:pads.map(():Unit|null=>null),gold:200,lives:20,wave:0,tick:0,spawn:0,
   phase:'ready' as 'ready'|'fight'|'lost'|'won',enemies:[] as Bug[],shots:[] as Shot[],fx:[] as Effect[]}
@@ -58,7 +58,7 @@ export function sell(b:Battle,i:number){
 }
 export function launch(b:Battle){
  if(b.phase!=='ready')return
- b.phase='fight';b.wave++;b.spawn=0;b.tick=0
+ b.fx=[];b.phase='fight';b.wave++;b.spawn=0;b.tick=0
 }
 function impact(b:Battle,s:Shot){
  const k=s.k,r=[0,0,70,124,84,110][k]
@@ -69,7 +69,7 @@ function impact(b:Battle,s:Shot){
   if(k===5)e.slow=38
   if(k===2)e.stop=12
   if(e.hp<=0)b.gold+=loot[e.k]
-  b.fx.push({x:e.x,y:e.y,ticks:10,k,value:hit})
+  b.fx.push({x:e.x,y:e.y,ticks:10,k,value:hit,id:e.id,kill:e.hp<=0})
  }
 }
 export function step(b:Battle){
@@ -115,6 +115,6 @@ export function step(b:Battle){
  })
  if(!b.enemies.length&&b.spawn===line.length){
   b.phase=b.wave===waves.length?'won':'ready'
-  b.gold+=18;b.shots=[];b.fx=[]
+  b.gold+=18;b.shots=[]
  }
 }
