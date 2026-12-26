@@ -77,7 +77,7 @@ async function improve(){
    <p>{{pool[selected].faction}} · {{info.kind}} · {{info.role}}</p>
    <template v-if="unit">
     <strong><span :style="{color:starColor(unit.stars)}">{{starLabel(unit.stars)}}</span> · Ур. {{unit.level}} / {{cap(unit)===Infinity?'∞':cap(unit)}}</strong>
-    <dl><div v-for="(n,i) in stats(selected,unit)" :key="i"><dt>{{['Здоровье','Атака','Защита','Скорость атаки'][i]}}</dt><dd>{{n.toLocaleString('ru')}} <em v-if="future">→ {{future[i].toLocaleString('ru')}}</em></dd></div></dl>
+    <dl><div v-for="(n,i) in stats(selected,unit)" :key="i"><dt>{{['Здоровье','Атака','Защита','Скорость атаки'][i]}}</dt><dd>{{n.toLocaleString('ru')}} <em v-if="future && future[i] !== n">→ {{future[i].toLocaleString('ru')}}</em></dd></div></dl>
     <div v-if="step" class="growth">
      <h4>{{step.kind==='level'?'Уровень '+unit.level+' → '+step.next.level:'Прорыв для дальнейшего роста'}}</h4>
      <div v-for="c of price" :key="c.id" class="price">

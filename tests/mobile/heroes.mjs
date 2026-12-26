@@ -22,7 +22,8 @@ export default async({page,click,see})=>{
  await click('↻ Сбросить')
  await see('Ур. 1 / 35')
  await click('Развитие');await click('До предела');await click('Закрепить');await click('2★')
- for(const gain of ['+368','+94','+29','+0,474'])await see(gain)
- await click('Закрепить');await click('1★');await see('-368')
+ for(const gain of ['+702','+73','+22,275'])await see(gain)
+ assert.equal(await page.locator('tbody tr').last().locator('td').last().textContent(), '0')
+ await click('Закрепить');await click('1★');await see('-702')
  await click('Коллекция');await see('Ур. 1 / 35')
 }

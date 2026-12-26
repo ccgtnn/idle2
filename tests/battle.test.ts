@@ -162,9 +162,9 @@ test('six groups, resume after loss, no double clear or reused identities', () =
   expect(start().stage).toBe(0)
 })
 
-test('06.3 rejects obsolete replays and handles solo skills without a free ultimate', () => {
+test('06.4 rejects obsolete replays and handles solo skills without a free ultimate', () => {
   const f = duel([25])
-  expect(() => simulate({ ...setup(), version: '06.2' })).toThrow()
+  expect(() => simulate({ ...setup(), version: '06.3' })).toThrow()
   cast(f, f.units[0], 1, [f.units[1]])
   expect(f.units[0].has('regen')).toBe(false)
 })
@@ -268,4 +268,55 @@ test('training steps load per-slot levels without changing saved lineups', () =>
   team[0]!.level = 1
   expect(setup(6, 17).teams[1][0]?.level).toBe(29)
   expect(setup(6, 8).teams[1].every((x) => x?.level === 35)).toBe(true)
+})
+
+test('collection and battle agree at recruitment and after growth for all 70 heroes', async () => {
+  const { ids, stats, start, stages, maxStars } = await import('../src/modules/heroes')
+  const { pool } = await import('../src/core/cast')
+  expect(ids).toHaveLength(70)
+  ids.forEach((key, id) => {
+    for (const p of [start(), stages(key, maxStars(key)).at(-1)!]) {
+      const u = new Fight({ ...setup(), teams: [example([id], p.level, p.stars), example([70])] }).units[0]
+      expect(u.name).toBe(pool[key].name)
+      expect(stats(key, p), key).toEqual([u.max, u.atk, u.def, u.speed])
+    }
+  })
+})
+test('late pressure ramps from 60 to 80 seconds and reduces healing on both sides', () => {
+  const f = duel([1], [1])
+  for (const [tick, amount] of [[600, 100], [700, 50], [800, 0], [899, 0]]) {
+    f.t = tick
+    for (const u of f.units) {
+      u.hp = 100
+      f.heal(u, u, 100)
+      f.heals.splice(0).forEach(run => run())
+      expect(u.hp).toBe(100 + amount)
+    }
+  }
+})
+test('sleep versus defense can finish in either orientation', () => {
+  for (const seed of [42, 73, 3002]) {
+    const teams = [example(presets[2]), example(presets[11], 28)]
+    for (const [a,b] of [teams, [...teams].reverse()]) {
+      const result = simulate({ ...setup(), teams: [a,b], seed })
+      expect(result.ticks).toBeGreaterThan(600)
+      expect(result.winner).not.toBe('draw')
+    }
+  }
+})
+
+test('late strikes scale once and stop increasing at 80 seconds', () => {
+  function hit(tick: number) {
+    const f = duel([1])
+    f.t = tick
+    const [a, target] = f.units
+    f.strike(a, target, 100 / (a.power * f.factor(a, target)), false)
+    f.hits.splice(0).forEach(run => run())
+    return target.max - target.hp
+  }
+  const base = hit(600)
+  expect(base).toBe(100)
+  expect(hit(700)).toBeCloseTo(2 * base)
+  expect(hit(800)).toBeCloseTo(3 * base)
+  expect(hit(900)).toBeCloseTo(3 * base)
 })

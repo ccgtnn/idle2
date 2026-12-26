@@ -27,8 +27,8 @@ it('has every level, including breaks at former star caps',()=>{
  expect(both.map(action)).toEqual(['break','level'])
  expect(stages('cel',5).at(-1)?.breaks).toEqual([10,20,30,40,50,60,70,80,90,95])
 })
-it('matches Idle 1 mage stats',()=>{
- expect(stats('cel',start())).toEqual([1047,269,83,1.346])
+it('shows the combat stats of a new mage',()=>{
+ expect(stats('cel',start())).toEqual([1992,207,expect.closeTo(63.25,8),0.9])
 })
 it('accepts all reachable stages and rejects impossible combinations',()=>{
  for(const id of ids){
@@ -51,8 +51,8 @@ it('accepts all reachable stages and rejects impossible combinations',()=>{
  }
  expect(()=>validate('cat',{...start(),stars:4})).toThrow()
 })
-it('matches the original stats at legacy limits for every rarity',()=>{
- const expected={tiger:[14213, 2030, 1354, 13.536],fox:[7286, 1188, 642, 9.108],cel:[9475,2437,750,12.183],wolf:[12751,729,1457,7.286],cat:[4568,1035,365,7.308]}
+it('uses battle growth and fixed speed at legacy limits for every rarity',()=>{
+ const expected={tiger:[22991,1499,1041.25,1],fox:[12689,995,expect.closeTo(554.4,8),1],cel:[18040,1874,572.6875,0.9],wolf:[21949,652,1267.2,0.85],cat:[7904,723,365.4,1.15]}
  for(const id of Object.keys(expected) as (keyof typeof expected)[]){
   const final=stages(id,{cel:5,wolf:4,cat:3,fox:4,tiger:5}[id]).filter(p=>p.level<=100).at(-1)!
   expect(stats(id,final)).toEqual(expected[id])
