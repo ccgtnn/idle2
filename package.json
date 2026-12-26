@@ -9,10 +9,11 @@
     "test": "vitest run",
     "build": "vue-tsc --noEmit && npm run build:sandboxes && npm run build:game && npm run build:lab",
     "verify": "node scripts/check.mjs && npm test && npm run build && node scripts/isolation.mjs",
-    "mobile": "node scripts/browser.mjs && node tests/mobile/fellaria.mjs",
+    "mobile": "node tests/mobile/bestiary.mjs && node scripts/browser.mjs && node tests/mobile/fellaria.mjs",
     "build:game": "node scripts/apps.mjs game",
     "build:lab": "node scripts/apps.mjs lab",
-    "build:sandboxes": "vite build && node scripts/inline.mjs",
+    "build:sandboxes": "vite build && node scripts/inline.mjs && npm run build:bestiary",
+    "build:bestiary": "node bestiary/build.mjs",
     "game": "npm run build:game && vite preview --outDir dist --host 127.0.0.1 --port 4180 --strictPort",
     "lab": "npm run build:lab && vite preview --outDir dist-lab --host 127.0.0.1 --port 4181 --strictPort"
   },

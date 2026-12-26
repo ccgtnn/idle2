@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict'
+import {pathToFileURL} from 'node:url'
+import {chromium} from 'playwright-core'
+const browser=await chromium.launch({executablePath:process.env.CHROME})
+try{
+ const page=await browser.newPage({viewport:{width:360,height:740},isMobile:true,hasTouch:true})
+ const errors=[]
+ page.setDefaultTimeout(12000)
+ page.on('pageerror',e=>errors.push(e.message))
+ await page.goto(pathToFileURL('dist-sandboxes/Idle-II-Bestiary.html').href)
+ const button=name=>page.getByRole('button',{name,exact:true}).click()
+ const sprite=async i=>{
+  await page.waitForSelector('canvas[data-sprite="'+i+'"]')
+  assert(await page.locator('canvas').evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>200)))
+ }
+ await sprite(30)
+ assert.equal(await page.locator('.grid button').count(),32)
+ await page.locator('.open').click()
+ await button('Потомство')
+ await button('Яйцо роя')
+ await sprite(21)
+ await button('Параметры')
+ assert(await page.getByLabel('Скорость',{exact:true}).isDisabled())
+ await page.locator('.open').click()
+ await button('Все')
+ await button('Рабочий')
+ const hp=page.getByLabel('Здоровье',{exact:true})
+ await hp.fill('145')
+ await hp.press('Tab')
+ await button('Поле боя')
+ await button('Пауза')
+ await page.getByLabel('Положение на пути').fill('0.6')
+ await button('Эффекты')
+ await page.locator('select').selectOption({label:'Барьер'})
+ await button('✦ Эффект')
+ await page.reload()
+ await sprite(30)
+ await button('Вперёд')
+ await button('Вперёд')
+ await sprite(0)
+ await button('Параметры')
+ assert.equal(await hp.inputValue(),'145')
+ await button('Сбросить образец')
+ assert.equal(await hp.inputValue(),'85')
+ await button('Тактика')
+ for(let i=1;i<32;i++){
+  await button('Вперёд')
+  await sprite(i)
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ }
+ await page.setViewportSize({width:1366,height:850})
+ await page.locator('aside').waitFor()
+ assert.deepEqual(errors,[])
+ console.log('Bestiary: all 32 portraits, field, controls, local settings')
+}finally{await browser.close()}
