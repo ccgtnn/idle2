@@ -1,0 +1,78 @@
+{
+  "faction": "Ленивые",
+  "rarity": "SSR",
+  "width": 1365,
+  "height": 2048,
+  "images": [
+    {
+      "number": 31,
+      "name": "Дрёма",
+      "file": "drema.webp",
+      "source": "1000052147(1).webp",
+      "sha256": "7d58fffaa0c2d9c29c9c404770cec7c0d427f52d65221b270b6dfb43aaf9ebd7"
+    },
+    {
+      "number": 32,
+      "name": "Плюма",
+      "file": "plyuma.webp",
+      "source": "1000052150(1).webp",
+      "sha256": "40f0588f5f1579ef01e9c46359996b60405026acc1512d6a961dc94c0242b44b"
+    },
+    {
+      "number": 33,
+      "name": "Грета",
+      "file": "greta.webp",
+      "source": "1000052154(1).webp",
+      "sha256": "1ec550433bba1b09f3723ba0a055c42ed0df4d17c382a3f8f46248f925e6223a"
+    },
+    {
+      "number": 34,
+      "name": "Мокка",
+      "file": "mokka.webp",
+      "source": "1000052155(1).webp",
+      "sha256": "6a5404bd108ef834a631219a3948b914ae40af3e199097f6474923e7c49e1267"
+    },
+    {
+      "number": 35,
+      "name": "Соль",
+      "file": "sol.webp",
+      "source": "1000052156(1).webp",
+      "sha256": "9dd22655db4d483068e4796300209a0b7991a2b7804b84e210b965e4da80cf84"
+    },
+    {
+      "number": 36,
+      "name": "Джуна",
+      "file": "dzhuna.webp",
+      "source": "1000052157(1).webp",
+      "sha256": "1beec028d3915a7040e888dd4f1df3800d4d8175ba02477725689159de284518"
+    },
+    {
+      "number": 37,
+      "name": "Петра",
+      "file": "petra.webp",
+      "source": "1000052158(1).webp",
+      "sha256": "a26a06fb7b0ed01a117195e7dfcc0d5002043ad777c3372548a1d16282681fa9"
+    },
+    {
+      "number": 38,
+      "name": "Фиби",
+      "file": "fibi.webp",
+      "source": "1000052159(1).webp",
+      "sha256": "7faca87f564a22f251773f62ead2c75bcab940ebd3a8db9b56b9d6c4d18ff161"
+    },
+    {
+      "number": 39,
+      "name": "Лота",
+      "file": "lota.webp",
+      "source": "1000052160(1).webp",
+      "sha256": "dcfe7433ae31839e509ee0cb08b606cff1e53bb7a639d3a64f21857f6400fb7d"
+    },
+    {
+      "number": 40,
+      "name": "Нума",
+      "file": "numa.webp",
+      "source": "1000052161(1).webp",
+      "sha256": "f60b440a86908a5819116056160e62bc95cc33284a915b770fa27bc34bc586c8"
+    }
+  ]
+}

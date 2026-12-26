@@ -4,7 +4,9 @@ import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 
 const game=readFileSync('dist/index.html','utf8')
-assert.doesNotMatch(game,/idle2\.lab|Пример дня|Развитие|Лаборатория|4181|demo-task/)
+// The bytes of a WebP can incidentally encode the lab port (4181) in base64.
+const gameCode=game.replace(/data:image\/webp;base64,[A-Za-z0-9+/]+=*/g,'')
+assert.doesNotMatch(gameCode,/idle2\.lab|Пример дня|Развитие|Лаборатория|4181|demo-task/)
 assert.doesNotMatch(readFileSync('dist-lab/index.html','utf8'),/idle2\.diary\.personal|Открыть копию|Восстановить игру|Открыть архив игры/)
 const root=mkdtempSync(resolve('node_modules','fellaria-'))
 try{

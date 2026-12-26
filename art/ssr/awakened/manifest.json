@@ -1,0 +1,78 @@
+{
+  "faction": "Пробуждённые",
+  "rarity": "SSR",
+  "width": 1365,
+  "height": 2048,
+  "images": [
+    {
+      "number": 41,
+      "name": "Астрая",
+      "file": "astraya.webp",
+      "source": "1000052162(1).webp",
+      "sha256": "7a2cf300bea1e41a32bbbb27827d0a036143fd39207265976c6cc08177b5a104"
+    },
+    {
+      "number": 42,
+      "name": "Вейра",
+      "file": "veyra.webp",
+      "source": "1000052164.webp",
+      "sha256": "79b147e3af314abd53b554b290d57036be1e4ea27931e330e1e2f829a11cacbc"
+    },
+    {
+      "number": 43,
+      "name": "Элида",
+      "file": "elida.webp",
+      "source": "1000052165(1).webp",
+      "sha256": "7829d26e9643703a50125303ebce58df250abffc6e640733486a1133e1916fc8"
+    },
+    {
+      "number": 44,
+      "name": "Роксана",
+      "file": "roksana.webp",
+      "source": "1000052166(1).webp",
+      "sha256": "4a8e472e82b62defcc24df192f5eaf843cce628724241824c90f0aafa90ebbdd"
+    },
+    {
+      "number": 45,
+      "name": "Оникс",
+      "file": "oniks.webp",
+      "source": "1000052170(1).webp",
+      "sha256": "77f7d4c2ff8ef63af0b827a5a59bb8d8663a8730c1e6b6d17a25222f8d4f79b4"
+    },
+    {
+      "number": 46,
+      "name": "Иней",
+      "file": "iney.webp",
+      "source": "1000052171.webp",
+      "sha256": "fb20fb266f52aa0ede3813cd53349b2769c68a6e6912135b3f3cc66ffc299a16"
+    },
+    {
+      "number": 47,
+      "name": "Кицуна",
+      "file": "kitsuna.webp",
+      "source": "1000052177(1).webp",
+      "sha256": "167862adca857df86dd283e6ea037ab06c685131e3a463b07e8498be00ca4b44"
+    },
+    {
+      "number": 48,
+      "name": "Тесса",
+      "file": "tessa.webp",
+      "source": "1000052174(1).webp",
+      "sha256": "0220250da2e39560b3171818073594afaf58c86e830ebcd81942a910ab61ac7e"
+    },
+    {
+      "number": 49,
+      "name": "Луми",
+      "file": "lumi.webp",
+      "source": "1000052175(1).webp",
+      "sha256": "374eafa0b48389fbda5cbfe51db5b9e040e428317116a915044978d69f6abba8"
+    },
+    {
+      "number": 50,
+      "name": "Хельга",
+      "file": "helga.webp",
+      "source": "1000052176(1).webp",
+      "sha256": "08ee1047785354ba92a426db7d47f5aaaa88afbf975a427a40e059d75e60fc9c"
+    }
+  ]
+}
