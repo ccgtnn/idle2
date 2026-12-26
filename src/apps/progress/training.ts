@@ -9,7 +9,9 @@ export function plan(id:Id,p:Progress,chapter:number){
  if(!Number.isSafeInteger(chapter)||chapter<1)throw Error('Неверная глава')
  const kind=action(p)
  if(kind==='limit')return
- const factor=rates.growth**(chapter-1)*1.05**(p.level-1)
+ // Retain v1 prices through level 100, then grow linearly without exponent overflow.
+ const scale=1.05**(Math.min(100,p.level)-1)*(1+Math.max(0,p.level-100)*.05)
+ const factor=Math.min(1e10,rates.growth**(chapter-1)*scale)
  const cost:Wallet=kind==='break'?{essence:Math.ceil(rates.essence*factor*20)}:
   {xp:Math.ceil(rates.xp*factor*2.4*1.45),gold:Math.ceil(rates.gold*factor*2.4*.65)}
  if(!Object.values(cost).every(Number.isSafeInteger))throw Error('Цена вне диапазона')

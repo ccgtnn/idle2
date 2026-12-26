@@ -9,45 +9,52 @@ export const roster={
 } as const satisfies Record<Hero,unknown>
 export type Id=keyof typeof roster
 export const ids=Object.keys(pool) as Id[]
-export const maxStars=(id:Id)=>({R:3,SR:4,SSR:5})[roster[id].rarity]
+export const maxStars=(id:Id)=>({R:3,SR:4,SSR:18})[roster[id].rarity]
 export type Progress={stars:number,level:number,breaks:number[]}
 export const start=():Progress=>({stars:1,level:1,breaks:[]})
 export function duplicate(id:Id,p:Progress){
  validate(id,p)
  return p.stars>=maxStars(id)?{hero:p,shards:1}:{hero:{...p,stars:p.stars+1},shards:0}
 }
-export const cap=(p:Progress)=>p.stars===5&&p.breaks.includes(95)?100:20+15*p.stars
+export const ceiling=(stars:number)=>stars<5?20+15*stars:stars<=10?30*stars:Infinity
+export const cap=(p:Progress)=>ceiling(p.stars)
+export const starLabel=(n:number)=>n<=5?n+'★':n<=10?'Красная '+(n-5)+'★':'Особая '+(n-10)+'✦'
+export const starColor=(n:number)=>n<=5?'#ffda78':n<=10?'#ff717b':'#8feaff'
 export function action(p:Progress){
- if(p.level===95&&p.stars===5&&!p.breaks.includes(95))return 'break'
+ if(p.level===95&&p.stars>=5&&!p.breaks.includes(95))return 'break'
  if(p.level>=cap(p))return 'limit'
  return p.level%10===0&&!p.breaks.includes(p.level)?'break':'level'
 }
 export function validate(id:Id,p:Progress){
  if(!ids.includes(id)||!p||!Number.isInteger(p.stars)||p.stars<1||p.stars>maxStars(id)||
-    !Number.isInteger(p.level)||p.level<1||!Array.isArray(p.breaks)||p.level>cap(p))
+    !Number.isSafeInteger(p.level)||p.level<1||!Array.isArray(p.breaks)||p.level>cap(p))
   throw Error('Недоступная стадия')
  let index=0
  for(const threshold of [10,20,30,40,50,60,70,80,90,95]){
-  if(threshold>p.level||threshold>=20+15*p.stars&&threshold!==95)break
+  if(threshold>p.level||threshold>=cap(p))break
   if(threshold===p.level&&index===p.breaks.length)break
   if(p.breaks[index++]!==threshold)throw Error('Пропущен прорыв')
  }
+ // From 100 only the current paid breakthrough needs storage.
+ if(p.level>=100&&p.level%10===0&&p.level<cap(p)&&p.breaks[index]===p.level)index++
  if(index!==p.breaks.length)throw Error('Лишний прорыв')
 }
 export function advance(id:Id,p:Progress):Progress{
  validate(id,p)
  switch(action(p)){
   case 'break':return {...p,breaks:[...p.breaks,p.level]}
-  case 'level':return {...p,level:p.level+1}
+  case 'level':return {...p,level:p.level+1,breaks:p.level>=100?p.breaks.filter(n=>n<=95):p.breaks}
   case 'limit':return p
  }
 }
 // Replay the same transitions, retaining both sides of each breakthrough.
-export function stages(id:Id,stars:number){
+export function stages(id:Id,stars:number,page=0){
  if(!ids.includes(id)||!Number.isInteger(stars)||stars<1||stars>maxStars(id))throw Error('Недоступная звезда')
+ if(!Number.isSafeInteger(page)||page<0||page>0&&stars<=10||!Number.isSafeInteger(page*300+300))throw Error('Недоступная страница')
  let p={...start(),stars}
+ if(page)p={stars,level:page*300+1,breaks:[10,20,30,40,50,60,70,80,90,95]}
  const all=[p]
- while(action(p)!=='limit'){
+ while(action(p)!=='limit'&&(p.level<(page+1)*300||action(p)==='break')){
   p=advance(id,p)
   all.push(p)
  }
@@ -61,3 +68,6 @@ export function stats(id:Id,p:Progress){
  const value=(n:number)=>Math.round(Math.round(n*factor)*bonus)
  return [value(base[0]),value(base[1]),value(base[2]),Math.round(base[3]*factor*bonus*1000)/1000]
 }
+
+export {kits} from './kits'
+export const skillSlots=['Базовая атака','Авто I · 6 с','Авто II · 9 с','Пассивный навык','Ульта · 100 энергии']

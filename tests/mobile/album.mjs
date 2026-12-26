@@ -47,6 +47,10 @@ export async function albumFlow(browser,base){
    const name=i===1?'Элирия':'Лианна'
    await gallery.getByText(name).tap()
    await view.locator('img[alt="'+name+'"]').evaluate(el=>el.decode())
+   await view.getByText('Навыки',{exact:true}).tap()
+   assert.equal(await view.locator('.skill').count(),5)
+   await view.getByText(i===1?/Сонный вираж/:/Про запас/).waitFor()
+   await view.getByText('Арт',{exact:true}).tap()
    await view.getByLabel('Следующая').tap()
    await view.getByText(i===1?'Эйра':'Мира',{exact:true}).waitFor()
    await view.getByLabel('К альбому').tap()

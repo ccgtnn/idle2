@@ -36,12 +36,12 @@ it('keeps both counters and the ticket stream untouched when opening chests',()=
  const cursor={...s.party!.cursor}
  for(const src of ['chest_sr','chest_ssr'] as const){
   const rank=src==='chest_sr'?'SR':'SSR'
-  const results=Array.from({length:4},()=>recruit(s,src,10,at,1)).flatMap(r=>r.results)
+  const results=Array.from({length:7},()=>recruit(s,src,10,at,1)).flatMap(r=>r.results)
   expect(results.every(h=>pool[h.id].rank===rank)).toBe(true)
-  expect(s.wallet[src]).toBe(60)
+  expect(s.wallet[src]).toBe(30)
  }
  expect(s.party!.cursor).toEqual(cursor)
- expect(s.wallet.shard).toBe(81-Object.values(s.party!.book).reduce((v,p)=>v+p.stars,0))
+ expect(s.wallet.shard).toBe(141-Object.values(s.party!.book).reduce((v,p)=>v+p.stars,0))
  for(const id of ids)if(id!=='cat')expect(s.party!.book[id]!.stars).toBe(maxStars(id))
 })
 it('refuses invalid sources, insufficient funds, fractional counts and shard overflow atomically',()=>{
@@ -83,4 +83,14 @@ it('replays original result once and restores the earned ticket and summon trail
  restored.close();p.close()
  copy.current.party!.cursor.normal++
  await expect(unpack(await pack(JSON.stringify(copy)),at)).rejects.toThrow()
+})
+
+it('preserves shards from old summon receipts before starting red stars',()=>{
+ const s=ready()
+ for(let i=0;i<3;i++)recruit(s,'chest_ssr',10,at,1,1)
+ expect(s.wallet.shard).toBe(20)
+ const next=recruit(s,'chest_ssr',1,at,1)
+ expect(next.version).toBe(2)
+ expect(next.results[0]).toMatchObject({shard:false,stars:6})
+ expect(s.wallet.shard).toBe(20)
 })

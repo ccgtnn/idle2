@@ -55,7 +55,8 @@ function verifyHistory({current:s,operations}:Copy){
    }
    if(r?.type==='recruit'){
     check(op.signature===signature(r.source,r.count,r.at))
-    check(same(recruit(holding,r.source,r.count,r.at,r.before),r))
+    check(r.version===1||r.version===2)
+    check(same(recruit(holding,r.source,r.count,r.at,r.before,r.version),r))
     continue
    }
    check(r?.type==='house'&&op.signature==='house/1/'+r.kind+'/'+r.at)
