@@ -1,0 +1,23 @@
+{
+  "faction": "Охотницы",
+  "rarity": "R",
+  "width": 1365,
+  "height": 2048,
+  "images": [
+    {
+      "number": 1,
+      "name": "Мира",
+      "file": "mira.webp",
+      "source": "1000052181.webp",
+      "sha256": "44f34f31eba770ab7aa5c1adf391a4c2a30fd5b6a6f9a0e781c558afd89cc01b",
+      "gameId": "cat"
+    },
+    {
+      "number": 2,
+      "name": "Шана",
+      "file": "shana.webp",
+      "source": "1000052182.webp",
+      "sha256": "bc7dc5bf622feb6bd6a0f78a86b7f1b0de7120caa6e5fb41f8079af5b3d779d6"
+    }
+  ]
+}

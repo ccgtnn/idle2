@@ -16,7 +16,21 @@ test('SSR catalog numbers, factions and playable portraits',()=>{
  }
  expect(portrait('cel')).toBeTruthy()
  expect(portrait('tiger')).toBeTruthy()
- expect(portrait('cat')).toBeUndefined()
+})
+
+test('SR and R portraits and faction distribution',()=>{
+ expect(new Set(all.map(c=>c.src)).size).toBe(70)
+ expect(all.every(c=>c.src)).toBe(true)
+ for(const [rank,count] of [['SR',3],['R',2]] as const){
+  const cards=all.filter(c=>c.rank===rank)
+  expect(cards.map(c=>c.number)).toEqual(Array.from({length:4*count},(_,i)=>i+1))
+  expect(factions.map(f=>cards.filter(c=>c.faction===f).length)).toEqual([count,count,count,count,0])
+ }
+ expect(all.filter(c=>c.id)).toHaveLength(Object.keys(pool).length)
+ for(const id of ['wolf','cat','fox'] as const){
+  expect(all.find(c=>c.id===id)).toMatchObject({name:pool[id].name,rank:pool[id].rank})
+  expect(portrait(id)).toBeTruthy()
+ }
 })
 
 test('numbers may repeat across rarities, independent of faction size',()=>{

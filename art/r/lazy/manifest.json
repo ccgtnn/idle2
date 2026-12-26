@@ -1,0 +1,22 @@
+{
+  "faction": "Ленивые",
+  "rarity": "R",
+  "width": 1365,
+  "height": 2048,
+  "images": [
+    {
+      "number": 7,
+      "name": "Бонита",
+      "file": "bonita.webp",
+      "source": "1000052254.webp",
+      "sha256": "05d44c0d0e4dcc8b264d54d225007b46fdd4d15cf24b121be5c29a5c61485c4b"
+    },
+    {
+      "number": 8,
+      "name": "Лианна",
+      "file": "lianna.webp",
+      "source": "1000052255.webp",
+      "sha256": "9bd5d109243939013e3f5721553f1a7ad40b5d1d0650963ee63dd31ed1ab17d5"
+    }
+  ]
+}

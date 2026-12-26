@@ -1,0 +1,22 @@
+{
+  "faction": "Исследовательницы",
+  "rarity": "R",
+  "width": 1365,
+  "height": 2048,
+  "images": [
+    {
+      "number": 3,
+      "name": "Энни",
+      "file": "enni.webp",
+      "source": "1000052188.webp",
+      "sha256": "df1d9b17754ce241648dd7f39861c9fcc35a72f0eb596b5e0bf80d67805cccf1"
+    },
+    {
+      "number": 4,
+      "name": "Делла",
+      "file": "della.webp",
+      "source": "1000052189.webp",
+      "sha256": "e3ae2daae8b7a576109a28d4ce2097fafc50c85798cdae79cf95f232b62fe883"
+    }
+  ]
+}

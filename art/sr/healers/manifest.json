@@ -1,0 +1,30 @@
+{
+  "faction": "Целительницы",
+  "rarity": "SR",
+  "width": 1365,
+  "height": 2048,
+  "images": [
+    {
+      "number": 7,
+      "name": "Лисса",
+      "file": "lissa.webp",
+      "source": "1000052190.webp",
+      "sha256": "0e7269c740d059e362a46d6477c5564309e9e82fe593c35d3a32a7a21f7d39b7",
+      "gameId": "fox"
+    },
+    {
+      "number": 8,
+      "name": "Ясна",
+      "file": "yasna.webp",
+      "source": "1000052191.webp",
+      "sha256": "f37842d31da79d81b28111d6d58acd454e019ba4c395f8ffc38029c9f6e79bb6"
+    },
+    {
+      "number": 9,
+      "name": "Мелисса",
+      "file": "melissa.webp",
+      "source": "1000052192.webp",
+      "sha256": "5f356fc8f58dad21bcaa34774c71c51acd0fbad7afb9a13724868835bc813e28"
+    }
+  ]
+}

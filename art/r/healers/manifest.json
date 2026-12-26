@@ -1,0 +1,22 @@
+{
+  "faction": "Целительницы",
+  "rarity": "R",
+  "width": 1365,
+  "height": 2048,
+  "images": [
+    {
+      "number": 5,
+      "name": "Агата",
+      "file": "agata.webp",
+      "source": "1000052193.webp",
+      "sha256": "959f63848d07b83a76e52b51f4d3e7d6f92dbbc9d74591df57b8f2ea3d5436c2"
+    },
+    {
+      "number": 6,
+      "name": "Рони",
+      "file": "roni.webp",
+      "source": "1000052194.webp",
+      "sha256": "d3214507d48b54e3534e677fdf676923526ad07d891f10da695bb14d6603af80"
+    }
+  ]
+}

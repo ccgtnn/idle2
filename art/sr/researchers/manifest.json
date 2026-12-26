@@ -1,0 +1,29 @@
+{
+  "faction": "Исследовательницы",
+  "rarity": "SR",
+  "width": 1365,
+  "height": 2048,
+  "images": [
+    {
+      "number": 4,
+      "name": "Ривена",
+      "file": "rivena.webp",
+      "source": "1000052183.webp",
+      "sha256": "510c84f61c22b5ae419e3c2b12f09e19e22019205fb7ea444a9993bb5941bc2a"
+    },
+    {
+      "number": 5,
+      "name": "Сильва",
+      "file": "silva.webp",
+      "source": "1000052184.webp",
+      "sha256": "34539b6b50fabdda989db9ae39599b21637101f8b21020767835eb6d6b9926b0"
+    },
+    {
+      "number": 6,
+      "name": "Брина",
+      "file": "brina.webp",
+      "source": "1000052187.webp",
+      "sha256": "d66026030b8295598c600155670acb36f626538c1a01c62e284d4ea25efe2373"
+    }
+  ]
+}
