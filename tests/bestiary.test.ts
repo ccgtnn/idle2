@@ -46,3 +46,13 @@ it('alternates the legs more quickly without changing travel speed',()=>{
   else expect(cycles).toBeGreaterThan(1.4)
  }
 })
+import {reaction} from '../bestiary/reactions'
+it('replays impacts and folds feet before the shell breaks',()=>{
+ expect(reaction('hit',0)?.flash).toBe(1)
+ expect(reaction('hit',.04)?.kick).toBeGreaterThan(0)
+ expect(reaction('hit',.42)).toBeNull()
+ expect(reaction('death',.2)).toMatchObject({fold:4,burst:0})
+ expect(reaction('death',.7)).toMatchObject({opacity:0,shadow:0})
+ expect(reaction('death',1.32)?.opacity).toBeCloseTo(.5)
+ expect(reaction('death',1.42)).toBeNull()
+})

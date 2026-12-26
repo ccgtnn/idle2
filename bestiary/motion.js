@@ -37,7 +37,13 @@ export const steps=16
 export function cadence(speed,boss){
  return speed>0?Math.min(4,Math.sqrt(speed)*(boss?.93:1.12)):0
 }
-export function rig(img,id){
+// Independently moving feelers, in the same atlas coordinates as feet.
+const feelers={
+ 0:[[94,43]],1:[[95,39],[83,41]],4:[[94,60],[66,77]],
+ 6:[[94,45]],7:[[93,50]],8:[[63,24],[95,25]],14:[[91,57]],
+ 15:[[93,53]],16:[[89,53]],18:[[95,54],[72,78]],22:[[87,53]]
+}
+export function rig(img,id,folds=[]){
  const w=416,n=w+2*pad, canvas=document.createElement('canvas')
  canvas.width=canvas.height=n
  const g=canvas.getContext('2d',{willReadFrequently:true})
@@ -47,7 +53,8 @@ export function rig(img,id){
  // stroke only. A padded frame keeps toes intact at maximum extension.
  const weights=new Float32Array(n*n),owner=new Uint8Array(n*n)
  const segments=[]
- tips[id].forEach(([x,y,r=18],index)=>{
+ const joints=[...tips[id],...(feelers[id]??[]).map(([x,y])=>[x,y,11])]
+ joints.forEach(([x,y,r=18],index)=>{
   const radius=Math.abs(r)*w/100,cx=pad+x*w/100,cy=pad+y*w/100
   const points=[]
   for(let v=Math.max(0,Math.floor(cy-radius));v<Math.min(n,cy+radius);v++)
@@ -58,16 +65,23 @@ export function rig(img,id){
     const weight=t*t*(3-2*t),i=v*n+u
     if(weight>weights[i]){weights[i]=weight;owner[i]=index;points.push(i)}
    }
-  segments.push({index,points,wing:r<0,side:index%2?-1:1})
+  segments.push({index,points,cx,cy,antenna:index>=tips[id].length,wing:r<0,side:index%2?-1:1})
  })
  const frames=[]
- for(let f=0;f<(id===21?1:steps);f++){
+ const count=id===21?1:steps
+ for(let f=0;f<count+(id===21?0:4);f++){
+  const curl=Math.max(0,(f-count+1)/4)
   const phase=f*2*Math.PI/steps,out=g.createImageData(n,n),pixels=new Uint32Array(out.data.buffer)
   pixels.set(source)
-  for(const {index,points,wing,side} of segments){
-   const swing=side*Math.sin(phase)
-   const dx=wing?5*swing:20*swing
-   const dy=wing?12*Math.cos(phase):8*swing-15*Math.max(0,side*Math.cos(phase))
+  for(const {index,points,wing,side,cx,cy,antenna} of segments){
+   const angle=phase+(antenna?.65:index*.12)
+   const swing=side*Math.sin(angle)
+   let dx=wing?6*swing:antenna?5*swing:24*swing
+   let dy=wing?16*Math.cos(phase):antenna?10*side*Math.cos(angle):9*swing-21*Math.max(0,side*Math.cos(angle))
+   if(curl){
+    dx=(n/2-cx)*.135*curl
+    dy=(n/2-cy)*.19*curl
+   }
    for(const i of points){
     if(owner[i]!==index)continue
     const k=weights[i]
@@ -78,7 +92,8 @@ export function rig(img,id){
   const frame=document.createElement('canvas')
   frame.width=frame.height=n
   frame.getContext('2d').putImageData(out,0,0)
-  frames.push(frame)
+  if(curl)folds.push(frame)
+  else frames.push(frame)
  }
  return frames
 }

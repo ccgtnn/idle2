@@ -14,6 +14,17 @@ try{
   assert(await page.locator('canvas').evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>200)))
  }
  await sprite(30)
+ const action=kind=>page.waitForSelector('canvas[data-action="'+kind+'"]')
+ await button('Замедлить')
+ await button('Удар')
+ await action('hit')
+ await button('Гибель')
+ await action('death')
+ await button('Пауза')
+ await button('Замедлить')
+ await button('Гибель')
+ await action('death')
+ await action('walk')
  assert.equal(await page.locator('.grid button').count(),32)
  // Validate the actual atlas used for thumbnails and motion, including eye highlights.
  await page.locator('.grid button i').evaluateAll(async icons=>{

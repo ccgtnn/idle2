@@ -61,3 +61,8 @@ section,article{padding:10px}.title{margin-bottom:8px}.title h2{font-size:22px;m
 .transport{gap:5px}.transport button{padding:7px 10px}
 .scene:not(.field) canvas{max-width:42vh;max-width:42dvh}
 }
+.actions{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px;margin-top:8px}
+.actions button{padding:6px 3px;min-width:0}
+.actions button:nth-child(2){color:#ffc0b6}
+.actions button.on{background:#354d50;border-color:var(--mint)}
+.actions button:nth-child(2).on{background:#582d39;border-color:#e69993}

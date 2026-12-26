@@ -3,6 +3,7 @@ import {computed,ref,onMounted,onUnmounted,watch} from 'vue'
 import {catalog,sheets,groups} from './catalog'
 import {rig,kinds,drawFx,placement,cadence,groundShadow,pad,steps} from './motion'
 import {onRoad,end} from '../src/modules/defense'
+import {reaction,fracture,debris} from './reactions'
 import forest from '../src/apps/game/defense/forest.webp'
 const index=ref(30),group=ref(0),drawer=ref(false),field=ref(false),paused=ref(false),tab=ref(0)
 const active=computed(()=>catalog[index.value])
@@ -12,6 +13,14 @@ const settings=ref(catalog.map(e=>({...e.defaults})))
 const cfg=computed(()=>settings.value[index.value])
 const notice=ref(''),zoom=ref(1),rate=ref(1),progress=ref(0)
 const play=ref(),file=ref()
+const action=ref(''),slow=ref(false)
+let elapsed=0,folds=[]
+function preview(kind){
+ action.value=kind
+ elapsed=0
+ paused.value=false
+ fire=-100
+}
 let images=[],frames=[],shadows=[],prev=-1,seconds=0,walk=0,fire=-100,stamp=0,handle=0,timer
 const basic=[['size','Размер',40,330,1,' px'],['pace','Скорость',0,16,.1,''],['hp','Здоровье',1,10000,1,''],['gold','Золото',0,200,1,'']]
 const fx=[['intensity','Яркость',0,100,1,'%'],['radius','Радиус',35,180,1,'%'],['duration','Длительность',300,2500,50,' мс']]
@@ -54,20 +63,26 @@ function adjust(key,min,max,step,e){
  e.target.value=cfg.value[key]
 }
 function select(i){
+ action.value=""
  index.value=i;drawer.value=false;progress.value=i===21?.45:0;fire=-100;walk=0;zoom.value=1
 }
 function next(dir){
  const list=filtered.value,at=list.findIndex(e=>e.i===index.value)
  select(list[at<0?0:(at+dir+list.length)%list.length].i)
 }
-function trigger(){fire=performance.now()}
+function trigger(){action.value="";fire=performance.now()}
 function paint(now){
  const g=play.value.getContext('2d'),v=cfg.value,id=index.value
- const dt=paused.value?0:Math.min((now-stamp)/1000,.06)*rate.value
+ const dt=paused.value?0:Math.min((now-stamp)/1000,.06)*(slow.value?.35:1)*(field.value&&!action.value?rate.value:1)
  stamp=now;seconds+=dt
- if(prev!==id){frames=rig(images[Math.floor(id/8)],id);shadows=frames.map(f=>groundShadow(f,id));prev=id;play.value.dataset.sprite=String(id)}
- walk=(walk+dt*cadence(v.pace,id>=24))%1
- if(field.value&&v.pace&&dt)progress.value=(progress.value+dt*v.pace*20/end)%1
+ if(prev!==id){folds=[];frames=rig(images[Math.floor(id/8)],id,folds);shadows=frames.map(f=>groundShadow(f,id));prev=id;play.value.dataset.sprite=String(id)}
+ const pose=reaction(action.value,elapsed)
+ if(pose)elapsed+=dt
+ else action.value=''
+ play.value.dataset.action=action.value||'walk'
+ const travel=pose?.death?0:dt
+ walk=(walk+travel*cadence(v.pace,id>=24))%1
+ if(field.value&&v.pace&&travel)progress.value=(progress.value+travel*v.pace*20/end)%1
  const w=g.canvas.width,h=g.canvas.height
  g.clearRect(0,0,w,h)
  const d=progress.value*end,p=onRoad(d)
@@ -82,13 +97,37 @@ function paint(now){
   g.translate(p.x,p.y)
   g.scale(flip,1)
   g.rotate(tilt)
+  g.globalAlpha=pose?.shadow??1
   g.drawImage(shadows[frame],x-margin,y-margin,extent,extent)
+  g.globalAlpha=1
  }else g.translate(w/2,h/2)
- g.save()
- if(id===21)g.scale(1,1+.018*Math.sin(seconds*3))
- g.drawImage(frames[frame],x-margin,y-margin,extent,extent)
- g.restore()
  g.translate(x+size/2,y+size/2)
+ g.save()
+ g.scale(size,size)
+ const phase=walk*2*Math.PI
+ const stride=id!==21&&v.pace&&!pose?.death
+ const kick=(pose?.kick??0)*(id>=24?.09:.17)
+ const fold=pose?.burst&&pose.opacity?0:pose?.fold??0
+ const curl=fold/4
+ const image=folds[fold-1]??frames[frame]
+ const span=extent/size
+ g.save()
+ g.translate(-kick,curl*.065-kick*.36-(stride?.012*Math.sin(phase)**2:0))
+ g.rotate(-kick*.62+(stride?.021*Math.sin(phase):0))
+ if(id===21)g.scale(1,1+.018*Math.sin(seconds*3))
+ if(pose?.burst)fracture(g,image,span,pose.burst)
+ if(!pose?.burst||pose.opacity){
+  g.globalAlpha=pose?.burst?pose.opacity:1
+  g.drawImage(image,-span/2,-span/2,span,span)
+  if(pose?.flash){
+   g.globalCompositeOperation='lighter'
+   g.globalAlpha=pose.flash
+   g.drawImage(image,-span/2,-span/2,span,span)
+  }
+ }
+ g.restore()
+ if(pose)debris(g,pose,v.color,id>=24)
+ g.restore()
  drawFx(g,v,(now-fire)/v.duration,size)
  g.restore()
  handle=requestAnimationFrame(paint)
@@ -129,8 +168,13 @@ const thumb=i=>({backgroundImage:'url('+sheets[Math.floor(i/8)]+')',backgroundPo
    <button :aria-label="paused?'Продолжить':'Пауза'" @click="paused=!paused">{{paused?'▶':'Ⅱ'}}</button>
    <input v-if="field" aria-label="Положение на пути" type="range" min="0" max="1" step=".001" v-model.number="progress">
    <input v-else aria-label="Увеличение" type="range" min=".7" max="1.45" step=".05" v-model.number="zoom">
-   <button v-if="field" @click="rate=rate===1?2:rate===2?4:1">×{{rate}}</button>
+   <button v-if="field" :disabled="slow||!!action" @click="rate=rate===1?2:rate===2?4:1">×{{rate}}</button>
    <button class="gold" @click="trigger">✦ Эффект</button>
+  </div>
+  <div class="actions">
+   <button :class="{on:action==='hit'}" @click="preview('hit')">Удар</button>
+   <button :class="{on:action==='death'}" @click="preview('death')">Гибель</button>
+   <button :aria-pressed="slow" :class="{on:slow}" @click="slow=!slow">Замедлить</button>
   </div>
   <div class="stats"><span v-for="[key,label] in basic">{{label}}<b>{{cfg[key]}}</b></span></div>
  </section>
