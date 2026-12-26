@@ -2,6 +2,7 @@
 import {computed,ref} from 'vue'
 import {lastStage,perRegion,territories} from '../../../core/territories'
 import type {Hero} from '../../../modules/defense'
+import {routes} from './routes'
 import TrailMark from './TrailMark.vue'
 import Battle from './Battle.vue'
 import mage from './defense-mage.webp'
@@ -15,10 +16,8 @@ const props=defineProps<{team:Hero[],cleared:number,variant?:number,atlas?:strin
 defineEmits<{close:[]}>()
 const region=ref(Math.floor(Math.min(lastStage-1,props.cleared)/perRegion))
 const chosen=ref(0),battle=ref(0)
-// Ground contact on the 1152 × 2048 artwork, measured at 450 × 800.
-const points=[[220,736],[156,674],[302,628],[239,553],[133,503],[257,448],
- [281,389],[145,336],[269,278],[222,220],[161,175],[268,105]]
-const stages=computed(()=>points.map(([x,y],i)=>{
+const route=computed(()=>routes[region.value])
+const stages=computed(()=>route.value.points.map(([x,y],i)=>{
  const id=region.value*perRegion+i+1
  return {id,x,y,boss:id%perRegion===0,done:id<=props.cleared,locked:!props.trial&&id>props.cleared+1}
 }))
@@ -38,6 +37,7 @@ function back(){
   <slot v-if="trial"/><span v-else>{{cleared}} / {{lastStage}}</span>
  </header>
  <div class="land">
+  <img class="terrain" :src="route.image" alt="" draggable="false"/>
   <button v-for="s of stages" :key="s.id" :disabled="s.locked" class="sigil"
    :class="{flag:!variant,done:s.done,boss:s.boss,current:s.id===cleared+1}"
    :aria-label="'Уровень '+s.id+(s.boss?' · Босс':'')+(s.done?' · Пройден':'')"
@@ -68,7 +68,8 @@ function back(){
 .journey span{font:12px system-ui}
 .journey header :deep(button),.journey button{cursor:pointer;min-width:42px;min-height:42px;color:inherit;background:#203c34;border:1px solid #b79760;border-radius:12px;font:22px Georgia}
 .journey button:disabled{opacity:.58;cursor:default}
-.land{position:relative;align-self:center;width:min(100vw,calc((100dvh - 114px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*0.5625));aspect-ratio:9/16;background:url('./map.webp') center/cover}
+.land{position:relative;align-self:center;width:min(100vw,calc((100dvh - 114px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*0.5625));aspect-ratio:9/16;background:#081815}
+.terrain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .land .sigil{position:absolute;translate:-50% -50%;width:12%;min-width:44px;min-height:44px;aspect-ratio:1;border:none;background:none;padding:0;color:#7cfff1;touch-action:manipulation}
 .land .sigil.flag{height:9.5%;width:12.5%;min-height:0;aspect-ratio:auto;translate:-36% -85%}
 .flag :deep(.banner){translate:-14% 35%}

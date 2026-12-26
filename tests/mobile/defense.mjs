@@ -29,7 +29,24 @@ export default async function({page,click}){
  await page.getByText('Выбери место для защитницы').waitFor()
  await page.getByLabel('Пауза').click()
  await click('К карте')
- for(let i=1;i<8;i++)await page.getByLabel('Следующий регион').click()
+ const maps=new Set()
+ for(let region=0;region<8;region++){
+  if(region)await page.getByLabel('Следующий регион').click()
+  const src=await page.locator('.land .terrain').evaluate(async img=>{
+   await img.decode()
+   if(img.naturalWidth*16!==img.naturalHeight*9)throw Error('Unexpected campaign aspect ratio')
+   return img.currentSrc
+  })
+  maps.add(src)
+  const ids=await page.locator('.sigil').evaluateAll(buttons=>buttons.map(button=>{
+   const {left,top,width,height}=button.getBoundingClientRect()
+   if(document.elementFromPoint(left+width/2,top+height/2)?.closest('button')!==button)
+    throw Error('Unreachable stage '+button.getAttribute('aria-label'))
+   return Number(button.getAttribute('aria-label').split(' ')[1])
+  }))
+  if(ids.length!==12||ids.some((id,i)=>id!==region*12+i+1))throw Error('Wrong campaign route')
+ }
+ if(maps.size!==8)throw Error('Repeated campaign artwork')
  await page.getByLabel('Уровень 96 · Босс').click()
  await click('В бой')
  await page.locator('.base').first().waitFor({timeout:30000})
