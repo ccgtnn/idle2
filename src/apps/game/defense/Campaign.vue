@@ -39,7 +39,7 @@ function back(){
  </header>
  <div class="land">
   <button v-for="s of stages" :key="s.id" :disabled="s.locked" class="sigil"
-   :class="{done:s.done,boss:s.boss,current:s.id===cleared+1}"
+   :class="{flag:!variant,done:s.done,boss:s.boss,current:s.id===cleared+1}"
    :aria-label="'Уровень '+s.id+(s.boss?' · Босс':'')+(s.done?' · Пройден':'')"
    :style="{left:s.x/4.5+'%',top:s.y/8+'%'}" @click="chosen=s.id">
    <TrailMark :variant="variant" :boss="s.boss" :done="s.done" :current="s.id===cleared+1"/>
@@ -70,6 +70,8 @@ function back(){
 .journey button:disabled{opacity:.58;cursor:default}
 .land{position:relative;align-self:center;width:min(100vw,calc((100dvh - 114px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*0.5625));aspect-ratio:9/16;background:url('./map.webp') center/cover}
 .land .sigil{position:absolute;translate:-50% -50%;width:12%;min-width:44px;min-height:44px;aspect-ratio:1;border:none;background:none;padding:0;color:#7cfff1;touch-action:manipulation}
+.land .sigil.flag{height:9.5%;width:12.5%;min-height:0;aspect-ratio:auto;translate:-36% -85%}
+.flag :deep(.banner){translate:-14% 35%}
 .land .sigil:disabled{opacity:1}
 .land .sigil:active:enabled{filter:brightness(1.25)}
 .shade{position:absolute;inset:0;background:#020e16ba;display:grid;place-items:center}

@@ -1,5 +1,9 @@
 export default async function({page,click}){
  if(await page.locator('.guide').count())throw Error('Unexpected guide')
+ await page.getByRole("button",{name:"Метки ✦"}).click()
+ const markers=page.locator(".sigil .banner img")
+ if(await markers.evaluateAll(images=>new Set(images.map(img=>img.src)).size)!==3)throw Error("Expected three flag states")
+ for(let i=0;i<7;i++)await page.locator(".journey header button").click()
  await page.getByLabel("Уровень 1",{exact:true}).click()
  await click("В бой")
  await page.locator('.base').first().waitFor({timeout:30000})
