@@ -80,8 +80,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-in
 
 .hero.fairy{height:22cqw;aspect-ratio:1;overflow:hidden;animation:none;bottom:39%}
 .hero.fairy img{display:block;width:800%;height:100%;max-width:none}
-.hero.mage,.hero.bomber{height:22.8cqw;aspect-ratio:1;bottom:29%;overflow:hidden;animation:none}
-.hero.mage img,.hero.bomber img{display:block;width:800%;height:100%;max-width:none}
+.hero.trapper,.hero.mage,.hero.bomber{height:22.8cqw;aspect-ratio:1;bottom:29%;overflow:hidden;animation:none}
+.hero.trapper img,.hero.mage img,.hero.bomber img{display:block;width:800%;height:100%;max-width:none}
 .hero.bomber i{position:absolute;width:1cqw;aspect-ratio:1;background:#fffbd0;border-radius:50%;box-shadow:0 0 .6cqw .35cqw #ffba28,0 0 1.4cqw .8cqw #ff5700;animation:fuse .1s infinite alternate}
 @keyframes fuse{to{scale:.55;translate:0 -.28cqw}}
 /* Bugs 0, effects 1, defender buttons 2. Keep the layer on .field .pad. */
@@ -109,6 +109,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-in
 
 .foot .next{display:none!important}
 
-.foot .countdown{flex:none;display:grid;place-items:center;width:9.5cqw;aspect-ratio:1;border-radius:50%;font:bold 4.3cqw system-ui;font-variant-numeric:tabular-nums;color:#ffdf91;background:radial-gradient(closest-side,#0c2330 77%,transparent 81%),conic-gradient(currentColor var(--remaining),#334550 0)}
-.foot .countdown.urgent{color:#ff9760}
+.field .countdown{position:absolute;translate:-50% -50%;z-index:4;pointer-events:none;box-shadow:0 0 0 .4cqw #351338,0 0 2cqw #a447f2;display:grid;place-items:center;width:9.5cqw;aspect-ratio:1;border-radius:50%;font:bold 4.3cqw system-ui;font-variant-numeric:tabular-nums;color:#ffdf91;background:radial-gradient(closest-side,#0c2330 77%,transparent 81%),conic-gradient(currentColor var(--remaining),#334550 0)}
+.field .countdown.urgent{color:#ff9760}
 .panel button.fund{width:100%;font-size:3.5cqw;color:#ffdf91}
+
+.field .alertTD{left:30%;width:68%;font-size:3.2cqw}

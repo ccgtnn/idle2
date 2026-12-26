@@ -1,7 +1,5 @@
 export default async function({page,click}){
- await page.locator(".guide").click()
- await page.locator('.radiant').getByText('×8').waitFor()
- await click("Закрыть")
+ if(await page.locator('.guide').count())throw Error('Unexpected guide')
  await page.getByLabel("Уровень 1",{exact:true}).click()
  await click("В бой")
  await page.locator('.base').first().waitFor({timeout:30000})
@@ -19,6 +17,9 @@ export default async function({page,click}){
  await page.getByLabel('Закрыть',{exact:true}).click()
  await click('В бой')
  await page.locator('.bug').first().waitFor()
+ await page.getByRole('timer').waitFor({timeout:30000})
+ if(await page.locator('.foot [role=timer]').count())throw Error('Timer still in footer')
+ await click('Сейчас')
  await page.getByLabel('Пауза').click()
  await click('Начать заново')
  await page.getByText('Выбери место для защитницы').waitFor()

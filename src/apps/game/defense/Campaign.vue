@@ -30,12 +30,12 @@ function back(){
 <template>
 <Battle v-if="battle" :stage="battle" :team="team" :trial="trial" :atlas="atlas"
  :ranger="ranger" :mage="mage" :fairy="fairy" :bomber="bomber" :artillery="artillery"
- :save="save?()=>save!(battle):undefined" @close="back"><template #preview><slot :map="false"/></template></Battle>
+ :save="save?()=>save!(battle):undefined" @close="back"/>
 <section v-else class="journey">
  <header>
   <button v-if="!trial" aria-label="В окрестности" @click="$emit('close')">←</button>
   <div><strong>{{territories[region][0]}}</strong><small>{{territories[region][1]}}</small></div>
-  <slot v-if="trial" :map="true"/><span v-else>{{cleared}} / {{lastStage}}</span>
+  <slot v-if="trial"/><span v-else>{{cleared}} / {{lastStage}}</span>
  </header>
  <div class="land">
   <button v-for="s of stages" :key="s.id" :disabled="s.locked" class="sigil"

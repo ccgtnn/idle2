@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import {ref,computed,onMounted,onUnmounted} from 'vue'
-import {type Hero,queenAction,queenKind,roadLine,pads,skills,bugs,waves,start,step,place,sell,launch,upgrade,free,power,range,price} from '../../../modules/defense'
+import {type Hero,queenAction,queenKind,onRoad,roadLine,pads,skills,bugs,waves,start,step,place,sell,launch,upgrade,free,power,range,price} from '../../../modules/defense'
 import {loadRanger,rangerMotion} from './ranger'
 import {windupMotion} from './bomber'
 import {loadStrip} from './strip'
 import {fairyMotion} from './fairy'
 import {effects} from './effects'
+import trapArt from './defense-trapper.webp'
 import ruins from './ruins.webp'
 import Stars from './Stars.vue'
 import {art,strides} from './art'
@@ -24,7 +25,7 @@ const artilleryUnits=computed(()=>{
  return state.units.map((u,i)=>{
   if(!u||u.hero.skill!==4)return
   const pose=active?catapult.poses.get(u):undefined
-  return {side:pose?.side??1,frame:pose?.frame||Number((beat.value+i)%18>12)}
+  return {side:pose?.side??1,frame:pose?.frame||Number((beat.value+3*i)%14>=9)}
  })
 })
 const magic=ref(''),caster=windupMotion(5)
@@ -35,7 +36,7 @@ const mages=computed(()=>{
  return state.units.map((u,i)=>{
   if(!u||u.hero.skill!==5)return
   const pose=active?caster.poses.get(u):undefined
-  return {side:pose?.side??1,frame:pose?.frame||Number((beat.value+i)%22===18)}
+  return {side:pose?.side??1,frame:pose?.frame||Number((beat.value+3*i)%16>=11)}
  })
 })
 const fuse=['','','76% 26%','19% 28%','18% 22%','80% 42%']
@@ -59,11 +60,25 @@ const flyers=computed(()=>{
   return {side:pose?.side??1,frame:pose?.frame||[0,1,0,2][(beat.value+i)%4]}
  })
 })
+const trapper=windupMotion(2)
+const trappers=computed(()=>{
+ const state=b.value
+ const active=state.phase==='fight'&&state.tick>0
+ return state.units.map((u,i)=>{
+  if(!u||u.hero.skill!==2)return
+  const pose=active?trapper.poses.get(u):undefined
+  return {side:pose?.side??1,frame:pose?.frame||Number((beat.value+i*3)%17>=12)}
+ })
+})
 const motion=rangerMotion()
 const poses=computed(()=>{
  const state=b.value
- if(!archer.value||state.phase!=='fight'||!state.tick)return []
- return state.units.map(u=>u&&motion.poses.get(u))
+ const active=state.phase==='fight'&&state.tick>0
+ return state.units.map((u,i)=>{
+  if(!u||u.hero.skill!==0)return
+  const pose=active?motion.poses.get(u):undefined
+  return {side:pose?.side??1,frame:pose?.frame||Number((beat.value+3*i)%17>=12)}
+ })
 })
 const unit=computed(()=>b.value.units[selected.value])
 const preview=computed(()=>{
@@ -99,6 +114,7 @@ function facing(angle:number){
  return {scale:dx<0?'-1 1':'1 1',transform:'rotate('+Math.max(-.62,Math.min(.62,pitch))+'rad)'}
 }
 const xy=(p:{x:number,y:number})=>({left:p.x/11.52+'%',top:p.y/20.48+'%'})
+const entrance=xy(onRoad(0))
 function choose(id:string){
  const i=selected.value
  place(b.value,i,id)
@@ -136,7 +152,7 @@ async function save(){
 }
 onMounted(async()=>{
  document.addEventListener('visibilitychange',hide)
- animator=effects(canvas.value!,s=>caster.origin(s)??catapult.origin(s)??thrower.origin(s)??flight.origin(s)??motion.origin(s),i=>mages.value[i])
+ animator=effects(canvas.value!,s=>trapper.origin(s)??caster.origin(s)??catapult.origin(s)??thrower.origin(s)??flight.origin(s)??motion.origin(s),i=>mages.value[i])
  let elapsed=0
  function frame(now:number){
   timer=requestAnimationFrame(frame)
@@ -144,7 +160,7 @@ onMounted(async()=>{
   const dt=Math.min(80,realMs)
   last=now
   if(pause.value||selected.value>=0||document.hidden)return
-  if(wings.value||bombs.value||magic.value){
+  if(ready.value){
    elapsed+=dt
    beat.value=Math.floor(elapsed/130)
   }
@@ -158,6 +174,7 @@ onMounted(async()=>{
    while(carry>=50&&b.value.phase==='fight'){
     carry-=50
     step(b.value)
+    trapper.update(b.value)
     if(archer.value)motion.update(b.value)
     if(wings.value)flight.update(b.value)
     if(artilleryStrip.value)catapult.update(b.value)
@@ -221,7 +238,10 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
  <button v-for="(p,i) in pads" :key="i" class="pad" :aria-label="'Позиция '+(i+1)" :style="xy(p)" @click="inspect(i)">
   <img class="plinth" :class="{base:ready}" :src="ruins" alt="">
   <template v-if="b.units[i]">
-   <div v-if="mages[i]" class="hero mage" :style="{scale:mages[i]!.side+' 1'}">
+   <div v-if="trappers[i]" class="hero trapper" :style="{scale:trappers[i]!.side+' 1'}">
+    <img :src="trapArt" alt="Ловчая" :data-frame="trappers[i]!.frame" :style="{transform:'translateX(-'+trappers[i]!.frame*12.5+'%)'}">
+   </div>
+   <div v-else-if="mages[i]" class="hero mage" :style="{scale:mages[i]!.side+' 1'}">
     <img :src="magic" alt="Чародейка" :data-frame="mages[i]!.frame" :style="{transform:'translateX(-'+mages[i]!.frame*12.5+'%)'}">
    </div>
    <div v-else-if="artilleryUnits[i]" class="hero artillery" :style="{scale:artilleryUnits[i]!.side+' 1'}">
@@ -257,11 +277,11 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
  <canvas ref="canvas" aria-hidden="true"/>
  <div v-if="selected<0&&!b.wave&&!b.units.some(Boolean)" class="hint">{{team.length?'Выбери место для защитницы':'Сначала призови героиню на Алтаре'}}</div>
  <button v-if="trialAvailable" class="trial" @click="trial">Проба босса · волна 15</button>
+  <div v-if="remaining" class="countdown" role="timer" :class="{urgent:remaining<=3000}"
+   :style="{...entrance,'--remaining':remaining/breakMs*100+'%'}" :aria-label="'До волны '+(b.wave+1)+' · '+Math.ceil(remaining/1000)+' с'">{{Math.ceil(remaining/1000)}}</div>
  <div v-if="!queen" class="foot barTD">
   <div class="trim" aria-hidden="true"><i v-for="n in 4" :key="n"/><b/></div>
-  <div v-if="remaining" class="countdown" role="timer" :class="{urgent:remaining<=3000}"
-   :style="{'--remaining':remaining/breakMs*100+'%'}" :aria-label="'До волны '+(b.wave+1)+' · '+Math.ceil(remaining/1000)+' с'">{{Math.ceil(remaining/1000)}}</div>
-  <div v-else class="location-badge"  :title="campaignArea" :aria-label="campaignArea"></div>
+  <div class="location-badge"  :title="campaignArea" :aria-label="campaignArea"></div>
   <div class="incoming">
    <span v-for="{k,count} in preview" :key="k"><img :alt="bugs[k]" :class="{crowned:k===queenKind}" :src="swarm[k===queenKind?5:k]"><b>×{{count}}</b></span>
   </div>
@@ -318,7 +338,6 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
    <p v-if="status">{{status}}</p>
    <button v-if="status.startsWith('Повторить')" @click="save">Сохранить</button>
    <template v-if="pause"><button class="go" @click="pause=false">Продолжить</button><button @click="numbers=!numbers">Числа урона · {{numbers?'да':'нет'}}</button></template>
-   <slot v-if="pause" name="preview"/>
    <button :disabled="status==='Сохранение…'" @click="reset">Начать заново</button>
    <button v-if="stage" :disabled="status==='Сохранение…'" @click="emit('close')">К карте</button>
   </div>
