@@ -48,7 +48,22 @@ export function rig(img,id,folds=[]){
  canvas.width=canvas.height=n
  const g=canvas.getContext('2d',{willReadFrequently:true})
  g.drawImage(img,id%4*w,Math.floor(id%8/4)*w,w,w,pad,pad,w,w)
- const raw=g.getImageData(0,0,n,n),source=new Uint32Array(raw.data.buffer)
+ const raw=g.getImageData(0,0,n,n)
+ const frames=[]
+ for(const [pixels,curl] of poses(raw.data.slice(),id)){
+  const frame=document.createElement('canvas')
+  frame.width=frame.height=n
+  raw.data.set(new Uint8ClampedArray(pixels.buffer))
+  frame.getContext('2d').putImageData(raw,0,0)
+  if(curl)folds.push(frame)
+  else frames.push(frame)
+ }
+ return frames
+}
+
+// Also used offline to bake the combat sheet. No canvas allocation in battle.
+export function* poses(data,id){
+ const w=416,n=w+2*pad,source=new Uint32Array(data.buffer,data.byteOffset,n*n)
  // Swing the distal joints in opposing groups. The foot lifts on its forward
  // stroke only. A padded frame keeps toes intact at maximum extension.
  const weights=new Float32Array(n*n),owner=new Uint8Array(n*n)
@@ -67,12 +82,10 @@ export function rig(img,id,folds=[]){
    }
   segments.push({index,points,cx,cy,antenna:index>=tips[id].length,wing:r<0,side:index%2?-1:1})
  })
- const frames=[]
  const count=id===21?1:steps
  for(let f=0;f<count+(id===21?0:4);f++){
   const curl=Math.max(0,(f-count+1)/4)
-  const phase=f*2*Math.PI/steps,out=g.createImageData(n,n),pixels=new Uint32Array(out.data.buffer)
-  pixels.set(source)
+  const phase=f*2*Math.PI/steps,pixels=source.slice()
   for(const {index,points,wing,side,cx,cy,antenna} of segments){
    const angle=phase+(antenna?.65:index*.12)
    const swing=side*Math.sin(angle)
@@ -89,13 +102,8 @@ export function rig(img,id,folds=[]){
     pixels[i]=u<0||u>=n?0:source[v*n+u]??0
    }
   }
-  const frame=document.createElement('canvas')
-  frame.width=frame.height=n
-  frame.getContext('2d').putImageData(out,0,0)
-  if(curl)folds.push(frame)
-  else frames.push(frame)
+  yield [pixels,curl]
  }
- return frames
 }
 
 // Project the current silhouette onto the road, compressed around the feet.

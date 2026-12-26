@@ -50,4 +50,10 @@ export default async function({page,click}){
  await page.getByLabel('Уровень 96 · Босс').click()
  await click('В бой')
  await page.locator('.base').first().waitFor({timeout:30000})
+ await click('Быстрый бой')
+ await page.waitForFunction(()=>[...document.querySelectorAll('.bug[data-hit] .carapace')].some(el=>{
+  const style=getComputedStyle(el)
+  return style.filter.includes('sepia')&&style.backgroundImage!=='none'&&el.clientWidth>0
+ }),null,{timeout:15000})
+ await page.getByRole('timer').waitFor({timeout:30000})
 }

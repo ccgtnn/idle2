@@ -3,7 +3,7 @@ import {computed,ref,onMounted,onUnmounted,watch} from 'vue'
 import {catalog,sheets,groups} from './catalog'
 import {rig,kinds,drawFx,placement,cadence,groundShadow,pad,steps} from './motion'
 import {onRoad,end} from '../src/modules/defense'
-import {reaction,fracture,debris} from './reactions'
+import {reaction,fracture,debris,hitTint} from '../src/apps/game/defense/reactions'
 import forest from '../src/apps/game/defense/forest.webp'
 const index=ref(30),group=ref(0),drawer=ref(false),field=ref(false),paused=ref(false),tab=ref(0)
 const active=computed(()=>catalog[index.value])
@@ -106,27 +106,22 @@ function paint(now){
  g.scale(size,size)
  const phase=walk*2*Math.PI
  const stride=id!==21&&v.pace&&!pose?.death
- const kick=(pose?.kick??0)*(id>=24?.09:.17)
+ g.canvas.style.filter=pose&&!pose.death?hitTint:''
  const fold=pose?.burst&&pose.opacity?0:pose?.fold??0
  const curl=fold/4
  const image=folds[fold-1]??frames[frame]
  const span=extent/size
  g.save()
- g.translate(-kick,curl*.065-kick*.36-(stride?.012*Math.sin(phase)**2:0))
- g.rotate(-kick*.62+(stride?.021*Math.sin(phase):0))
+ g.translate(0,curl*.065-(stride?.012*Math.sin(phase)**2:0))
+ g.rotate((stride?.021*Math.sin(phase):0))
  if(id===21)g.scale(1,1+.018*Math.sin(seconds*3))
  if(pose?.burst)fracture(g,image,span,pose.burst)
  if(!pose?.burst||pose.opacity){
   g.globalAlpha=pose?.burst?pose.opacity:1
   g.drawImage(image,-span/2,-span/2,span,span)
-  if(pose?.flash){
-   g.globalCompositeOperation='lighter'
-   g.globalAlpha=pose.flash
-   g.drawImage(image,-span/2,-span/2,span,span)
-  }
  }
  g.restore()
- if(pose)debris(g,pose,v.color,id>=24)
+ if(pose?.death)debris(g,pose,v.color,id>=24)
  g.restore()
  drawFx(g,v,(now-fire)/v.duration,size)
  g.restore()
