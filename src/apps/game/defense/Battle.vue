@@ -77,6 +77,10 @@ function inspect(i:number){
 }
 const sizes=[88,82,116,134,104,121,190]
 const queen=computed(()=>b.value.enemies.find(e=>e.brood))
+const campaignAreas=['Тёмная опушка','Заражённый ручей','Разлом скверны','Старый тракт','Гнездовье роя']
+const waveBriefs=['Первые рабочие жуки проверяют оборону.','Бегуны ускоряют поток на поворотах.','Панцирники требуют точного распределения урона.','Рогачи опасны при прорыве к воротам.','Кислотники временно ослабляют башни.','Резаки набирают скорость после ранения.','Матка роя открывает новое гнездовье.']
+const campaignArea=computed(()=>campaignAreas[Math.min(4,Math.floor(b.value.wave/3))])
+const waveBrief=computed(()=>waveBriefs[Math.min(waveBriefs.length-1,b.value.wave)])
 const finalReady=computed(()=>b.value.wave===waves.length-1&&b.value.phase==='ready')
 const trialAvailable=computed(()=>props.trial&&!b.value.wave&&!b.value.units.some(Boolean)&&selected.value<0)
 function trial(){
@@ -165,6 +169,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
  </div>
  <div class="hud barTD">
   <div class="trim" aria-hidden="true"><i v-for="n in 4" :key="n"/><b/></div>
+  <div class="campaign-label"><b>{{campaignArea}}</b><small>{{waveBrief}}</small></div>
   <div class="resources">
    <span :key="'life'+b.lives" :aria-label="'Здоровье '+b.lives"><i class="heart"/>{{b.lives}}</span>
    <span :key="'gold'+b.gold" :aria-label="'Золото '+b.gold"><i class="coin"/>{{b.gold}}</span>

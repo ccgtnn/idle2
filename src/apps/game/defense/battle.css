@@ -93,3 +93,6 @@ canvas{z-index:1}
 
 .hero.artillery{height:22.8cqw;aspect-ratio:1;bottom:31%;overflow:hidden;animation:none}
 .hero.artillery img{display:block;width:800%;height:100%;max-width:none}
+
+.campaign-label{position:absolute;left:18%;top:1.1cqw;display:grid;gap:.15cqw;max-width:43%;pointer-events:none;text-shadow:0 1px 2px #071018}
+.campaign-label b{font-size:2.65cqw;color:#ffe9a6}.campaign-label small{font-size:1.65cqw;color:#d8eee2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
