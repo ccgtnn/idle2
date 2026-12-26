@@ -10,7 +10,7 @@
 .hint{position:absolute;top:9%;left:50%;transform:translateX(-50%);padding:2cqw;white-space:nowrap;font-size:3.8cqw;pointer-events:none}
 .pad,.ring,.bug{position:absolute;transform:translate(-50%,-50%)}
 .field .pad{z-index:1;width:14%;aspect-ratio:1;border:none;padding:0;background:none;overflow:visible;display:grid;place-items:center;font-size:3cqw}
-.base{position:absolute;width:100%;filter:drop-shadow(0 .7cqw .6cqw #22301788)}
+.pad .plinth{position:absolute;width:103%;filter:drop-shadow(0 .7cqw .6cqw #22301788)}
 .pad span,.pad small,.pad strong{position:relative;text-shadow:0 1px 3px black}
 .pad span{font-size:7cqw;color:#fff3aa;text-shadow:0 0 6px #d37809,0 1px 2px #813}
 .hero{position:absolute;bottom:38%;height:18.6cqw;max-width:none;filter:drop-shadow(0 .6cqw .5cqw #0006)}

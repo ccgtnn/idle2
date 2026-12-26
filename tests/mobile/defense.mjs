@@ -10,7 +10,7 @@ export default async function({page,click}){
  await page.locator('.bug').first().waitFor()
  await page.getByLabel('Пауза').click()
  await click('Начать заново')
- await page.getByText('Нажми + и поставь защитницу').waitFor()
+ await page.getByText('Нажми на кристалл для призыва').waitFor()
  await page.getByLabel('Пауза').click()
  await click('К карте')
  for(let i=1;i<8;i++)await page.getByLabel('Следующий регион').click()

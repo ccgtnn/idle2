@@ -1,5 +1,4 @@
 import swarm from './swarm.webp'
-import stone from './stone.webp'
 async function image(src:string){
  const img=new Image()
  img.src=src
@@ -48,7 +47,7 @@ async function split(src:string,cols:number,rows:number){
   return out.toDataURL('image/webp',.92)
  })
 }
-export const art=(cast?:string)=>Promise.all([split(swarm,3,2),split(stone,1,1),cast?split(cast,3,2):Promise.resolve([] as string[])])
+export const art=(cast?:string)=>Promise.all([split(swarm,3,2),cast?split(cast,3,2):Promise.resolve([] as string[])])
 
 // Articulated feet in trim-relative coordinates. The shell stays rigid.
 // Each tuple is the upper joint, end of limb, and width of the distal segment.

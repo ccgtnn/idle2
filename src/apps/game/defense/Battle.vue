@@ -6,11 +6,12 @@ import {windupMotion} from './bomber'
 import {loadStrip} from './strip'
 import {fairyMotion} from './fairy'
 import {effects} from './effects'
+import Plinth from './Plinth.vue'
 import {art,strides} from './art'
 const props=defineProps<{stage?:number,team:Hero[],mage?:string,artillery?:string,bomber?:string,fairy?:string,ranger?:string,atlas?:string,trial?:boolean,save?:()=>Promise<void>}>()
 const emit=defineEmits<{close:[]}>()
 const b=ref(start(props.team,props.stage)),selected=ref(-1),pause=ref(false),speed=ref(1),numbers=ref(true)
-const swarm=ref<string[]>([]),stone=ref(''),sprites=ref<string[]>([]),status=ref('')
+const swarm=ref<string[]>([]),ready=ref(false),sprites=ref<string[]>([]),status=ref('')
 const archer=ref('')
 const wings=ref(''),beat=ref(0),flight=fairyMotion()
 const bombs=ref(''),thrower=windupMotion(3)
@@ -149,13 +150,13 @@ onMounted(async()=>{
  }
  timer=requestAnimationFrame(frame)
  try{
-  const [[a,c,d],sheet,fly,bomb,mageStrip,artStrip]=await Promise.all([art(props.atlas),props.ranger?loadRanger(props.ranger).catch(()=>''):'',props.fairy?loadStrip(props.fairy).catch(()=>''):'',props.bomber?loadStrip(props.bomber,218).catch(()=>''):'',props.mage?loadStrip(props.mage,235).catch(()=>''):'',props.artillery?loadStrip(props.artillery,235).catch(()=>''):''])
+  const [[a,d],sheet,fly,bomb,mageStrip,artStrip]=await Promise.all([art(props.atlas),props.ranger?loadRanger(props.ranger).catch(()=>''):'',props.fairy?loadStrip(props.fairy).catch(()=>''):'',props.bomber?loadStrip(props.bomber,218).catch(()=>''):'',props.mage?loadStrip(props.mage,235).catch(()=>''):'',props.artillery?loadStrip(props.artillery,235).catch(()=>''):''])
   artilleryStrip.value=artStrip
   magic.value=mageStrip
   bombs.value=bomb
   wings.value=fly
   archer.value=sheet
-  walk.value=await strides(a);swarm.value=a;stone.value=c[0];sprites.value=d
+  walk.value=await strides(a);swarm.value=a;ready.value=true;sprites.value=d
  }catch{status.value='Ошибка загрузки графики'}
 })
 onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visibilitychange',hide)})
@@ -195,7 +196,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
   </svg>
  </template>
  <button v-for="(p,i) in pads" :key="i" class="pad" :aria-label="'Позиция '+(i+1)" :style="xy(p)" @click="inspect(i)">
-  <img v-if="stone" :src="stone" class="base" alt="">
+  <Plinth :class="{base:ready}" :empty="!b.units[i]&&selected!==i" :index="i"/>
   <template v-if="b.units[i]">
    <div v-if="mages[i]" class="hero mage" :style="{scale:mages[i]!.side+' 1'}">
     <img :src="magic" alt="Чародейка" :data-frame="mages[i]!.frame" :style="{transform:'translateX(-'+mages[i]!.frame*12.5+'%)'}">
@@ -221,7 +222,6 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
    <img v-if="atlas||candidate.image" class="hero ghost" :class="{portrait:!atlas}" :src="atlas?sprites[candidate.skill]:candidate.image" alt="">
    <strong v-else>{{candidate.name}}</strong>
   </template>
-  <span v-else class="summon" :style="{animationDelay:-i*.34+'s'}">+</span>
  </button>
  <div v-for="e in b.enemies" :key="e.id" class="bug" :class="{queen:!!e.brood,red:e.brood?.rage,charge:e.brood&&e.brood.clock>=(e.brood.rage?48:78)}" :style="{...xy(e),width:sizes[e.k]/11.52+'%'}">
   <div v-if="e.brood" class="wings" :style="facing(e.angle)"><i/><i/></div>
@@ -232,7 +232,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
   <i v-if="!e.brood&&e.hp<e.max" :style="{width:e.hp/e.max*100+'%'}"/>
  </div>
  <canvas ref="canvas" aria-hidden="true"/>
- <div v-if="selected<0&&!b.wave&&!b.units.some(Boolean)" class="hint">{{team.length?'Нажми + и поставь защитницу':'Сначала призови героиню на Алтаре'}}</div>
+ <div v-if="selected<0&&!b.wave&&!b.units.some(Boolean)" class="hint">{{team.length?'Нажми на кристалл для призыва':'Сначала призови героиню на Алтаре'}}</div>
  <button v-if="trialAvailable" class="trial" @click="trial">Проба босса · волна 15</button>
  <div v-if="!queen" class="foot barTD">
   <div class="trim" aria-hidden="true"><i v-for="n in 4" :key="n"/><b/></div>
@@ -240,7 +240,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
   <div class="incoming">
    <span v-for="{k,count} in preview" :key="k"><img :alt="bugs[k]" :class="{crowned:k===queenKind}" :src="swarm[k===queenKind?5:k]"><b>×{{count}}</b></span>
   </div>
-  <button class="go" :disabled="!stone||!b.units.some(Boolean)||b.phase!=='ready'" @click="launch(b)">{{b.phase==='fight'?b.spawn+' / '+waves[b.wave-1].length:'В бой'}}</button>
+  <button class="go" :disabled="!ready||!b.units.some(Boolean)||b.phase!=='ready'" @click="launch(b)">{{b.phase==='fight'?b.spawn+' / '+waves[b.wave-1].length:'В бой'}}</button>
  </div>
  <div v-if="selected>=0" class="veil" :class="{upper:pads[selected].y>1080}" @click.self="selected=-1">
   <div class="panel">

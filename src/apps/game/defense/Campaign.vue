@@ -2,6 +2,7 @@
 import {computed,ref} from 'vue'
 import {lastStage,perRegion,territories} from '../../../core/territories'
 import type {Hero} from '../../../modules/defense'
+import TrailMark from './TrailMark.vue'
 import Battle from './Battle.vue'
 import mage from './defense-mage.webp'
 import artillery from './defense-artillery.webp'
@@ -14,7 +15,9 @@ const props=defineProps<{team:Hero[],cleared:number,atlas?:string,trial?:boolean
 defineEmits<{close:[]}>()
 const region=ref(Math.floor(Math.min(lastStage-1,props.cleared)/perRegion))
 const chosen=ref(0),battle=ref(0)
-const points=[[50,94],[30,85],[55,80],[72,74],[39,67],[48,59],[66,53],[36,45],[54,38],[63,30],[40,23],[50,10]]
+// Ground contact on the 1152 × 2048 artwork, measured at 450 × 800.
+const points=[[220,736],[156,674],[302,628],[239,553],[133,503],[257,448],
+ [281,389],[145,336],[269,278],[222,220],[161,175],[268,105]]
 const stages=computed(()=>points.map(([x,y],i)=>{
  const id=region.value*perRegion+i+1
  return {id,x,y,boss:id%perRegion===0,done:id<=props.cleared,locked:!props.trial&&id>props.cleared+1}
@@ -38,7 +41,9 @@ function back(){
   <button v-for="s of stages" :key="s.id" :disabled="s.locked" class="sigil"
    :class="{done:s.done,boss:s.boss,current:s.id===cleared+1}"
    :aria-label="'Уровень '+s.id+(s.boss?' · Босс':'')+(s.done?' · Пройден':'')"
-   :style="{left:s.x+'%',top:s.y+'%'}" @click="chosen=s.id"/>
+   :style="{left:s.x/4.5+'%',top:s.y/8+'%'}" @click="chosen=s.id">
+   <TrailMark :boss="s.boss" :done="s.done" :current="s.id===cleared+1"/>
+  </button>
  </div>
  <footer>
   <button aria-label="Предыдущий регион" :disabled="!region" @click="region--">‹</button>
@@ -63,15 +68,11 @@ function back(){
 .journey button{cursor:pointer;min-width:42px;min-height:42px;color:inherit;background:#203c34;border:1px solid #b79760;border-radius:12px;font:22px Georgia}
 .journey button:disabled{opacity:.58;cursor:default}
 .land{position:relative;align-self:center;width:min(100vw,calc((100dvh - 114px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*0.5625));aspect-ratio:9/16;background:url('./map.webp') center/cover}
-.land .sigil{position:absolute;translate:-50% -50%;width:18%;min-width:40px;min-height:40px;aspect-ratio:1;border:none;background:transparent none 100% 0/200% 200% no-repeat;border-radius:0;padding:0}
-.land .sigil::before{content:"";position:absolute;inset:0;background:inherit;background-image:url('./nodes.webp')}
-.land .boss{background-position:100% 100%;width:22%}
-.land .sigil:disabled:not(.boss){background-position:0 0}
-.land .sigil:disabled{filter:grayscale(.8);opacity:.88}
-.land .done{background-position:0 100%}
-@media(prefers-reduced-motion:no-preference){.current::before{animation:float 2.5s ease-in-out infinite}.boss:not(:disabled,.done)::before{animation:pulse 2s ease-in-out infinite}}
-@keyframes float{50%{translate:0 -4px}}
-@keyframes pulse{50%{scale:1.07}}
+.land .sigil{position:absolute;translate:-50% -50%;width:12%;min-width:44px;min-height:44px;aspect-ratio:1;border:none;background:none;padding:0;color:#7cfff1;touch-action:manipulation}
+.land .sigil:disabled{opacity:1}
+.land .sigil:active:enabled{filter:brightness(1.25)}
+.land .sigil :deep(.waystone){width:72%}
+.land .current :deep(.waystone),.land .boss :deep(.waystone){width:100%}
 .shade{position:absolute;inset:0;background:#020e16ba;display:grid;place-items:center}
 .shade div{padding:22px;background:#102723;border:2px solid #cca369;border-radius:16px}
 .shade button{font-size:17px;padding:8px 16px;margin:4px}
