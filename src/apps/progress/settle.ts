@@ -14,7 +14,7 @@ export type Receipt=Fact&ReturnType<typeof quote>&{
  from:number,at:number,day:string,chapter:number,rate:string,operation:string,revision:number
 }
 export type Game=Snapshot&{
- meeting?:Encounter,party?:Party,house?:Building,rows:Diary,limits:Limits,maxReachedChapter:number,rates:RateState,wallet:Wallet,recent:Receipt[]
+ forestCleared?:true,meeting?:Encounter,party?:Party,house?:Building,rows:Diary,limits:Limits,maxReachedChapter:number,rates:RateState,wallet:Wallet,recent:Receipt[]
 }
 export function initialGame(rows:Diary,seed:number):Game{
  const limits=emptyLimits()
@@ -24,6 +24,7 @@ export function initialGame(rows:Diary,seed:number):Game{
 }
 export function validateGame(s:Game,today:string){
  decode(encode(s.rows),today)
+ if(s.forestCleared!==undefined&&s.forestCleared!==true)throw Error('Повреждён прогресс обороны')
  validateParty(s.party)
  validateMeeting(s)
  validateHouse(s.house)

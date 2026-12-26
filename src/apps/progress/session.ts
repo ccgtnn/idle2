@@ -157,6 +157,30 @@ export function progress({name,read,now,seed,chapter}:Options){
    return {...fallback,notice:warning.value,persist}
   }
  }
+ // Count actual summons, including duplicates converted into shards.
+ async function defenseCopies(){
+  await tail
+  if(!db||!current.value)throw Error('Коллекция недоступна')
+  const counts:Partial<Record<Id,number>>={}
+  const ops=await readOperations<{result?:Recruitment}>(db,current.value.revision)
+  for(const {result} of ops)if(result?.type==='recruit'){
+   for(const hit of result.results)counts[hit.id]=(counts[hit.id]??0)+1
+  }
+  return counts
+ }
+ function clearForest(){
+  const job=tail.then(async()=>{
+   if(!db||!current.value||closed)throw Error('Сохранение недоступно')
+   const op={id:'defense-forest-v1',revision:current.value.revision,signature:'defense/forest/1'}
+   const outcome=await commit<Game,{type:'forest'}>(db,read,op,s=>{
+    s.forestCleared=true
+    return {type:'forest'}
+   })
+   current.value=outcome.state
+  })
+  tail=job.then(()=>{},()=>{})
+  return job
+ }
  async function archive(){
   await tail
   const copy=await snapshot<Game>(db!)
@@ -173,6 +197,6 @@ export function progress({name,read,now,seed,chapter}:Options){
   return entries(await readOperations(db,current.value.revision))
  }
  function close(){closed=true;db?.close()}
- return {current,reward,warning,load,archive,close,building,history,summon,improve,answer}
+ return {defenseCopies,clearForest,current,reward,warning,load,archive,close,building,history,summon,improve,answer}
 }
 export type Progress=ReturnType<typeof progress>

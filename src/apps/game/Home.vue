@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ForestDefense from './defense/ForestDefense.vue'
 import Install from './Install.vue'
 import {ref,computed,onUnmounted} from 'vue'
 import {terminal,backpack} from '../art'
@@ -65,7 +66,7 @@ function go(n:string){
  </div>
  <button id="eye" @click="visible=!visible" :aria-label="visible?'Скрыть интерфейс':'Показать интерфейс'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12 Q12 -2 22 12 Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
  <section id="sheet" v-if="page">
- <template v-if="page==='Окрестности'"><img class="art" src="./forest.webp" alt="Лес Фелларии"><button class="back" @click="page=''" aria-label="Назад">←</button></template>
+ <template v-if="page==='Окрестности'"><img class="art" src="./forest.webp" alt="Лес Фелларии"><ForestDefense :progress="progress"/><button class="back" @click="page=''" aria-label="Назад">←</button></template>
  <template v-else>
  <div class="bar"><button aria-label="Назад" @click="page=buildings.some(a=>a[1]===page)?'Поселение':''">‹</button>{{page}}</div>
  <div id="content">
