@@ -5,8 +5,7 @@ import {
   setup,
   labels,
   catalog,
-  presets,
-  example,
+  presetTeam,
   cap,
   maxStar,
   series,
@@ -161,7 +160,7 @@ const title = [
   ),
 ]
 function preset(v: string) {
-  if (v !== '') form.value.teams[tab.value] = example(presets[+v])
+  if (v !== '') form.value.teams[tab.value] = presetTeam(+v)
 }
 function fill() {
   const first = team.value.find((x) => x)

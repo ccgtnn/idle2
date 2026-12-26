@@ -48,8 +48,8 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
     front = en.filter((x) => x.row === e.row),
     back = en.filter((x) => x.row === far.row),
     friends = team.filter((x) => x.row === a.row)
-  const high = peak(en, (x) => x.power),
-    charged = peak(en, (x) => x.e),
+  const high = peak(en, (x) => b.pending ? x.framePower : x.power),
+    charged = peak(en, (x) => b.pending ? x.frameEnergy : x.e),
     mage = en.find((x) => x.role === 'маг') ?? charged
   const put = (u: Unit, key: string, d: number, v = 1) => b.put(a, u, key, Math.max(1, Math.round(d * scale)), v)
   const hit = (u: Unit, v: number, p = 0) => b.strike(a, u, v * scale, true, p)
@@ -58,20 +58,22 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
   const area = (xs: Unit[], v: number) => xs.forEach((x) => hit(x, v))
   const row = (n: number) => team.filter((x) => x.row === n)
   const delay = (u: Unit, n = 10) => {
-    if (u.first <= u.second || u.id === 30) u.first += n
-    else u.second += n
+    const key = u.first <= u.second || u.id === 30 ? 'first' : 'second'
+    b.afterPlans(() => { u[key] += n })
   }
   const move = (u: Unit, key = 'back') => {
     if (u.has('root') || u.id === 74) return false
     if (u === a && en.some((x) => x.has('trap'))) {
       const x = find('trap')
-      b.put(x.src('trap')!, a, 'root', 20)
+      const source = x.src('trap')!
+      b.trap(() => b.put(source, a, 'root', 20))
       x.clear('trap')
       return false
     }
     if (u === a && en.some((x) => x.has('barrier'))) return false
     if (u === a && a.has('net')) {
-      b.put(a.src('net')!, a, 'stun', 20)
+      const source = a.src('net')!
+      b.trap(() => b.put(source, a, 'stun', 20))
       a.clear('net')
       return false
     }
@@ -79,18 +81,18 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
       const gate = en.find((x) => x.id === 68 && !x.mem.gate)
       if (gate) {
         gate.mem.gate = 1
-        b.put(gate, a, 'taunt', 30)
+        b.trap(() => b.put(gate, a, 'taunt', 30))
         return false
       }
     }
-    u.clear('front', 'back')
+    b.afterPlans(() => u.clear('front', 'back'))
     put(u, key, 40)
     u.mem.moved = t
     if (u.has('knot')) u.mem.tight = 1
     const line = b.team(u, true).find((x) => x.has('line'))
     if (line) {
       line.clear('line')
-      b.put(line, u, 'slow', 30, 0.35)
+      b.trap(() => b.put(line, u, 'slow', 30, 0.35))
     }
     return true
   }
@@ -110,7 +112,8 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
   }
   if (scale === 1 && k) {
     b.note(a, k === 3 ? catalog[id][3] : 'авто ' + k)
-    if (a.has('resonance')) b.strike(a.src('resonance')!, a, 0.75, false)
+    const resonance = b.pending ? a.resonance : a.src('resonance')
+    if (resonance) b.strike(resonance, a, 0.75, false)
     const l = ally(18)
     if (l) {
       l.mem['skill' + id + '-' + k] = 1
@@ -221,8 +224,7 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
       if (one) {
         if (move(a)) hit(mage, 1.3)
       } else if (two) {
-        a.energy(Math.min(20, mage.e))
-        mage.energy(-20)
+        b.steal(a, mage)
       } else {
         hit(charged, 2.8)
         put(charged, 'lock', 30)
@@ -578,7 +580,7 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
         hit(e, 1)
       } else
         en.forEach((x) => {
-          x.clear('front', 'back')
+          b.afterPlans(() => x.clear('front', 'back'))
           put(x, 'puddle', 51, 0.25)
           put(x, 'slow', 50, 0.2)
         })
@@ -746,8 +748,10 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
           if (two) hit(x, 0.9)
           const n = x.val('cold') + (one ? 2 : 1)
           if (n >= 3) {
-            put(x, 'stun', 20)
-            if (x.src('stun') === a) put(x, 'ice', 20)
+            b.debuff(() => {
+              put(x, 'stun', 20)
+              if (x.src('stun') === a) put(x, 'ice', 20)
+            })
             x.clear('cold')
           } else put(x, 'cold', 60, n)
         }
@@ -792,13 +796,16 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
       if (one) put(e, 'hot', 60)
       else if (two) row(0).forEach((x) => put(x, 'armor', 40, 0.3))
       else {
-        let sum = 0
-        en.forEach((x) => {
-          const old = x.armor
-          put(x, 'melt', 60, 0.25)
-          sum += Math.max(0, old - x.armor)
+        const guards = row(0)
+        b.debuff(() => {
+          let sum = 0
+          for (const x of en) {
+            const old = x.armor
+            put(x, 'melt', 60, 0.25)
+            sum += Math.max(0, old - x.armor)
+          }
+          guards.forEach((x) => put(x, 'armor', 60, Math.min(0.5, sum / guards.length / x.def)))
         })
-        row(0).forEach((x) => put(x, 'armor', 60, Math.min(0.5, sum / row(0).length / x.def)))
       }
       break
     case 48:

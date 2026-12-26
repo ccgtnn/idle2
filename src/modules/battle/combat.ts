@@ -3,10 +3,48 @@ import { Unit, validate, weak, adjacent, type Input } from './model'
 const control = ['stun', 'root', 'mute', 'disarm', 'taunt', 'lock']
 export class Combat {
   t = 0
-  seed: number
+  pending?: (() => void)[]
+  private transfers: (() => void)[] = []
+  private friendly: (() => void)[] = []
+  private traps: (() => void)[] = []
+  private hostile: (() => void)[] = []
+  commitPlans() {
+    const changes = this.pending!
+    for (const run of changes) run()
+    this.pending = undefined
+    for (const run of this.transfers) run()
+    this.transfers.length = 0
+    for (const run of this.friendly) run()
+    for (const run of this.hostile) run()
+    for (const run of this.traps) run()
+    this.friendly.length = this.hostile.length = this.traps.length = 0
+  }
+  trap(run: () => void) {
+    if (this.pending) this.traps.push(run)
+    else run()
+  }
+  debuff(run: () => void) {
+    if (this.pending) this.hostile.push(run)
+    else run()
+  }
+  steal(a: Unit, u: Unit) {
+    const amount = Math.min(20, this.pending ? u.frameEnergy : u.e)
+    const take = () => {
+      const stolen = Math.min(amount, u.e)
+      u.energy(-stolen)
+      if (this.pending) this.transfers.push(() => a.energy(stolen))
+      else a.energy(stolen)
+    }
+    this.afterPlans(take)
+  }
+  afterPlans(run: () => void) {
+    if (this.pending) this.pending.push(run)
+    else run()
+  }
   units: Unit[]
   log: string[] = []
   hits: (() => void)[] = []
+  penalties: (() => void)[] = []
   heals: (() => void)[] = []
   returns: (() => void)[] = []
   constructor(
@@ -14,8 +52,15 @@ export class Combat {
     public trace = false,
   ) {
     validate(input)
-    this.seed = input.seed
     this.units = input.teams.flatMap((team, s) => team.flatMap((p, i) => (p ? [new Unit(p, s, i)] : [])))
+    // One independent stream per slot. Flipping bit 31 exchanges the two
+    // banks for a paired replay, never the initiative or execution order.
+    for (const u of this.units) {
+      let x = (input.seed & 0x7fffffff) ^ Math.imul(1 + u.slot + 5 * (u.side ^ (input.seed >>> 31)), 0x9e3779b9)
+      x = Math.imul(x ^ (x >>> 16), 0x85ebca6b)
+      x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35)
+      u.stream = (x ^ (x >>> 16)) >>> 0
+    }
   }
   note(a: Unit, msg: string) {
     if (this.trace)
@@ -23,9 +68,9 @@ export class Combat {
         (this.t / 10).toFixed(1) + ' ' + (a.side ? 'Б' : 'А') + (a.slot + 1) + ' ' + a.name + ' · ' + msg,
       )
   }
-  roll() {
-    this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0
-    return this.seed / 4294967296
+  roll(a: Unit) {
+    a.stream = (Math.imul(a.stream, 1664525) + 1013904223) >>> 0
+    return a.stream / 4294967296
   }
   team(a: Unit, enemy = false) {
     return this.units.filter((u) => !u.dead && (u.side !== a.side) === enemy)
@@ -44,6 +89,11 @@ export class Combat {
     )
   }
   put(a: Unit, u: Unit, k: string, d: number, v = 1, bad = a.side !== u.side) {
+    if (this.pending) {
+      const queue = bad ? this.hostile : this.friendly
+      queue.push(() => this.put(a, u, k, d, v, bad))
+      return
+    }
     if (bad) {
       const cc = control.includes(k)
       if (u.has('ward') || (cc && u.has('immune')) || (k === 'root' && u.has('free'))) {
@@ -82,6 +132,10 @@ export class Combat {
     }
   }
   shield(a: Unit, u: Unit, p: number, d: number, key = 'shield') {
+    if (this.pending) {
+      this.friendly.push(() => this.shield(a, u, p, d, key))
+      return
+    }
     const k = '#' + key + a.slot
     const v = Math.min(p * u.max, 0.4 * u.max - u.shields + u.val(k))
     if (v > 0) this.put(a, u, k, d, v)
@@ -122,7 +176,8 @@ export class Combat {
   }
   strike(a: Unit, u: Unit, m: number, direct = true, pierce = 0, drain = false) {
     const power = a.power
-    this.hits.push(() => {
+    const queue = !direct && this.pending ? this.penalties : this.hits
+    queue.push(() => {
       if (u.dead || u.has('air')) return
       const allies = this.team(u),
         ranged = a.ranged
@@ -154,7 +209,7 @@ export class Combat {
           (u.id === 67 && !u.mem.dodged) ||
           u.has('evade') ||
           (ranged && (u.has('wind') || u.has('bounce'))) ||
-          this.roll() < u.val('dodge') + a.val('blind') - a.val('aim')
+          this.roll(a) < u.val('dodge') + a.val('blind') - a.val('aim')
         ) {
           if (ranged && (u.has('bounce') || (u.id === 67 && !u.mem.bounced))) {
             u.mem.bounced = 1
@@ -178,7 +233,7 @@ export class Combat {
           Math.min(0.3, u.val('pack') + 0.06),
         )
       }
-      let n = power * m * this.factor(a, u, pierce) * (direct ? 0.95 + 0.1 * this.roll() : 1)
+      let n = power * m * this.factor(a, u, pierce) * (direct ? 0.95 + 0.1 * this.roll(a) : 1)
       n *=
         1 +
         (ranged ? u.val('exposed') : u.has('root') && this.team(a).some((x) => x.id === 7) ? 0.25 : 0) +
@@ -241,7 +296,7 @@ export class Combat {
           if (k.startsWith('#buoy'))
             party.filter((x) => x.row === u.row).forEach((x) => this.heal(b.from, x, 0.85 * b.from.atk))
           if (k.startsWith('#honey')) u.mem.broken = this.t
-          if (k.startsWith('#decoy')) this.put(b.from, a, 'blind', 30, 0.5)
+          if (k.startsWith('#decoy')) this.returns.push(() => this.put(b.from, a, 'blind', 30, 0.5))
         }
       }
     const blocked = before - n
@@ -308,6 +363,10 @@ export class Combat {
     }
   }
   clean(u: Unit, count = 1) {
+    if (this.pending) {
+      this.friendly.push(() => this.clean(u, count))
+      return
+    }
     for (const [k, b] of u.effects)
       if (b.bad) {
         if (k === 'poison') this.detox(u)
@@ -317,6 +376,8 @@ export class Combat {
   }
 
   settle() {
+    for (const run of this.penalties) run()
+    this.penalties.length = 0
     for (const run of this.hits) run()
     for (const run of this.returns) run()
     for (const run of this.heals) run()

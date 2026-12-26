@@ -162,9 +162,9 @@ test('six groups, resume after loss, no double clear or reused identities', () =
   expect(start().stage).toBe(0)
 })
 
-test('06.2 rejects obsolete replays and handles solo skills without a free ultimate', () => {
+test('06.3 rejects obsolete replays and handles solo skills without a free ultimate', () => {
   const f = duel([25])
-  expect(() => simulate({ ...setup(), version: '06.1' })).toThrow()
+  expect(() => simulate({ ...setup(), version: '06.2' })).toThrow()
   cast(f, f.units[0], 1, [f.units[1]])
   expect(f.units[0].has('regen')).toBe(false)
 })
@@ -211,4 +211,54 @@ test('Iva awards energy from immunity once per window, mixed team clears the tut
   expect(vesta.has('stun') || vesta.has('mute')).toBe(false)
   expect(vesta.e).toBe(12)
   expect(simulate(setup(6, 13)).winner).toBe('A')
+})
+
+function expectExchange(p: ReturnType<typeof setup>) {
+  const [a, b] = p.teams
+  const left = simulate(p)
+  const right = simulate({ ...p, teams: [b, a], seed: (p.seed ^ 0x80000000) >>> 0 })
+  const invert = { A: 'B', B: 'A', draw: 'draw' }
+  expect(left.winner).toBe(invert[right.winner])
+  expect(left.ticks).toBe(right.ticks)
+  for (const unit of left.stats) {
+    const other = right.stats.find((u) => u.side !== unit.side && u.slot === unit.slot)!
+    expect(other.id).toBe(unit.id)
+    for (const key of ['hp', 'damage', 'healing', 'absorb', 'control', 'firstUlt', 'ults'] as const)
+      expect(other[key]).toBeCloseTo(unit[key], 6)
+  }
+}
+test('mirrors exchange the actual outcomes of all eight presets and 70 solo heroes', () => {
+  for (let i = 0; i < 8; i++) expectExchange(setup(i, i))
+  for (let i = 0; i < 70; i++) expectExchange({ ...setup(), teams: [example([i]), example([i])] })
+}, 30000)
+test('different formations exchange sides, including traps, dive, decoy and shields', () => {
+  for (const [i, j] of [[0, 1], [1, 4], [1, 5], [6, 14], [6, 15]]) expectExchange(setup(i, j))
+  expectExchange({ ...setup(), seed: 2815256511, teams: [example([41, 59, 15, 64, 11]), example([32, 63, 59, 11, 45])] })
+  expectExchange({ ...setup(), seed: 1687160707, teams: [example([54, 60, 38, 51, 15]), example([34, 23, 46, 41, 27])] })
+})
+test('simultaneous casts see the original front and cannot steal newly received energy', () => {
+  const f = duel([4, 2, 12, 16, 34], [4, 2, 12, 16, 34])
+  while (f.t < 60) f.step()
+  for (const u of f.units) expect(u.has('slow')).toBe(u.slot < 2)
+  const g = duel([4], [4])
+  const [a, b] = g.units
+  a.e = 5
+  b.e = 17
+  a.second = b.second = 1
+  g.step()
+  expect([a.e, b.e]).toEqual([17, 5])
+})
+test('new resonance starts after selection and delays do not cancel a simultaneous cast', () => {
+  const f = duel([12], [12])
+  for (const u of f.units) u.first = 1
+  f.step()
+  for (const u of f.units) {
+    expect(u.first).toBe(81)
+    u.second = 2
+  }
+  f.step()
+  for (const u of f.units) {
+    expect(u.has('resonance')).toBe(true)
+    expect(u.hp).toBe(u.max)
+  }
 })

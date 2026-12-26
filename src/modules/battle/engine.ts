@@ -29,7 +29,7 @@ export class Fight extends Combat {
         pulse(this, a)
       }
     this.settle()
-    const plans: (() => void)[] = []
+    const plans: { slot: number; id: number; run: () => void }[] = []
     for (const a of this.units)
       if (!a.dead) {
         const cc = control.find((k) => a.has(k))
@@ -63,9 +63,22 @@ export class Fight extends Combat {
           a.energy(10)
         }
 
-        plans.push(() => cast(this, a, k, enemies))
+        plans.push({ slot: a.slot, id: a.id, run: () => cast(this, a, k, enemies) })
       }
-    plans.forEach((run) => run())
+    if (plans.length) {
+      for (const u of this.units) {
+        u.frozenRow = u.row
+        u.frameEnergy = u.e
+        u.framePower = u.power
+        u.resonance = u.src('resonance')
+      }
+      this.pending = []
+      // Contested single-use effects follow formation slot, then skill owner, never the team label.
+      plans.sort((a, b) => a.slot - b.slot || a.id - b.id)
+      for (const plan of plans) plan.run()
+      for (const u of this.units) u.frozenRow = undefined
+      this.commitPlans()
+    }
     this.settle()
     for (const a of this.units) a.history[t] = a.hp
   }

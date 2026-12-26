@@ -1,4 +1,4 @@
-export const version = '06.2'
+export const version = '06.3'
 export type PickSlot = { id: number; level: number; stars: number }
 export type Team = (PickSlot | null)[]
 export type Input = {
@@ -111,6 +111,8 @@ export const presets = [
   [70, 70, 73, 73, 72],
   [72, 70, 72, 72, 73],
   [70, 71, 72],
+  [70, 71, 72, 73],
+  [70, 71, 72, 73, 71],
 ]
 export const labels = [
   'Таран',
@@ -127,9 +129,12 @@ export const labels = [
   'Оборона',
   'Контроль',
   'Дозор · обучение',
+  'Застава · 4 врага ур. 32',
+  'Рубеж · 5 врагов ур. 28',
 ]
+export const presetTeam = (i: number) => example(presets[i], i === 14 ? 32 : i === 15 ? 28 : 35)
 export function setup(a = 0, b = 8): Input {
-  return { version, teams: [example(presets[a]), example(presets[b])], seed: 42, manual: false, commands: [] }
+  return { version, teams: [presetTeam(a), presetTeam(b)], seed: 42, manual: false, commands: [] }
 }
 export function validate(p: Input) {
   if (
@@ -256,7 +261,14 @@ export class Unit {
     this.def = def * this.g
     this.speed = speed
   }
+  stream = 0
+  // Selection stays on the same frame even when another cast moves the target.
+  frozenRow?: number
+  frameEnergy = 0
+  framePower = 0
+  resonance?: Unit
   get row() {
+    if (this.frozenRow !== undefined) return this.frozenRow
     return this.has('back') ? 1 : this.has('front') ? 0 : +(this.slot >= 2)
   }
   get ranged() {
