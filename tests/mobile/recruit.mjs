@@ -58,6 +58,7 @@ export async function recruitFlow(browser,base){
    await click('Окрестности')
    await page.locator('.forest-entry').click()
    const map=page.locator('.journey')
+   await map.getByLabel('Уровень 1',{exact:true}).waitFor()
    assert.equal(await map.locator('.sigil').count(),12)
    assert.equal(await map.locator('.sigil:enabled').count(),1)
    for(let i=1;i<8;i++)await click('Следующий регион')
