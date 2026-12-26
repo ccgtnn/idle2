@@ -179,6 +179,7 @@ const outcome = { A: 'Победа А', B: 'Победа Б', draw: 'Ничья'
     <h1>
       Сражения <small>v{{ version }}</small>
     </h1>
+    <p>С 60-й до 80-й секунды урон ударов растёт до ×3, а лечение снижается до нуля у обеих сторон.</p>
     <fieldset :disabled="busy">
       <nav>
         <button v-for="(v, i) in ['А · Отряд', 'Б · Противник']" :class="{ on: tab === i }" @click="tab = i">

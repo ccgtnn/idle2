@@ -3,6 +3,10 @@ import { Unit, validate, weak, adjacent, type Input } from './model'
 const control = ['stun', 'root', 'mute', 'disarm', 'taunt', 'lock']
 export class Combat {
   t = 0
+  // Linear pressure in the final 30 seconds. Shared by both sides.
+  get pressure() {
+    return Math.min(1, Math.max(0, (this.t - 600) / 200))
+  }
   pending?: (() => void)[]
   private transfers: (() => void)[] = []
   private friendly: (() => void)[] = []
@@ -144,7 +148,7 @@ export class Combat {
     this.heals.push(() => {
       if (u.dead) return
       if (a.id === 29) u.clear('wound')
-      const wanted = n * (1 - u.val('wound')),
+      const wanted = n * (1 - this.pressure) * (1 - u.val('wound')),
         gain = Math.max(0, Math.min(wanted, u.max - u.hp))
       u.hp += gain
       a.stats.healing += gain
@@ -256,7 +260,7 @@ export class Combat {
         u.mem.hot = this.t + 10
         this.returns.push(() => this.damage(smith, u, 0.45 * smith.atk * this.factor(smith, u), false))
       }
-      const dealt = this.damage(a, u, n, direct)
+      const dealt = this.damage(a, u, n * (1 + 2 * this.pressure), direct)
       if (drain) this.heal(a, a, Math.min(0.15 * a.max, dealt / 2))
     })
   }

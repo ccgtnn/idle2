@@ -1,14 +1,10 @@
 import {pool,castIds,type Hero} from '../../core/cast'
 import {kits} from './kits'
-// Collection growth uses Idle I bases. Battle has its own normalized combat stats.
-const bases:Record<string,readonly number[]>={
- 'воин':[1050,150,100,1], 'лекарь':[800,130,70,1], 'маг':[700,180,55,.9],
- 'страж':[1400,80,160,.8], 'стрелок':[750,170,60,1.2], 'поддержка':[900,130,85,1]
-}
+import {combatStats,roles} from '../../core/combat-stats'
 function profile(id:Hero){
  const {name,kind,role,rank}=pool[id]
  const combatRole=kits[name][0]
- const base=bases[combatRole]
+ const base=roles[combatRole as keyof typeof roles]
  if(!base)throw Error('Неизвестная роль '+name)
  return {name,kind:kind[0].toUpperCase()+kind.slice(1),role,combatRole,rarity:rank,base}
 }
@@ -68,11 +64,9 @@ export function stages(id:Id,stars:number,page=0){
 }
 export function stats(id:Id,p:Progress){
  validate(id,p)
- const {base,rarity}=roster[id]
- const factor={R:1,SR:1.15,SSR:1.3}[rarity]
- const bonus=(1+p.stars*.15)*(1+(p.level-1)*.05)
- const value=(n:number)=>Math.round(Math.round(n*factor)*bonus)
- return [value(base[0]),value(base[1]),value(base[2]),Math.round(base[3]*factor*bonus*1000)/1000]
+ const {combatRole,rarity}=roster[id]
+ const unit=combatStats(castIds.indexOf(id),combatRole,rarity,p.level,p.stars)
+ return [unit.hp,unit.atk,unit.def,unit.speed]
 }
 
 export {kits} from './kits'
