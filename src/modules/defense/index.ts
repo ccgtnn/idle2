@@ -27,7 +27,7 @@ export const skills=[
 ]
 export const queenKind=6
 export const bugs=['Рабочий','Бегун','Панцирник','Рогач','Кислотник','Резак','Матка роя']
-const health=[85,52,165,460,125,310,2400],speed=[5,9,3.9,3.3,5,6.8,3.2],loot=[5,4,9,18,8,15,75]
+export const health=[85,52,165,460,125,310,2400],speed=[5,9,3.9,3.3,5,6.8,3.2],loot=[5,4,9,18,8,15,75]
 const orders=['000000','00010010','110001100','200001001','0200011200','10111020110','22000110002','0003000111','12102120121','30022000013','400100240110','22400100311','144011122003','305110240015','221160001152']
 export const waves=orders.map((line,i)=>Array.from(line.repeat(i<4||i===orders.length-1?1:2),Number))
 type Unit={hero:Hero,level:number,spent:number,delay:number,priority:number,acid:number}

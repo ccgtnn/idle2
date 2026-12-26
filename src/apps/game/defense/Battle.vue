@@ -1,16 +1,20 @@
 <script setup lang="ts">
-import {ref,computed,onMounted,onUnmounted} from 'vue'
-import {type Hero,queenAction,queenKind,roadLine,pads,skills,bugs,waves,start,step,place,sell,launch,upgrade,free,power,range,price} from '../../../modules/defense'
+import {toRaw,ref,computed,onMounted,onUnmounted} from 'vue'
+import {type Hero,queenAction,queenKind,onRoad,roadLine,pads,skills,bugs,waves,start,step,place,sell,launch,upgrade,free,power,range,price} from '../../../modules/defense'
 import {loadRanger,rangerMotion} from './ranger'
 import {windupMotion} from './bomber'
 import {loadStrip} from './strip'
 import {fairyMotion} from './fairy'
 import {effects} from './effects'
-import {art,strides} from './art'
+import trapArt from './defense-trapper.webp'
+import ruins from './ruins.webp'
+import Stars from './Stars.vue'
+import {art} from './art'
+import {swarmLayer} from './swarm'
 const props=defineProps<{stage?:number,team:Hero[],mage?:string,artillery?:string,bomber?:string,fairy?:string,ranger?:string,atlas?:string,trial?:boolean,save?:()=>Promise<void>}>()
 const emit=defineEmits<{close:[]}>()
 const b=ref(start(props.team,props.stage)),selected=ref(-1),pause=ref(false),speed=ref(1),numbers=ref(true)
-const swarm=ref<string[]>([]),stone=ref(''),sprites=ref<string[]>([]),status=ref('')
+const ready=ref(false),sprites=ref<string[]>([]),status=ref('')
 const archer=ref('')
 const wings=ref(''),beat=ref(0),flight=fairyMotion()
 const bombs=ref(''),thrower=windupMotion(3)
@@ -22,7 +26,7 @@ const artilleryUnits=computed(()=>{
  return state.units.map((u,i)=>{
   if(!u||u.hero.skill!==4)return
   const pose=active?catapult.poses.get(u):undefined
-  return {side:pose?.side??1,frame:pose?.frame||Number((beat.value+i)%18>12)}
+  return {side:pose?.side??1,frame:pose?.frame||Number((beat.value+3*i)%14>=9)}
  })
 })
 const magic=ref(''),caster=windupMotion(5)
@@ -33,7 +37,7 @@ const mages=computed(()=>{
  return state.units.map((u,i)=>{
   if(!u||u.hero.skill!==5)return
   const pose=active?caster.poses.get(u):undefined
-  return {side:pose?.side??1,frame:pose?.frame||Number((beat.value+i)%22===18)}
+  return {side:pose?.side??1,frame:pose?.frame||Number((beat.value+3*i)%16>=11)}
  })
 })
 const fuse=['','','76% 26%','19% 28%','18% 22%','80% 42%']
@@ -57,11 +61,25 @@ const flyers=computed(()=>{
   return {side:pose?.side??1,frame:pose?.frame||[0,1,0,2][(beat.value+i)%4]}
  })
 })
+const trapper=windupMotion(2)
+const trappers=computed(()=>{
+ const state=b.value
+ const active=state.phase==='fight'&&state.tick>0
+ return state.units.map((u,i)=>{
+  if(!u||u.hero.skill!==2)return
+  const pose=active?trapper.poses.get(u):undefined
+  return {side:pose?.side??1,frame:pose?.frame||Number((beat.value+i*3)%17>=12)}
+ })
+})
 const motion=rangerMotion()
 const poses=computed(()=>{
  const state=b.value
- if(!archer.value||state.phase!=='fight'||!state.tick)return []
- return state.units.map(u=>u&&motion.poses.get(u))
+ const active=state.phase==='fight'&&state.tick>0
+ return state.units.map((u,i)=>{
+  if(!u||u.hero.skill!==0)return
+  const pose=active?motion.poses.get(u):undefined
+  return {side:pose?.side??1,frame:pose?.frame||Number((beat.value+3*i)%17>=12)}
+ })
 })
 const unit=computed(()=>b.value.units[selected.value])
 const preview=computed(()=>{
@@ -75,7 +93,7 @@ function inspect(i:number){
  candidate.value=props.team.find(h=>free(b.value,h)>0&&skills[h.skill].cost<=b.value.gold)
    ?? props.team.find(h=>free(b.value,h)>0) ?? props.team[0]
 }
-const sizes=[88,82,116,134,104,121,190]
+const icons=ref<string[]>([])
 const queen=computed(()=>b.value.enemies.find(e=>e.brood))
 const campaignAreas=['Тёмная опушка','Заражённый ручей','Разлом скверны','Старый тракт','Гнездовье роя']
 const waveBriefs=['Первые рабочие жуки проверяют оборону.','Бегуны ускоряют поток на поворотах.','Панцирники требуют точного распределения урона.','Рогачи опасны при прорыве к воротам.','Кислотники временно ослабляют башни.','Резаки набирают скорость после ранения.','Матка роя открывает новое гнездовье.']
@@ -88,15 +106,18 @@ function trial(){
  b.value.wave=waves.length-1
  b.value.gold=2400
 }
-const canvas=ref<HTMLCanvasElement>(),walk=ref<string[]>([])
-let animator:ReturnType<typeof effects>|undefined
-// Mirror the lateral view independently of pitch so bends never roll the sprite.
-function facing(angle:number){
- const dx=Math.cos(angle)
- const pitch=Math.atan2(Math.sin(angle),Math.abs(dx))-.53
- return {scale:dx<0?'-1 1':'1 1',transform:'rotate('+Math.max(-.62,Math.min(.62,pitch))+'rad)'}
+function demo(){
+ if(!trialAvailable.value||!ready.value)return
+ place(b.value,0,props.team[0].id)
+ place(b.value,1,props.team[1].id)
+ place(b.value,2,props.team[1].id)
+ nextWave()
 }
+const canvas=ref<HTMLCanvasElement>()
+let animator:ReturnType<typeof effects>|undefined
+let swarm:ReturnType<typeof swarmLayer>|undefined
 const xy=(p:{x:number,y:number})=>({left:p.x/11.52+'%',top:p.y/20.48+'%'})
+const entrance=xy(onRoad(0))
 function choose(id:string){
  const i=selected.value
  place(b.value,i,id)
@@ -108,8 +129,26 @@ function improve(){
  upgrade(b.value,i)
  animator?.place(i)
 }
-function reset(){animator?.reset();b.value=start(props.team,props.stage);pause.value=false;selected.value=-1;status.value=''}
-function hide(){if(document.hidden&&b.value.phase==='fight')pause.value=true}
+const funded=ref(false)
+function fund(){
+ const u=unit.value
+ if(!props.trial||funded.value||!u||u.hero.skill!==0||u.hero.stars!==18)return
+ let total=0
+ for(let level=u.level;level<u.hero.stars;level++)total+=price({...u,level})
+ b.value.gold+=total
+ funded.value=true
+}
+const breakMs=10000
+const remaining=ref(0)
+function nextWave(){
+ if(!ready.value||!b.value.units.some(Boolean)||b.value.phase!=='ready')return
+ remaining.value=0
+ launch(b.value)
+}
+// Sample real frame intervals, independent of the selected combat speed.
+let sampleMs=0,frames=0,peak=0,fps=0,sampledPeak=0
+function reset(){sampleMs=frames=peak=fps=sampledPeak=0;remaining.value=0;funded.value=false;carry=0;animator?.reset();swarm?.reset();b.value=start(props.team,props.stage);pause.value=false;selected.value=-1;status.value=''}
+function hide(){if(document.hidden&&(b.value.phase==='fight'||remaining.value>0))pause.value=true}
 let timer=0,last=0,carry=0
 async function save(){
  if(!props.save)return
@@ -118,23 +157,42 @@ async function save(){
 }
 onMounted(async()=>{
  document.addEventListener('visibilitychange',hide)
- animator=effects(canvas.value!,s=>caster.origin(s)??catapult.origin(s)??thrower.origin(s)??flight.origin(s)??motion.origin(s),i=>mages.value[i])
+ animator=effects(canvas.value!,s=>trapper.origin(s)??caster.origin(s)??catapult.origin(s)??thrower.origin(s)??flight.origin(s)??motion.origin(s),i=>mages.value[i])
  let elapsed=0
  function frame(now:number){
   timer=requestAnimationFrame(frame)
-  const dt=Math.min(80,now-last)
+  const realMs=last?now-last:0
+  const dt=Math.min(80,realMs)
   last=now
   if(pause.value||selected.value>=0||document.hidden)return
-  if(wings.value||bombs.value||magic.value){
+  if(ready.value){
    elapsed+=dt
    beat.value=Math.floor(elapsed/130)
   }
+  if(remaining.value>0&&b.value.units.some(Boolean)){
+   remaining.value=Math.max(0,remaining.value-realMs)
+   if(!remaining.value)nextWave()
+  }
   const fight=b.value.phase==='fight'
   if(fight){
+   if(props.trial&&realMs>0){
+    sampleMs+=realMs
+    frames++
+    peak=Math.max(peak,b.value.enemies.length)
+    if(sampleMs>=1000){
+     fps=Math.round(1000*frames/sampleMs)
+     sampledPeak=peak
+     sampleMs=frames=peak=0
+    }
+   }
    carry+=dt*speed.value
    while(carry>=50&&b.value.phase==='fight'){
     carry-=50
+    const before=toRaw(b.value).enemies
+    swarm?.beforeStep(before)
     step(b.value)
+    swarm?.afterStep(before,toRaw(b.value).fx)
+    trapper.update(b.value)
     if(archer.value)motion.update(b.value)
     if(wings.value)flight.update(b.value)
     if(artilleryStrip.value)catapult.update(b.value)
@@ -142,20 +200,21 @@ onMounted(async()=>{
     if(bombs.value)thrower.update(b.value)
     animator?.tick(b.value)
    }
+   if(String(b.value.phase)==='ready')remaining.value=breakMs
    if(String(b.value.phase)==='won')void save()
   }
   if(b.value.phase!=='fight')carry=0
-  animator?.draw(dt*(fight?speed.value:1),b.value,carry/50,numbers.value)
+  animator?.draw(dt*(fight?speed.value:1),b.value,carry/50,numbers.value,swarm?.draw)
  }
  timer=requestAnimationFrame(frame)
  try{
-  const [[a,c,d],sheet,fly,bomb,mageStrip,artStrip]=await Promise.all([art(props.atlas),props.ranger?loadRanger(props.ranger).catch(()=>''):'',props.fairy?loadStrip(props.fairy).catch(()=>''):'',props.bomber?loadStrip(props.bomber,218).catch(()=>''):'',props.mage?loadStrip(props.mage,235).catch(()=>''):'',props.artillery?loadStrip(props.artillery,235).catch(()=>''):''])
+  const [[a,d],sheet,fly,bomb,mageStrip,artStrip]=await Promise.all([art(props.atlas),props.ranger?loadRanger(props.ranger).catch(()=>''):'',props.fairy?loadStrip(props.fairy).catch(()=>''):'',props.bomber?loadStrip(props.bomber,218).catch(()=>''):'',props.mage?loadStrip(props.mage,235).catch(()=>''):'',props.artillery?loadStrip(props.artillery,235).catch(()=>''):''])
   artilleryStrip.value=artStrip
   magic.value=mageStrip
   bombs.value=bomb
   wings.value=fly
   archer.value=sheet
-  walk.value=await strides(a);swarm.value=a;stone.value=c[0];sprites.value=d
+  swarm=swarmLayer(a);icons.value=swarm.icons;ready.value=true;sprites.value=d
  }catch{status.value='Ошибка загрузки графики'}
 })
 onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visibilitychange',hide)})
@@ -195,9 +254,12 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
   </svg>
  </template>
  <button v-for="(p,i) in pads" :key="i" class="pad" :aria-label="'Позиция '+(i+1)" :style="xy(p)" @click="inspect(i)">
-  <img v-if="stone" :src="stone" class="base" alt="">
+  <img class="plinth" :class="{base:ready}" :src="ruins" alt="">
   <template v-if="b.units[i]">
-   <div v-if="mages[i]" class="hero mage" :style="{scale:mages[i]!.side+' 1'}">
+   <div v-if="trappers[i]" class="hero trapper" :style="{scale:trappers[i]!.side+' 1'}">
+    <img :src="trapArt" alt="Ловчая" :data-frame="trappers[i]!.frame" :style="{transform:'translateX(-'+trappers[i]!.frame*12.5+'%)'}">
+   </div>
+   <div v-else-if="mages[i]" class="hero mage" :style="{scale:mages[i]!.side+' 1'}">
     <img :src="magic" alt="Чародейка" :data-frame="mages[i]!.frame" :style="{transform:'translateX(-'+mages[i]!.frame*12.5+'%)'}">
    </div>
    <div v-else-if="artilleryUnits[i]" class="hero artillery" :style="{scale:artilleryUnits[i]!.side+' 1'}">
@@ -215,32 +277,26 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
    </div>
    <img v-else-if="atlas||b.units[i]!.hero.image" class="hero" :class="{firing:b.shots.some(s=>s.from.x===p.x&&s.from.y===p.y-81&&s.ticks>=s.total-1),portrait:!atlas,air:atlas&&[1,4].includes(b.units[i]!.hero.skill)}" :src="atlas?sprites[b.units[i]!.hero.skill]:b.units[i]!.hero.image" alt="">
    <strong v-else>{{b.units[i]!.hero.name}}</strong>
-   <small class="rank" :key="b.units[i]!.level" :class="{acid:b.units[i]!.acid}"><i/>Ур. {{b.units[i]!.level}}</small>
+   <Stars :key="b.units[i]!.level" :level="b.units[i]!.level" :acid="b.units[i]!.acid"/>
   </template>
   <template v-else-if="selected===i&&candidate">
    <img v-if="atlas||candidate.image" class="hero ghost" :class="{portrait:!atlas}" :src="atlas?sprites[candidate.skill]:candidate.image" alt="">
    <strong v-else>{{candidate.name}}</strong>
   </template>
-  <span v-else class="summon" :style="{animationDelay:-i*.34+'s'}">+</span>
  </button>
- <div v-for="e in b.enemies" :key="e.id" class="bug" :class="{queen:!!e.brood,red:e.brood?.rage,charge:e.brood&&e.brood.clock>=(e.brood.rage?48:78)}" :style="{...xy(e),width:sizes[e.k]/11.52+'%'}">
-  <div v-if="e.brood" class="wings" :style="facing(e.angle)"><i/><i/></div>
-  <div class="body" :style="{...facing(e.angle),filter:b.fx.some(f=>f.id===e.id&&f.ticks>7)?'brightness(2)':e.slow?'drop-shadow(0 0 4px cyan)':e.stop?'sepia(1)':''}">
-   <img :src="walk[e.brood?5:e.k]" :style="{transform:'translateX(-'+(Math.floor(e.d/5)%8)*12.5+'%)'}" alt="">
-  </div>
-  <div v-if="e.brood" class="diadem"><span/><span/><span/></div>
-  <i v-if="!e.brood&&e.hp<e.max" :style="{width:e.hp/e.max*100+'%'}"/>
- </div>
  <canvas ref="canvas" aria-hidden="true"/>
- <div v-if="selected<0&&!b.wave&&!b.units.some(Boolean)" class="hint">{{team.length?'Нажми + и поставь защитницу':'Сначала призови героиню на Алтаре'}}</div>
+ <div v-if="selected<0&&!b.wave&&!b.units.some(Boolean)" class="hint">{{team.length?'Выбери место для защитницы':'Сначала призови героиню на Алтаре'}}</div>
+ <button v-if="trialAvailable" :disabled="!ready" class="trial demo" @click="demo">Быстрый бой</button>
  <button v-if="trialAvailable" class="trial" @click="trial">Проба босса · волна 15</button>
+  <div v-if="remaining" class="countdown" role="timer" :class="{urgent:remaining<=3000}"
+   :style="{...entrance,'--remaining':remaining/breakMs*100+'%'}" :aria-label="'До волны '+(b.wave+1)+' · '+Math.ceil(remaining/1000)+' с'">{{Math.ceil(remaining/1000)}}</div>
  <div v-if="!queen" class="foot barTD">
   <div class="trim" aria-hidden="true"><i v-for="n in 4" :key="n"/><b/></div>
-  <div class="location-badge" :title="campaignArea" :aria-label="campaignArea"></div>
+  <div class="location-badge"  :title="campaignArea" :aria-label="campaignArea"></div>
   <div class="incoming">
-   <span v-for="{k,count} in preview" :key="k"><img :alt="bugs[k]" :class="{crowned:k===queenKind}" :src="swarm[k===queenKind?5:k]"><b>×{{count}}</b></span>
+   <span v-for="{k,count} in preview" :key="k"><img :alt="bugs[k]" :class="{crowned:k===queenKind}" :src="icons[k]"><b>×{{count}}</b></span>
   </div>
-  <button class="go" :disabled="!stone||!b.units.some(Boolean)||b.phase!=='ready'" @click="launch(b)">{{b.phase==='fight'?b.spawn+' / '+waves[b.wave-1].length:'В бой'}}</button>
+  <button class="go" :disabled="!ready||!b.units.some(Boolean)||b.phase!=='ready'" @click="nextWave">{{b.phase==='fight'?b.spawn+' / '+waves[b.wave-1].length:remaining?'Сейчас':'В бой'}}</button>
  </div>
  <div v-if="selected>=0" class="veil" :class="{upper:pads[selected].y>1080}" @click.self="selected=-1">
   <div class="panel">
@@ -256,6 +312,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
      <span>Радиус<b>{{range(unit)}} <em v-if="unit.level<unit.hero.stars">→ {{range({...unit,level:unit.level+1})}}</em></b></span>
     </div>
     <button class="aim" @click="unit.priority=(unit.priority+1)%5">◎ Цель · {{['Первая','Сильная','Быстрая','Слабая','Матка'][unit.priority]}} ↻</button>
+    <button v-if="props.trial&&!funded&&unit.hero.skill===0&&unit.level<18&&unit.hero.stars===18" class="fund" @click="fund">Золото до ×8</button>
     <div class="trade">
      <button @click="sell(b,selected);selected=-1">Продать · +{{Math.floor(unit.spent*.75)}} <i class="coin"/></button>
      <button class="go" v-if="unit.level<unit.hero.stars" :disabled="price(unit)>b.gold" @click="improve()">Улучшить · {{price(unit)}} <i class="coin"/></button>
@@ -289,6 +346,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
    <p v-if="b.phase==='won'">Матка повержена. Дорога в поселение снова открыта.</p>
    <div v-if="b.phase==='won'&&atlas" class="parade"><img v-for="(h,n) in team.filter(h=>free(b,h)<h.copies)" :key="h.id" :src="sprites[h.skill]" :style="{animationDelay:(.3+n*.14)+'s'}" :alt="h.name"></div>
    <div class="result">Волна {{b.wave}} / {{waves.length}}  ·  Здоровье {{b.lives}} / 20</div>
+   <small v-if="pause&&props.trial&&fps">За последнюю секунду · {{fps}} FPS · до {{sampledPeak}} жуков</small>
    <p v-if="status">{{status}}</p>
    <button v-if="status.startsWith('Повторить')" @click="save">Сохранить</button>
    <template v-if="pause"><button class="go" @click="pause=false">Продолжить</button><button @click="numbers=!numbers">Числа урона · {{numbers?'да':'нет'}}</button></template>

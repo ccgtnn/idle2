@@ -1,3 +1,4 @@
+import {toRaw} from 'vue'
 import {pads,type Battle,type Point} from '../../../modules/defense'
 
 const palette=['#47eaff','#bfecff','#ffca58','#ff6c1b','#ffd498','#35ffdf']
@@ -7,7 +8,7 @@ type Shot=Battle['shots'][number]
 
 export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.from,mageAt?:(i:number)=>{side:number,frame:number}|undefined){
  const g=canvas.getContext('2d')!
- const ratio=Math.min(1,Math.max(.5,canvas.clientWidth*devicePixelRatio/1152))
+ const ratio=Math.min(.75,Math.max(.5,canvas.clientWidth*Math.min(2,devicePixelRatio)/1152))
  canvas.width=1152*ratio;canvas.height=2048*ratio
  g.scale(ratio,ratio)
  const halos=new Map<string,HTMLCanvasElement>()
@@ -150,11 +151,11 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
    g.restore();return
   }
   if(k>=7){if(t<.22){g.globalAlpha=1-t/.22;star(0,0,24,color)}g.restore();return}
-  if(k===2||k===6){
+  if(!value&&(k===2||k===6)){
    g.globalAlpha=Math.min(1,(1-t)*2)
    rune((k===2?60:109)*(.7+.3*p),color,t*1.45)
   }
-  if(k===2){
+  if(!value&&k===2){
    g.save();g.scale(1,.72)
    for(let j=0;j<2;j++){
     g.save();g.rotate(j*PI)
@@ -169,7 +170,7 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
    }
    g.restore()
   }
-  if(k===4){
+  if(!value&&k===4){
    g.globalAlpha=(1-t)**2
    circle(0,0,86*p,color,7*(1-t))
    for(let i=0;i<7;i++){
@@ -177,19 +178,14 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
     glow(cos(a)*64*p,sin(a)*48*p,68*(1-t),i%2?color:'#ffc637')
    }
   }
-  if(t<.36&&k!==3){
+  if(!value&&t<.36&&k!==3){
    g.globalAlpha=1-t/.36
    star(0,0,39*(1-t),color)
   }
-  const count=kill?17:k===6?12:k===3?3:6
-  for(let i=0;i<count;i++){
+  if(k===6)for(let i=0;i<12;i++){
    const a=i*2.4+x,r=(34+(i*41%66))*p
-   const sx=r*cos(a),sy=k===6?-t*(110+i*7):r*sin(a)*.8+70*t*t-42*t
    g.globalAlpha=1-t
-   if(kill&&i%2){
-    streak(sx,sy,a+t*4,19,13,'#5c2787')
-    glow(sx,sy,11,'#d059ff')
-   }else streak(sx,sy,a,24*(1-t),6,i%2?color:'#fff9cc')
+   streak(r*cos(a),-t*(110+i*7),a,24*(1-t),6,i%2?color:'#fff9cc')
   }
   if(kill){
    const coinX=33+26*t,coinY=-112*t-34*sin(PI*t)
@@ -214,12 +210,12 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
  let landing:Shot[]=[]
  function tick(b:Battle){
   // One area effect per projectile, even when several bugs are hit.
-  for(const shot of landing)if(shot.ticks===0)add(shot.to,shot.k===3?13:14)
-  landing=b.shots.filter(s=>(s.k===3||s.k===5)&&s.ticks===1)
+  for(const shot of landing)if(shot.ticks===0)add(shot.to,shot.k===3?13:shot.k===5?14:shot.k)
+  landing=b.shots.filter(s=>s.k>=2&&s.ticks===1)
   for(const f of b.fx)if(f.ticks===10)add(f,f.k,f.value,f.kill)
   for(const s of b.shots)if(s.total===s.ticks)add(origin(s),7+s.k)
  }
- function draw(dt:number,b:Battle,fraction:number,show:boolean){
+ function draw(dt:number,b:Battle,fraction:number,show:boolean,swarm?:(g:CanvasRenderingContext2D,dt:number,b:Battle,fraction:number)=>void){
   time+=dt
   g.clearRect(0,0,1152,2048)
   const t=time/1000
@@ -237,6 +233,7 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
    glow(574+500*cos(i*2.4+t*.07),1050+710*sin(i*4.31)+22*sin(t+i),9,'#ffe561')
   }
   g.restore()
+  swarm?.(g,dt,toRaw(b),fraction)
   b.units.forEach((u,i)=>{
    if(!u)return
    const {x,y}=pads[i]
