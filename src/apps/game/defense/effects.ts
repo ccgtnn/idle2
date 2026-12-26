@@ -61,6 +61,18 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
    glow(from.x+dx*u,from.y+dy*u-4*arc*u*(1-u),16-i,color)
   }
   g.globalAlpha=1
+  if(k===1&&from!==s.from){
+   // Three visible needles share one impact and one damage event.
+   const spread=Math.min(26,Math.hypot(dx,dy)*.13)*sin(PI*f)
+   for(const n of [-1,0,1]){
+    const px=x-n*spread*sin(a),py=y+n*spread*cos(a)
+    const angle=a+n*.36*cos(PI*f)
+    glow(px,py,17,color)
+    streak(px,py,angle,37,8,'#244b68')
+    streak(px,py,angle,32,5,'#efffff')
+   }
+   return
+  }
   if(arc){
    g.save();g.translate(x,y);g.rotate(f*6)
    circle(0,0,19,'#322337');circle(0,0,15,k===3?'#4d4758':'#ac9071')

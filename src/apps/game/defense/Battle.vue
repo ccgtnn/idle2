@@ -2,13 +2,25 @@
 import {ref,computed,onMounted,onUnmounted} from 'vue'
 import {type Hero,queenAction,queenKind,roadLine,pads,skills,bugs,waves,start,step,place,sell,launch,upgrade,free,power,range,price} from '../../../modules/defense'
 import {loadRanger,rangerMotion} from './ranger'
+import {fairyMotion,loadFairy} from './fairy'
 import {effects} from './effects'
 import {art,strides} from './art'
-const props=defineProps<{team:Hero[],ranger?:string,atlas?:string,trial?:boolean,save?:()=>Promise<void>}>()
+const props=defineProps<{team:Hero[],fairy?:string,ranger?:string,atlas?:string,trial?:boolean,save?:()=>Promise<void>}>()
 const emit=defineEmits<{close:[]}>()
 const b=ref(start(props.team)),selected=ref(-1),pause=ref(false),speed=ref(1),numbers=ref(true)
 const swarm=ref<string[]>([]),stone=ref(''),sprites=ref<string[]>([]),status=ref('')
 const archer=ref('')
+const wings=ref(''),beat=ref(0),flight=fairyMotion()
+const flyers=computed(()=>{
+ const state=b.value
+ if(!wings.value)return []
+ const active=state.phase==='fight'&&state.tick>0
+ return state.units.map((u,i)=>{
+  if(!u||u.hero.skill!==1)return
+  const pose=active?flight.poses.get(u):undefined
+  return {side:pose?.side??1,frame:pose?.frame||[0,1,0,2][(beat.value+i)%4]}
+ })
+})
 const motion=rangerMotion()
 const poses=computed(()=>{
  const state=b.value
@@ -66,12 +78,17 @@ async function save(){
 }
 onMounted(async()=>{
  document.addEventListener('visibilitychange',hide)
- animator=effects(canvas.value!,motion.origin)
+ animator=effects(canvas.value!,s=>flight.origin(s)??motion.origin(s))
+ let elapsed=0
  function frame(now:number){
   timer=requestAnimationFrame(frame)
   const dt=Math.min(80,now-last)
   last=now
   if(pause.value||selected.value>=0||document.hidden)return
+  if(wings.value){
+   elapsed+=dt
+   beat.value=Math.floor(elapsed/130)
+  }
   const fight=b.value.phase==='fight'
   if(fight){
    carry+=dt*speed.value
@@ -79,6 +96,7 @@ onMounted(async()=>{
     carry-=50
     step(b.value)
     if(archer.value)motion.update(b.value)
+    if(wings.value)flight.update(b.value)
     animator?.tick(b.value)
    }
    if(String(b.value.phase)==='won')void save()
@@ -88,7 +106,8 @@ onMounted(async()=>{
  }
  timer=requestAnimationFrame(frame)
  try{
-  const [[a,c,d],sheet]=await Promise.all([art(props.atlas),props.ranger?loadRanger(props.ranger).catch(()=>''):''])
+  const [[a,c,d],sheet,fly]=await Promise.all([art(props.atlas),props.ranger?loadRanger(props.ranger).catch(()=>''):'',props.fairy?loadFairy(props.fairy).catch(()=>''):''])
+  wings.value=fly
   archer.value=sheet
   walk.value=await strides(a);swarm.value=a;stone.value=c[0];sprites.value=d
  }catch{status.value='Ошибка загрузки графики'}
@@ -132,7 +151,10 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
  <button v-for="(p,i) in pads" :key="i" class="pad" :aria-label="'Позиция '+(i+1)" :style="xy(p)" @click="inspect(i)">
   <img v-if="stone" :src="stone" class="base" alt="">
   <template v-if="b.units[i]">
-   <div v-if="archer&&b.units[i]!.hero.skill===0" class="hero ranger" :style="{scale:(poses[i]?.side??1)+' 1'}">
+   <div v-if="flyers[i]" class="hero fairy" :style="{scale:flyers[i]!.side+' 1'}">
+    <img :src="wings" alt="Перехватчица" :data-frame="flyers[i]!.frame" :style="{transform:'translateX(-'+flyers[i]!.frame*12.5+'%)'}">
+   </div>
+   <div v-else-if="archer&&b.units[i]!.hero.skill===0" class="hero ranger" :style="{scale:(poses[i]?.side??1)+' 1'}">
     <img :src="archer" alt="Арбалетчица" :data-frame="poses[i]?.frame??0" :style="{transform:'translateX(-'+(poses[i]?.frame??0)*12.5+'%)'}">
    </div>
    <img v-else-if="atlas||b.units[i]!.hero.image" class="hero" :class="{firing:b.shots.some(s=>s.from.x===p.x&&s.from.y===p.y-81&&s.ticks>=s.total-1),portrait:!atlas,air:atlas&&[1,4].includes(b.units[i]!.hero.skill)}" :src="atlas?sprites[b.units[i]!.hero.skill]:b.units[i]!.hero.image" alt="">
