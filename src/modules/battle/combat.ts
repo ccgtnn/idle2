@@ -1,7 +1,10 @@
 import { Unit, validate, weak, adjacent, type Input } from './model'
 
 const control = ['stun', 'root', 'mute', 'disarm', 'taunt', 'lock']
+// The viewer opts into one step of resolved events, never part of a save or replay.
+export type Cue = { kind: 'hit' | 'heal' | 'block' | 'ultimate'; from: Unit; to: Unit; amount: number }
 export class Combat {
+  cues?: Cue[]
   t = 0
   // Linear pressure in the final 30 seconds. Shared by both sides.
   get pressure() {
@@ -152,6 +155,7 @@ export class Combat {
         gain = Math.max(0, Math.min(wanted, u.max - u.hp))
       u.hp += gain
       a.stats.healing += gain
+      if (gain > 0) this.cues?.push({ kind: 'heal', from: a, to: u, amount: gain })
       if (direct && wanted > gain) {
         const cook = this.team(a).find((x) => x.id === 20)
         if (cook) cook.mem.pot = Math.min(3 * cook.atk, (cook.mem.pot || 0) + wanted - gain)
@@ -305,6 +309,7 @@ export class Combat {
       }
     const blocked = before - n
     if (blocked > 0) {
+      this.cues?.push({ kind: 'block', from: a, to: u, amount: blocked })
       u.mem['shield' + this.t] = (u.mem['shield' + this.t] || 0) + blocked
       const petra = party.find((x) => x.id === 36)
       if (direct && petra && (u === petra || u.has('reflect')))
@@ -320,6 +325,7 @@ export class Combat {
     }
     const loss = Math.min(u.hp, Math.round(n))
     u.hp -= loss
+    if (loss > 0) this.cues?.push({ kind: 'hit', from: a, to: u, amount: loss })
     a.stats.damage += loss
     u.loss[this.t] = (u.loss[this.t] || 0) + loss
     if (loss) {

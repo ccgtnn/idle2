@@ -5,6 +5,7 @@ const control = ['stun', 'root', 'mute', 'disarm', 'taunt', 'lock']
 export class Fight extends Combat {
   step() {
     if (this.outcome !== 'playing') return
+    if (this.cues) this.cues.length = 0
     this.t++
     const t = this.t
     for (const a of this.units)
@@ -54,6 +55,7 @@ export class Fight extends Combat {
           a.e = 0
           a.ready = t + 40
           a.stats.ults++
+          this.cues?.push({ kind: 'ultimate', from: a, to: a, amount: 0 })
           a.stats.firstUlt ||= t
         }
         if (k === 1) a.first = t + 60
