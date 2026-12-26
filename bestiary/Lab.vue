@@ -1,7 +1,7 @@
 <script setup>
 import {computed,ref,onMounted,onUnmounted,watch} from 'vue'
 import {catalog,sheets,groups} from './catalog'
-import {rig,kinds,drawFx} from './motion'
+import {rig,kinds,drawFx,placement,cadence,groundShadow,pad,steps} from './motion'
 import {onRoad,end} from '../src/modules/defense'
 import forest from '../src/apps/game/defense/forest.webp'
 const index=ref(30),group=ref(0),drawer=ref(false),field=ref(false),paused=ref(false),tab=ref(0)
@@ -12,7 +12,7 @@ const settings=ref(catalog.map(e=>({...e.defaults})))
 const cfg=computed(()=>settings.value[index.value])
 const notice=ref(''),zoom=ref(1),rate=ref(1),progress=ref(0)
 const play=ref(),file=ref()
-let images=[],frames=[],prev=-1,seconds=0,walk=0,fire=-100,stamp=0,handle=0,timer
+let images=[],frames=[],shadows=[],prev=-1,seconds=0,walk=0,fire=-100,stamp=0,handle=0,timer
 const basic=[['size','Размер',40,330,1,' px'],['pace','Скорость',0,16,.1,''],['hp','Здоровье',1,10000,1,''],['gold','Золото',0,200,1,'']]
 const fx=[['intensity','Яркость',0,100,1,'%'],['radius','Радиус',35,180,1,'%'],['duration','Длительность',300,2500,50,' мс']]
 function report(msg){notice.value=msg;clearTimeout(timer);timer=setTimeout(()=>notice.value='',2600)}
@@ -65,29 +65,30 @@ function paint(now){
  const g=play.value.getContext('2d'),v=cfg.value,id=index.value
  const dt=paused.value?0:Math.min((now-stamp)/1000,.06)*rate.value
  stamp=now;seconds+=dt
- if(prev!==id){frames=rig(images[Math.floor(id/8)],id);prev=id;play.value.dataset.sprite=String(id)}
- walk+=dt*v.pace
- if(field.value&&v.pace)progress.value=(progress.value+dt*v.pace*20/end)%1
+ if(prev!==id){frames=rig(images[Math.floor(id/8)],id);shadows=frames.map(f=>groundShadow(f,id));prev=id;play.value.dataset.sprite=String(id)}
+ walk=(walk+dt*cadence(v.pace,id>=24))%1
+ if(field.value&&v.pace&&dt)progress.value=(progress.value+dt*v.pace*20/end)%1
  const w=g.canvas.width,h=g.canvas.height
  g.clearRect(0,0,w,h)
- const p=onRoad(progress.value*end),dx=Math.cos(p.angle)
- const size=field.value?v.size*416/394:Math.min(498,338*zoom.value)
- const pos=field.value?[p.x,p.y]:[w/2,h/2]
- const phase=walk*1.8
- g.save();g.translate(...pos)
- g.save();g.scale(1,.2)
- const shadow=g.createRadialGradient(0,size*1.58,0,0,size*1.58,size*.48)
- shadow.addColorStop(0,'#000b');shadow.addColorStop(1,'#0000')
- g.fillStyle=shadow;g.fillRect(-size*.5,size,size,size*1.2);g.restore()
+ const d=progress.value*end,p=onRoad(d)
+ const from=onRoad(Math.max(0,d-56)),to=onRoad(Math.min(end,d+56))
+ const size=field.value?v.size*416/394:Math.min(484,338*zoom.value)
+ const {flip,tilt,left,top}=placement(id,size,Math.atan2(to.y-from.y,to.x-from.x))
+ const margin=size*pad/416,extent=size+2*margin
+ const frame=Math.floor(walk*steps)%frames.length
+ const x=field.value?left:-size/2,y=field.value?top:-size/2
  g.save()
- if(field.value&&id!==21){
-  g.scale(dx<0?-1:1,1)
-  g.rotate(Math.max(-.62,Math.min(.62,Math.atan2(Math.sin(p.angle),Math.abs(dx))-.53)))
- }
+ if(field.value){
+  g.translate(p.x,p.y)
+  g.scale(flip,1)
+  g.rotate(tilt)
+  g.drawImage(shadows[frame],x-margin,y-margin,extent,extent)
+ }else g.translate(w/2,h/2)
+ g.save()
  if(id===21)g.scale(1,1+.018*Math.sin(seconds*3))
- else g.translate(0,size*.008*Math.sin(phase*2))
- g.drawImage(frames[Math.floor(phase*6/Math.PI)%frames.length],-size/2,-size/2,size,size)
+ g.drawImage(frames[frame],x-margin,y-margin,extent,extent)
  g.restore()
+ g.translate(x+size/2,y+size/2)
  drawFx(g,v,(now-fire)/v.duration,size)
  g.restore()
  handle=requestAnimationFrame(paint)

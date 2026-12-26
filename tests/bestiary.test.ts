@@ -1,6 +1,6 @@
 import {it,expect} from 'vitest'
 import {catalog,groups,sheets} from '../bestiary/catalog'
-import {kinds} from '../bestiary/motion'
+import {kinds,placement,cadence,steps} from '../bestiary/motion'
 import {bugs,health,speed,loot,queenKind} from '../src/modules/defense'
 import {territories,perRegion} from '../src/core/territories'
 it('covers every atlas cell and all eight regional bosses',()=>{
@@ -23,5 +23,26 @@ it('separates proposed creatures from combat base values',()=>{
  for(const [i,e] of live.entries()){
   if(i!==queenKind)expect(e.name).toBe(bugs[i])
   expect(e.defaults).toMatchObject({hp:health[i],pace:speed[i],gold:loot[i]})
+ }
+})
+it('pivots at the footprint at every heading, including large bosses',()=>{
+ for(const e of catalog){
+  for(const size of [40,e.defaults.size,330]){
+   const flat=placement(e.i,size,0)
+   expect(-flat.top/size).toBeGreaterThan(.6)
+   for(const angle of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+    const pose=placement(e.i,size,angle)
+    expect([pose.left,pose.top]).toEqual([flat.left,flat.top])
+    if(e.group===3)expect(Math.abs(pose.tilt)).toBeLessThan(.16)
+   }
+  }
+ }
+})
+it('alternates the legs more quickly without changing travel speed',()=>{
+ expect(steps).toBe(16)
+ for(const e of catalog){
+  const cycles=cadence(e.defaults.pace,e.group===3)
+  if(e.name==='Яйцо роя')expect(cycles).toBe(0)
+  else expect(cycles).toBeGreaterThan(1.4)
  }
 })
