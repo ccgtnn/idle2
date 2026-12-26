@@ -346,7 +346,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
    <p v-if="b.phase==='won'">Матка повержена. Дорога в поселение снова открыта.</p>
    <div v-if="b.phase==='won'&&atlas" class="parade"><img v-for="(h,n) in team.filter(h=>free(b,h)<h.copies)" :key="h.id" :src="sprites[h.skill]" :style="{animationDelay:(.3+n*.14)+'s'}" :alt="h.name"></div>
    <div class="result">Волна {{b.wave}} / {{waves.length}}  ·  Здоровье {{b.lives}} / 20</div>
-   <small v-if="pause&&trial&&fps">За последнюю секунду · {{fps}} FPS · до {{sampledPeak}} жуков</small>
+   <small v-if="pause&&props.trial&&fps">За последнюю секунду · {{fps}} FPS · до {{sampledPeak}} жуков</small>
    <p v-if="status">{{status}}</p>
    <button v-if="status.startsWith('Повторить')" @click="save">Сохранить</button>
    <template v-if="pause"><button class="go" @click="pause=false">Продолжить</button><button @click="numbers=!numbers">Числа урона · {{numbers?'да':'нет'}}</button></template>
