@@ -90,16 +90,12 @@
 .trim i:nth-child(3){top:auto;bottom:0;scale:1 -1}
 .trim i:nth-child(4){inset:auto 0 0 auto;scale:-1 -1}
 .trim b{position:absolute;left:50%;top:0;translate:-50% -50%;width:18cqw;height:5cqw;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 40'%3E%3Cpath d='M2 20Q16 26 25 17T54 15L72 2L90 15Q110 8 119 17T142 20Q122 30 113 23T90 25L72 38L54 25Q39 16 31 23T2 20Z' fill='%23966332' stroke='%23ffe0a0' stroke-width='2'/%3E%3Cpath fill='%23ffe5aa' d='M37 14L52 18L61 28ZM107 14L92 18L83 28ZM72 0L92 20L72 40L52 20Z'/%3E%3C/svg%3E");filter:drop-shadow(0 1px 1px #251208)}
-.trim b:after,.rank i:after{content:'';position:absolute;inset:25% auto auto 50%;height:50%;aspect-ratio:1;translate:-50% 0;rotate:45deg;background:var(--emerald);box-shadow:0 0 0 1px #543019,0 0 4px #77fbea;animation:facet 4s ease-in-out infinite}
+.trim b:after{content:'';position:absolute;inset:25% auto auto 50%;height:50%;aspect-ratio:1;translate:-50% 0;rotate:45deg;background:var(--emerald);box-shadow:0 0 0 1px #543019,0 0 4px #77fbea;animation:facet 4s ease-in-out infinite}
 .hud .trim b{top:100%}
 @keyframes facet{50%{filter:brightness(1.6)}}
-.field .pad small.rank{display:flex;align-items:center;justify-content:center;white-space:nowrap;bottom:-1cqw;left:1cqw;min-width:13.4cqw;padding:.45cqw 1cqw .45cqw 3.2cqw;background:var(--ink) padding-box,var(--brass) border-box;border:1px solid transparent;font:bold 2.65cqw Georgia,serif;box-shadow:0 1px 3px #221307;animation:scorePop .45s}
-.rank i{position:absolute;left:-2.3cqw;top:50%;translate:0 -50%;width:4.7cqw;height:5.4cqw;clip-path:polygon(50% 0,100% 33%,90% 74%,50% 100%,10% 74%,0 33%);background:var(--brass)}
-.rank i:before{content:'';position:absolute;inset:1px;clip-path:inherit;background:#11304c}
-.field .pad .rank.acid{--ink:linear-gradient(#557a0c,#263920)}
 .field .incoming span{background:radial-gradient(#415267,#0e1626 78%) padding-box,var(--brass) border-box;border:1px solid transparent}
 .field .next{font:bold 3.4cqw Georgia,serif}
 .field .foot button.go{min-width:23%;font-size:3.6cqw}
 .field .foot .incoming{gap:.7cqw}
 .field .panel{background:var(--ink) padding-box,var(--brass) border-box}
-@media(prefers-reduced-motion:reduce){.trim b:after,.rank i:after,.field .pad small.rank{animation:none}}
+@media(prefers-reduced-motion:reduce){.trim b:after{animation:none}}

@@ -11,7 +11,7 @@ import fairy from './defense-fairy.webp'
 import ranger from './defense-ranger.webp'
 
 
-const props=defineProps<{team:Hero[],cleared:number,atlas?:string,trial?:boolean,save?:(stage:number)=>Promise<void>}>()
+const props=defineProps<{team:Hero[],cleared:number,variant?:number,atlas?:string,trial?:boolean,save?:(stage:number)=>Promise<void>}>()
 defineEmits<{close:[]}>()
 const region=ref(Math.floor(Math.min(lastStage-1,props.cleared)/perRegion))
 const chosen=ref(0),battle=ref(0)
@@ -30,19 +30,19 @@ function back(){
 <template>
 <Battle v-if="battle" :stage="battle" :team="team" :trial="trial" :atlas="atlas"
  :ranger="ranger" :mage="mage" :fairy="fairy" :bomber="bomber" :artillery="artillery"
- :save="save?()=>save!(battle):undefined" @close="back"/>
+ :save="save?()=>save!(battle):undefined" @close="back"><template #preview><slot :map="false"/></template></Battle>
 <section v-else class="journey">
  <header>
   <button v-if="!trial" aria-label="В окрестности" @click="$emit('close')">←</button>
   <div><strong>{{territories[region][0]}}</strong><small>{{territories[region][1]}}</small></div>
-  <span>{{trial?'Проба':cleared+' / '+lastStage}}</span>
+  <slot v-if="trial" :map="true"/><span v-else>{{cleared}} / {{lastStage}}</span>
  </header>
  <div class="land">
   <button v-for="s of stages" :key="s.id" :disabled="s.locked" class="sigil"
    :class="{done:s.done,boss:s.boss,current:s.id===cleared+1}"
    :aria-label="'Уровень '+s.id+(s.boss?' · Босс':'')+(s.done?' · Пройден':'')"
    :style="{left:s.x/4.5+'%',top:s.y/8+'%'}" @click="chosen=s.id">
-   <TrailMark :boss="s.boss" :done="s.done" :current="s.id===cleared+1"/>
+   <TrailMark :variant="variant" :boss="s.boss" :done="s.done" :current="s.id===cleared+1"/>
   </button>
  </div>
  <footer>
@@ -63,16 +63,15 @@ function back(){
 <style scoped>
 .journey{position:fixed;inset:0;z-index:4900;background:#081815;color:#f9dfa1;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;font:16px Georgia,serif;text-align:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .journey header,.journey footer{display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;width:min(100%,520px);padding:6px 10px;background:linear-gradient(#15342e,#0b211f);border-block:1px solid #aa8956}
+.journey header :deep(button){font:600 13px system-ui!important;padding:4px 7px}
 .journey small{display:block;color:#bee0cc;font:12px system-ui;margin-top:3px}
 .journey span{font:12px system-ui}
-.journey button{cursor:pointer;min-width:42px;min-height:42px;color:inherit;background:#203c34;border:1px solid #b79760;border-radius:12px;font:22px Georgia}
+.journey header :deep(button),.journey button{cursor:pointer;min-width:42px;min-height:42px;color:inherit;background:#203c34;border:1px solid #b79760;border-radius:12px;font:22px Georgia}
 .journey button:disabled{opacity:.58;cursor:default}
 .land{position:relative;align-self:center;width:min(100vw,calc((100dvh - 114px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*0.5625));aspect-ratio:9/16;background:url('./map.webp') center/cover}
 .land .sigil{position:absolute;translate:-50% -50%;width:12%;min-width:44px;min-height:44px;aspect-ratio:1;border:none;background:none;padding:0;color:#7cfff1;touch-action:manipulation}
 .land .sigil:disabled{opacity:1}
 .land .sigil:active:enabled{filter:brightness(1.25)}
-.land .sigil :deep(.waystone){width:72%}
-.land .current :deep(.waystone),.land .boss :deep(.waystone){width:100%}
 .shade{position:absolute;inset:0;background:#020e16ba;display:grid;place-items:center}
 .shade div{padding:22px;background:#102723;border:2px solid #cca369;border-radius:16px}
 .shade button{font-size:17px;padding:8px 16px;margin:4px}

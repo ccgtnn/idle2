@@ -6,7 +6,8 @@ import {windupMotion} from './bomber'
 import {loadStrip} from './strip'
 import {fairyMotion} from './fairy'
 import {effects} from './effects'
-import Plinth from './Plinth.vue'
+import ruins from './ruins.webp'
+import Stars from './Stars.vue'
 import {art,strides} from './art'
 const props=defineProps<{stage?:number,team:Hero[],mage?:string,artillery?:string,bomber?:string,fairy?:string,ranger?:string,atlas?:string,trial?:boolean,save?:()=>Promise<void>}>()
 const emit=defineEmits<{close:[]}>()
@@ -196,7 +197,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
   </svg>
  </template>
  <button v-for="(p,i) in pads" :key="i" class="pad" :aria-label="'Позиция '+(i+1)" :style="xy(p)" @click="inspect(i)">
-  <Plinth :class="{base:ready}" :empty="!b.units[i]&&selected!==i" :index="i"/>
+  <img class="plinth" :class="{base:ready}" :src="ruins" alt="">
   <template v-if="b.units[i]">
    <div v-if="mages[i]" class="hero mage" :style="{scale:mages[i]!.side+' 1'}">
     <img :src="magic" alt="Чародейка" :data-frame="mages[i]!.frame" :style="{transform:'translateX(-'+mages[i]!.frame*12.5+'%)'}">
@@ -216,7 +217,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
    </div>
    <img v-else-if="atlas||b.units[i]!.hero.image" class="hero" :class="{firing:b.shots.some(s=>s.from.x===p.x&&s.from.y===p.y-81&&s.ticks>=s.total-1),portrait:!atlas,air:atlas&&[1,4].includes(b.units[i]!.hero.skill)}" :src="atlas?sprites[b.units[i]!.hero.skill]:b.units[i]!.hero.image" alt="">
    <strong v-else>{{b.units[i]!.hero.name}}</strong>
-   <small class="rank" :key="b.units[i]!.level" :class="{acid:b.units[i]!.acid}"><i/>Ур. {{b.units[i]!.level}}</small>
+   <Stars :key="b.units[i]!.level" :level="b.units[i]!.level" :acid="b.units[i]!.acid"/>
   </template>
   <template v-else-if="selected===i&&candidate">
    <img v-if="atlas||candidate.image" class="hero ghost" :class="{portrait:!atlas}" :src="atlas?sprites[candidate.skill]:candidate.image" alt="">
@@ -232,7 +233,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
   <i v-if="!e.brood&&e.hp<e.max" :style="{width:e.hp/e.max*100+'%'}"/>
  </div>
  <canvas ref="canvas" aria-hidden="true"/>
- <div v-if="selected<0&&!b.wave&&!b.units.some(Boolean)" class="hint">{{team.length?'Нажми на кристалл для призыва':'Сначала призови героиню на Алтаре'}}</div>
+ <div v-if="selected<0&&!b.wave&&!b.units.some(Boolean)" class="hint">{{team.length?'Выбери место для защитницы':'Сначала призови героиню на Алтаре'}}</div>
  <button v-if="trialAvailable" class="trial" @click="trial">Проба босса · волна 15</button>
  <div v-if="!queen" class="foot barTD">
   <div class="trim" aria-hidden="true"><i v-for="n in 4" :key="n"/><b/></div>
@@ -292,6 +293,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
    <p v-if="status">{{status}}</p>
    <button v-if="status.startsWith('Повторить')" @click="save">Сохранить</button>
    <template v-if="pause"><button class="go" @click="pause=false">Продолжить</button><button @click="numbers=!numbers">Числа урона · {{numbers?'да':'нет'}}</button></template>
+   <slot v-if="pause" name="preview"/>
    <button :disabled="status==='Сохранение…'" @click="reset">Начать заново</button>
    <button v-if="stage" :disabled="status==='Сохранение…'" @click="emit('close')">К карте</button>
   </div>
