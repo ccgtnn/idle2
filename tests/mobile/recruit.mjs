@@ -54,6 +54,23 @@ export async function recruitFlow(browser,base){
    assert.equal(await dialog.locator('article').count(),2)
    await click('Прокачка')
    assert.equal(await dialog.locator('article').count(),1)
+   await page.reload()
+   await click('Окрестности')
+   await page.locator('.forest-entry').click()
+   const map=page.locator('.journey')
+   await map.getByLabel('Уровень 1',{exact:true}).waitFor()
+   assert.equal(await map.locator('.sigil').count(),12)
+   assert.equal(await map.locator('.sigil:enabled').count(),1)
+   for(let i=1;i<8;i++)await click('Следующий регион')
+   assert.ok(await map.getByLabel('Уровень 96 · Босс').isDisabled())
+   for(let i=1;i<8;i++)await click('Предыдущий регион')
+   await click('Уровень 1')
+   await click('В бой')
+   await page.locator('.base').first().waitFor({timeout:30000})
+   await click('Пауза')
+   await click('К карте')
+   await click('В окрестности')
+   await page.locator('.forest-entry').waitFor()
   }finally{await page.close()}
  }
 }

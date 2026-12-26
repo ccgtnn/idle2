@@ -64,3 +64,15 @@ it('introduces a single queen in the final wave, summons escorts and changes tac
  expect(b.phase).toBe('lost')
  expect(b.lives).toBe(0)
 })
+it('can beat the final region with summoned skills and no trial artillery',()=>{
+ const ids=[5,2,3,5,0,0,2,1,3,1]
+ const b=start(team.filter(h=>h.skill!==4).map(h=>({...h,copies:3})),96)
+ for(let w=0;w<waves.length&&b.phase==='ready';w++){
+  ids.forEach((k,i)=>place(b,i,String(k)))
+  ids.forEach((_,i)=>upgrade(b,i))
+  launch(b)
+  for(let i=0;i<2000&&b.phase==='fight';i++)step(b)
+ }
+ expect(b.phase).toBe('won')
+ expect(()=>start(team,97)).toThrow()
+})
