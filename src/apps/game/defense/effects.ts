@@ -5,7 +5,7 @@ const {sin,cos,PI}=Math,turn=2*PI
 type Burst=Point&{age:number,k:number,value:number,kill:boolean}
 type Shot=Battle['shots'][number]
 
-export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.from){
+export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.from,mageAt?:(i:number)=>{side:number,frame:number}|undefined){
  const g=canvas.getContext('2d')!
  const ratio=Math.min(1,Math.max(.5,canvas.clientWidth*devicePixelRatio/1152))
  canvas.width=1152*ratio;canvas.height=2048*ratio
@@ -44,6 +44,28 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
    g.rotate(turn/24)
    if(i%6===0)star(0,-r,12,color)
    else streak(0,-r*.83,PI/2,r*.12,5,color)
+  }
+  g.restore()
+ }
+ // Hourglass centres relative to the platform, in map coordinates.
+ const glass=[[0,0],[0,0],[-57,-128],[-57,-142],[-58,-170],[-54,-187],[65,-146]]
+ function enchant(frame:number,side:number,t:number){
+  if(frame<2||frame>6)return
+  g.save()
+  g.scale(side,1)
+  const [x,y]=glass[frame]
+  const charge=(frame-1)/5
+  g.globalCompositeOperation='lighter'
+  g.globalAlpha=.25+.52*charge
+  glow(57,frame===6?-119:-126,26,'#ffcc58')
+  star(41+32*((t*2)%1),-126,7,'#fff3be')
+  glow(x,y,19+charge*26,'#22edaa')
+  for(let j=0;j<8;j++){
+   const h=(t*1.45+j*.375+j*.031)%1
+   g.globalAlpha=sin(h*PI)*.95
+   const dx=cos(j*2.4+h*4)*(12+13*h)
+   glow(x+dx,y+20-h*57,6,'#ffad21')
+   circle(x+dx,y+20-h*57,2,'#ffed94')
   }
   g.restore()
  }
@@ -219,6 +241,8 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
    if(!u)return
    const {x,y}=pads[i]
    g.save();g.translate(x,y)
+   const mage=u.hero.skill===5?mageAt?.(i):undefined
+   if(mage)enchant(mage.frame,mage.side,t)
    if(u.acid)rune(72,'#aff740',-t)
    for(let j=0;j<u.level;j++)glow(68*cos(t+j*turn/u.level),29*sin(t+j*turn/u.level),10,palette[u.hero.skill])
    g.restore()

@@ -83,7 +83,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-in
 
 .hero.fairy{height:22cqw;aspect-ratio:1;overflow:hidden;animation:none;bottom:39%}
 .hero.fairy img{display:block;width:800%;height:100%;max-width:none}
-.hero.bomber{height:22.8cqw;aspect-ratio:1;bottom:29%;overflow:hidden;animation:none}
-.hero.bomber img{display:block;width:800%;height:100%;max-width:none}
+.hero.mage,.hero.bomber{height:22.8cqw;aspect-ratio:1;bottom:29%;overflow:hidden;animation:none}
+.hero.mage img,.hero.bomber img{display:block;width:800%;height:100%;max-width:none}
 .hero.bomber i{position:absolute;width:1cqw;aspect-ratio:1;background:#fffbd0;border-radius:50%;box-shadow:0 0 .6cqw .35cqw #ffba28,0 0 1.4cqw .8cqw #ff5700;animation:fuse .1s infinite alternate}
 @keyframes fuse{to{scale:.55;translate:0 -.28cqw}}
