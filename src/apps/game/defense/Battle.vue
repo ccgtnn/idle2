@@ -169,7 +169,6 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
  </div>
  <div class="hud barTD">
   <div class="trim" aria-hidden="true"><i v-for="n in 4" :key="n"/><b/></div>
-  <div class="campaign-label"><b>{{campaignArea}}</b><small>{{waveBrief}}</small></div>
   <div class="resources">
    <span :key="'life'+b.lives" :aria-label="'Здоровье '+b.lives"><i class="heart"/>{{b.lives}}</span>
    <span :key="'gold'+b.gold" :aria-label="'Золото '+b.gold"><i class="coin"/>{{b.gold}}</span>
@@ -237,6 +236,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
  <button v-if="trialAvailable" class="trial" @click="trial">Проба босса · волна 15</button>
  <div v-if="!queen" class="foot barTD">
   <div class="trim" aria-hidden="true"><i v-for="n in 4" :key="n"/><b/></div>
+  <div class="campaign-label"><b>{{campaignArea}}</b><small>{{waveBrief}}</small></div>
   <span class="next">{{preview.length?'Далее':'Финал'}}<small v-if="preview.length">№ {{b.wave+1}}</small></span>
   <div class="incoming">
    <span v-for="{k,count} in preview" :key="k"><img :alt="bugs[k]" :class="{crowned:k===queenKind}" :src="swarm[k===queenKind?5:k]"><b>×{{count}}</b></span>
