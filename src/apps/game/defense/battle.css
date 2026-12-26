@@ -8,7 +8,7 @@
 .hud{top:1%}.foot{bottom:1%}.foot img{width:8.6%;max-height:9cqw;object-fit:contain}
 .foot button{background:linear-gradient(#569149,#1e5338);min-width:26%;padding:2.4cqw}
 .hint{position:absolute;top:9%;left:50%;transform:translateX(-50%);padding:2cqw;white-space:nowrap;font-size:3.8cqw;pointer-events:none}
-.pad,.ring,.bug{position:absolute;transform:translate(-50%,-50%)}
+.pad,.ring{position:absolute;transform:translate(-50%,-50%)}
 .field .pad{z-index:2;width:14%;aspect-ratio:1;border:none;padding:0;background:none;overflow:visible;display:grid;place-items:center;font-size:3cqw}
 .pad .plinth{position:absolute;width:117%;top:-15%;pointer-events:none;filter:drop-shadow(0 .7cqw .6cqw #22301788)}
 .pad span,.pad small,.pad strong{position:relative;text-shadow:0 1px 3px black}
@@ -17,8 +17,7 @@
 .hero.portrait{width:12cqw;height:12cqw;object-fit:cover;object-position:top;border:2px solid #f9d98c;border-radius:50%}
 .air{animation:float 1.4s infinite alternate ease-in-out}
 @keyframes float{to{translate:0 -1cqw}}
-.bug,.ring,.hit,.shot{pointer-events:none}
-.bug>i{display:block;height:3px;background:#fb5042;box-shadow:0 0 1px 1px #301}
+.ring,.hit,.shot{pointer-events:none}
 .ring{border-radius:50%;border:1px solid #fff9c6;background:#ffee9533;aspect-ratio:1}
 .veil{position:absolute;inset:0;z-index:9;display:flex;align-items:end;background:#07162238}
 .upper{align-items:start}.center{align-items:center;background:#07162299}
@@ -26,15 +25,7 @@
 .panel button{margin:1cqw auto;display:block;min-height:9cqw}
 .panel .close{float:right;margin:0;font-size:6cqw;padding:0 3cqw}
 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-.bug{aspect-ratio:1}
-.carapace,.incoming i{aspect-ratio:1;background:var(--swarm) no-repeat;background-size:2000% 700%}
-.incoming i{width:7cqw}
-.carapace{position:absolute;inset:0;background-position:inherit;transform:var(--pose)}
 .field .trial.demo{bottom:17%;background:linear-gradient(#31665f,#163f38)}
-.queen.red .carapace{filter:drop-shadow(0 0 5px var(--gem)) hue-rotate(65deg)}
-.bug{z-index:0;transition:top 50ms linear,left 50ms linear}
-.bug:before{content:'';position:absolute;inset:40% 14% 24%;background:radial-gradient(ellipse,#37172288,transparent 72%);z-index:-1}
-.bug>i{position:absolute;top:-17%;border-radius:3px}
 .hero{transform-origin:50% 93%;transition:transform .15s,filter .18s;animation:arrive .36s ease-out}
 .hero.air{animation:float 1.6s infinite alternate ease-in-out}
 .hero.firing{transform:translateY(-3%) rotate(-3deg);filter:brightness(1.10) drop-shadow(0 0 2px #fff0a7);transition-duration:.06s}
@@ -61,10 +52,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-in
 .track{border-radius:1cqw;background:#150b1b;height:1.9cqw;margin:.7cqw 0;overflow:hidden}
 .track div{height:100%;background:linear-gradient(90deg,#973dda,#fb99ff);transition:width .12s}
 .red .track div{background:linear-gradient(90deg,#db253e,#ffc064)}
-.queen,.crowned{--gem:#d65bff;filter:drop-shadow(0 0 4px var(--gem))}
-.queen.red{--gem:#ff4f27}
-.queen.charge:after{content:'';position:absolute;inset:-12%;border:2px dashed var(--gem);border-radius:50%;animation:pulseTD .65s ease-out infinite}
-@keyframes pulseTD{from{scale:.65;opacity:1}to{scale:1.15;opacity:0}}
+.crowned{--gem:#d65bff;filter:drop-shadow(0 0 4px var(--gem))}
 .meter{top:auto;bottom:1%;left:2%;width:96%;display:grid;grid-template-columns:auto auto;align-items:center;justify-content:space-between;gap:1cqw;padding:2cqw 3cqw}
 .track{grid-row:2;grid-column:1/-1}
 .hero.ranger{height:19.3cqw;aspect-ratio:4/5;overflow:hidden;animation:none}

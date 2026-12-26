@@ -1,3 +1,4 @@
+import {toRaw} from 'vue'
 import {pads,type Battle,type Point} from '../../../modules/defense'
 
 const palette=['#47eaff','#bfecff','#ffca58','#ff6c1b','#ffd498','#35ffdf']
@@ -7,7 +8,7 @@ type Shot=Battle['shots'][number]
 
 export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.from,mageAt?:(i:number)=>{side:number,frame:number}|undefined){
  const g=canvas.getContext('2d')!
- const ratio=Math.min(1,Math.max(.5,canvas.clientWidth*devicePixelRatio/1152))
+ const ratio=Math.min(.75,Math.max(.5,canvas.clientWidth*Math.min(2,devicePixelRatio)/1152))
  canvas.width=1152*ratio;canvas.height=2048*ratio
  g.scale(ratio,ratio)
  const halos=new Map<string,HTMLCanvasElement>()
@@ -214,7 +215,7 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
   for(const f of b.fx)if(f.ticks===10)add(f,f.k,f.value,f.kill)
   for(const s of b.shots)if(s.total===s.ticks)add(origin(s),7+s.k)
  }
- function draw(dt:number,b:Battle,fraction:number,show:boolean,fallen?:(g:CanvasRenderingContext2D,dt:number)=>void){
+ function draw(dt:number,b:Battle,fraction:number,show:boolean,swarm?:(g:CanvasRenderingContext2D,dt:number,b:Battle,fraction:number)=>void){
   time+=dt
   g.clearRect(0,0,1152,2048)
   const t=time/1000
@@ -232,7 +233,7 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
    glow(574+500*cos(i*2.4+t*.07),1050+710*sin(i*4.31)+22*sin(t+i),9,'#ffe561')
   }
   g.restore()
-  fallen?.(g,dt)
+  swarm?.(g,dt,toRaw(b),fraction)
   b.units.forEach((u,i)=>{
    if(!u)return
    const {x,y}=pads[i]

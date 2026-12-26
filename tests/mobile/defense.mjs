@@ -19,12 +19,27 @@ export default async function({page,click}){
  for(let i=1;i<18;i++)await page.locator('.trade .go').click()
  await page.locator('.pad .radiant').getByText('×8').waitFor()
  await page.getByLabel('Закрыть',{exact:true}).click()
+ // Observe actual blits, including the cached red hit strip, without adding
+ // per-frame telemetry or test-only elements to the game.
+ await page.evaluate(()=>{
+  window.swarmFrames={walk:0,hit:0}
+  const draw=CanvasRenderingContext2D.prototype.drawImage
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+   if(this.canvas.matches('.field canvas')&&args.length===8&&args[2]===144&&args[3]===144){
+    if(image.width===2880)window.swarmFrames.walk++
+    if(image.width===2304)window.swarmFrames.hit++
+   }
+   return draw.call(this,image,...args)
+  }
+ })
  await click('В бой')
- await page.locator('.bug').first().waitFor()
+ await page.waitForFunction(()=>window.swarmFrames.walk>0)
+ if(await page.locator('.field .bug,.field .carapace').count())throw Error('Per-enemy DOM nodes')
  await page.getByRole('timer').waitFor({timeout:30000})
  if(await page.locator('.foot [role=timer]').count())throw Error('Timer still in footer')
  await click('Сейчас')
  await page.getByLabel('Пауза').click()
+ await page.getByText(/FPS/).waitFor()
  await click('Начать заново')
  await page.getByText('Выбери место для защитницы').waitFor()
  await page.getByLabel('Пауза').click()
@@ -51,9 +66,6 @@ export default async function({page,click}){
  await click('В бой')
  await page.locator('.base').first().waitFor({timeout:30000})
  await click('Быстрый бой')
- await page.waitForFunction(()=>[...document.querySelectorAll('.bug[data-hit] .carapace')].some(el=>{
-  const style=getComputedStyle(el)
-  return style.filter.includes('sepia')&&style.backgroundImage!=='none'&&el.clientWidth>0
- }),null,{timeout:15000})
+ await page.waitForFunction(()=>window.swarmFrames.hit>0,null,{timeout:15000})
  await page.getByRole('timer').waitFor({timeout:30000})
 }

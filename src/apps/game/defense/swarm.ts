@@ -10,15 +10,74 @@ export function layout(k:number,angle:number){
  const tilt=Math.max(-.48,Math.min(.48,incline))*(boss?.32:.72)
  return {size,tilt,flip:dx<0?-1:1,offset:(feet[k]-.5)*416/464}
 }
-export function stride(e:Bug){
- const {size,flip,tilt,offset}=layout(e.k,e.angle)
- const frame=Math.floor(e.d/(e.brood?2.6:2.8))%16
- return {
-  width:size/11.52+'%',backgroundPosition:frame*100/19+'% '+e.k*100/6+'%',
-  '--pose':'scaleX('+flip+') rotate('+tilt+'rad) translateY('+(-100*offset)+'%)'
+// Keep transient draw data out of Vue. The atlas is decoded once, and colour
+// variants are made once per species/status instead of filtering each target.
+export function swarmLayer(sheet:HTMLImageElement){
+ const cell=sheet.naturalHeight/7
+ const strips=new Map<string,HTMLCanvasElement>()
+ const previous=new WeakMap<Bug,{x:number,y:number}>()
+ const hits=new Set<number>()
+ const fallen=deaths(sheet)
+ function strip(k:number,color:string){
+  const key=k+color
+  let row=strips.get(key)
+  if(!row){
+   row=document.createElement('canvas')
+   row.width=16*cell;row.height=cell
+   const ctx=row.getContext('2d')!
+   ctx.drawImage(sheet,0,k*cell,row.width,cell,0,0,row.width,cell)
+   ctx.globalCompositeOperation='source-atop'
+   ctx.fillStyle=color
+   ctx.fillRect(0,0,row.width,cell)
+   strips.set(key,row)
+  }
+  return row
  }
+ const icons=widths.map((_,k)=>{
+  const c=document.createElement('canvas')
+  c.width=c.height=80
+  c.getContext('2d')!.drawImage(sheet,0,k*cell,cell,cell,0,0,80,80)
+  return c.toDataURL('image/webp',.9)
+ })
+ function beforeStep(enemies:Bug[]){
+  for(const e of enemies){
+   let p=previous.get(e)
+   if(!p){p={x:e.x,y:e.y};previous.set(e,p)}
+   p.x=e.x;p.y=e.y
+  }
+ }
+ function afterStep(before:Bug[],fx:Battle['fx']){
+  hits.clear()
+  for(const f of fx)if(f.ticks>7&&!f.kill)hits.add(f.id)
+  for(const e of before)if(e.hp<=0)fallen.add(e)
+ }
+ function draw(g:CanvasRenderingContext2D,dt:number,b:Battle,fraction:number){
+  fallen.draw(g,dt)
+  for(const e of b.enemies){
+   const p=previous.get(e)??e
+   const x=p.x+(e.x-p.x)*fraction,y=p.y+(e.y-p.y)*fraction
+   const {size,flip,tilt,offset}=layout(e.k,e.angle)
+   const frame=Math.floor(e.d/(e.brood?2.6:2.8))%16
+   const color=hits.has(e.id)?'#ff644d80':e.slow?'#5ceeff55':e.stop?'#ffbe5270':e.brood?.rage?'#fa382d66':''
+   g.save()
+   g.translate(x,y)
+   g.fillStyle='#250f263d'
+   g.beginPath();g.ellipse(0,0,size*.32,size*.105,0,0,Math.PI*2);g.fill()
+   if(e.brood&&e.brood.clock>=(e.brood.rage?48:78)){
+    g.strokeStyle=e.brood.rage?'#ff6244':'#e78aff'
+    g.lineWidth=4;g.beginPath();g.ellipse(0,0,size*.52,size*.21,0,0,Math.PI*2);g.stroke()
+   }
+   if(!e.brood&&e.hp<e.max){
+    g.fillStyle='#331326';g.fillRect(-size*.5,-size*.67,size,10)
+    g.fillStyle='#ff594e';g.fillRect(-size*.5,-size*.67,size*e.hp/e.max,7)
+   }
+   g.scale(flip,1);g.rotate(tilt)
+   g.drawImage(color?strip(e.k,color):sheet,frame*cell,color?0:e.k*cell,cell,cell,-size/2,-size*(.5+offset),size,size)
+   g.restore()
+  }
+ }
+ return {icons,beforeStep,afterStep,draw,reset(){hits.clear();fallen.reset()}}
 }
-
 // Only four folded poses per species are needed by the effects canvas.
 export function deaths(sheet:HTMLImageElement){
  const cell=sheet.height/7
