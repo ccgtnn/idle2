@@ -1,4 +1,4 @@
-export const version = '06.1'
+export const version = '06.2'
 export type PickSlot = { id: number; level: number; stars: number }
 export type Team = (PickSlot | null)[]
 export type Input = {
@@ -110,6 +110,7 @@ export const presets = [
   [71, 71, 71, 72, 72],
   [70, 70, 73, 73, 72],
   [72, 70, 72, 72, 73],
+  [70, 71, 72],
 ]
 export const labels = [
   'Таран',
@@ -125,6 +126,7 @@ export const labels = [
   'Прорыв',
   'Оборона',
   'Контроль',
+  'Дозор · обучение',
 ]
 export function setup(a = 0, b = 8): Input {
   return { version, teams: [example(presets[a]), example(presets[b])], seed: 42, manual: false, commands: [] }
@@ -177,6 +179,43 @@ export function validate(p: Input) {
   }
 }
 export type Effect = { end: number; v: number; from: Unit; bad: boolean }
+// Laboratory tuning relative to role, independent of growth and summon rates.
+const tuning: Partial<Record<number, [number, number]>> = {
+  0: [1.08, 1.1],
+  1: [0.92, 0.96],
+  6: [1, 1.025],
+  9: [0.95, 0.94],
+  10: [1.05, 1],
+  13: [1.05, 1.16],
+  14: [1.08, 1.1],
+  16: [1.12, 1.16],
+  22: [1, 1.16],
+  25: [0.84, 1],
+  26: [1.1, 1.12],
+  27: [1, 0.88],
+  28: [1, 1.1],
+  32: [0.79, 1],
+  33: [1, 0.88],
+  35: [1.05, 1.1],
+  36: [0.83, 0.94],
+  37: [1.08, 1.18],
+  40: [1, 0.97],
+  41: [1.12, 1.15],
+  42: [1, 0.9],
+  45: [1.05, 1.08],
+  46: [1.09, 1.16],
+  47: [1.06, 1.1],
+  39: [1, 1.05],
+  18: [1, 1.08],
+  19: [1, 1.12],
+  48: [1.05, 1.04],
+  15: [1, 0.95],
+  38: [1, 1.06],
+  31: [1, 1.07],
+  71: [1.13, 1.16],
+  73: [1, 0.89],
+  74: [7, 2.35],
+}
 export class Unit {
   id: number
   name: string
@@ -211,8 +250,9 @@ export class Unit {
     let [hp, atk, def, speed] = roles[role]
     this.g = (1 + 0.15 * p.stars) * (1 + 0.05 * (p.level - 1))
     let m = this.g * Math.sqrt(rank === 'R' ? 0.55 : rank === 'SR' ? 0.75 : 1)
-    this.max = this.hp = Math.round(hp * m * (p.id === 74 ? 6 : 1))
-    this.atk = Math.round(atk * m * (p.id === 74 ? 1.8 : 1))
+    const [health, strength] = tuning[p.id] ?? [1, 1]
+    this.max = this.hp = Math.round(hp * m * health)
+    this.atk = Math.round(atk * m * strength)
     this.def = def * this.g
     this.speed = speed
   }

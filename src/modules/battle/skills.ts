@@ -136,14 +136,14 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
     let target = id === 9 ? weak(en)[0] : e
     if (id === 4 && target.slot !== m.target && (m.hide || 0) <= t) {
       put(a, 'hide', 10)
-      m.hide = t + 60
+      m.hide = t + 50
       m.target = target.slot
     }
     if (id === 1 && a.has('duel') && t - (m.last || -99) <= 20)
       put(a, 'duelSpeed', 50, Math.min(0.4, a.val('duelSpeed') + 0.08))
     if (id === 6 && m.attacks % 3 === 0) m.dose = Math.min(4, (m.dose || 0) + 1)
     if (id === 54 && m.attacks === 1) put(target, 'slow', 20, 0.2)
-    if (id === 71 && a.has('back')) target = far
+    if (id === 71 && a.has('back') && !a.has('root') && !a.has('taunt')) target = far
     if (target.has('avoidBasic')) return
     hit(
       target,
@@ -482,8 +482,9 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
         })
       break
     case 25:
-      if (one && other.length) put(weak(other)[0], 'guard', 50, 0.3)
-      else if (two) {
+      if (one) {
+        if (other.length) put(weak(other)[0], 'guard', 50, 0.3)
+      } else if (two) {
         const x = r.find((x) => x.has('stun')) ?? w
         x.clear('stun')
         shield(x, 0.12, 40)
@@ -555,11 +556,11 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
       else put(one ? a : near, 'wind', one ? 40 : 30)
       break
     case 32:
-      if (one) shield(a, 0.25)
-      else if (two) put(w, 'cover', 50, 0.3)
+      if (one) shield(a, 0.17)
+      else if (two) put(w, 'cover', 50, 0.22)
       else {
         const hurt = (i: number) => row(i).reduce((s, x) => s + 1 - x.fraction, 0)
-        row(hurt(1) > hurt(0) ? 1 : w.row === 1 && !row(0).length ? 1 : 0).forEach((x) => shield(x, 0.22, 60))
+        row(hurt(1) > hurt(0) ? 1 : w.row === 1 && !row(0).length ? 1 : 0).forEach((x) => shield(x, 0.14, 60))
       }
       break
     case 33:
@@ -597,7 +598,7 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
       else if (two) shield(a, 0.22)
       else
         team.forEach((x) => {
-          shield(x, 0.15)
+          shield(x, 0.12)
           put(x, 'reflect', 50)
         })
       break
@@ -680,7 +681,7 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
           a,
           'harbor',
           50,
-          team.reduce((s, x) => s + x.max * 0.12, 0),
+          team.reduce((s, x) => s + x.max * 0.08, 0),
         )
       break
     case 43:
@@ -730,11 +731,15 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
     case 45:
       for (const x of ult ? en : [e]) {
         if (ult) {
-          for (const key of ['strip', 'slow', 'blind', 'weak']) {
-            const v = x.effects.get(key)
-            if (v) v.end += 30
-          }
-          hit(x, 1.4)
+          hit(x, 1.55)
+          const ice = x.effects.get('ice')
+          if (ice && x.has('stun')) {
+            for (const key of ['ice', 'stun', 'resist']) {
+              const effect = x.effects.get(key)
+              if (effect) effect.end += 10
+            }
+          } else put(x, 'slow', 40, 0.35)
+          continue
         }
         if (two && x.has('ice')) hit(x, 2)
         else {
@@ -742,7 +747,7 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
           const n = x.val('cold') + (one ? 2 : 1)
           if (n >= 3) {
             put(x, 'stun', 20)
-            put(x, 'ice', 20)
+            if (x.src('stun') === a) put(x, 'ice', 20)
             x.clear('cold')
           } else put(x, 'cold', 60, n)
         }
@@ -804,7 +809,7 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
         })
       else
         (ult ? en : en.filter((x) => x.has('charge'))).forEach((x) => {
-          if (ult) hit(x, 1.2)
+          if (ult) hit(x, 1.45)
           put(x, 'arc', 50, ult ? 0.15 : 0.35)
         })
       break
@@ -1046,7 +1051,7 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
       else put(high, 'taunt', 25)
       break
     case 71:
-      if (!one || move(a)) hit(a.has('root') ? e : far, ult ? 2.6 : 1.35)
+      if (!one || move(a)) hit(a.has('root') || a.has('taunt') ? e : far, ult ? 2.6 : 1.35)
       break
     case 72:
       if (one) put(far, 'mute', 25)

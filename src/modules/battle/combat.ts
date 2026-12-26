@@ -47,7 +47,7 @@ export class Combat {
     if (bad) {
       const cc = control.includes(k)
       if (u.has('ward') || (cc && u.has('immune')) || (k === 'root' && u.has('free'))) {
-        if (u.has('ward') && cc && (u.mem.ward ?? 0) <= this.t) {
+        if (cc && (u.mem.ward ?? 0) <= this.t) {
           u.energy(12)
           u.mem.ward = this.t + 30
         }

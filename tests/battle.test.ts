@@ -161,3 +161,54 @@ test('six groups, resume after loss, no double clear or reused identities', () =
   expect(march(route, [teams[0], example(presets[1], 1500, 11)], a.save).status).toBe('done')
   expect(start().stage).toBe(0)
 })
+
+test('06.2 rejects obsolete replays and handles solo skills without a free ultimate', () => {
+  const f = duel([25])
+  expect(() => simulate({ ...setup(), version: '06.1' })).toThrow()
+  cast(f, f.units[0], 1, [f.units[1]])
+  expect(f.units[0].has('regen')).toBe(false)
+})
+test('taunt redirects a diving enemy away from the rear', () => {
+  const f = duel([38, 3, 9], [71])
+  const [lota, , rear, enemy] = f.units
+  f.put(enemy, enemy, 'back', 40)
+  f.put(lota, enemy, 'taunt', 30)
+  cast(f, enemy, 0, f.targets(enemy))
+  cast(f, enemy, 3, f.targets(enemy))
+  f.settle()
+  expect(rear.hp).toBe(rear.max)
+  expect(lota.hp).toBeLessThan(lota.max)
+})
+test('White Night extends freeze, slows the rest and respects boss immunity', () => {
+  const f = duel([45], [70, 71, 74])
+  const [caster, ice, free, boss] = f.units
+  cast(f, caster, 1, [ice])
+  cast(f, caster, 2, [ice])
+  cast(f, caster, 1, [boss])
+  cast(f, caster, 2, [boss])
+  cast(f, caster, 3, [ice, free, boss])
+  expect(ice.effects.get('stun')?.end).toBe(30)
+  expect(free.val('slow')).toBe(0.35)
+  expect(boss.has('ice') || boss.has('stun')).toBe(false)
+})
+test('the six SSR presets each have a winning and losing matchup', () => {
+  for (const a of presets.slice(0, 6)) {
+    const results = new Set(
+      presets
+        .slice(0, 6)
+        .filter((b) => b !== a)
+        .map((b) => simulate({ ...setup(), teams: [example(a), example(b)] }).winner),
+    )
+    expect([...results], a.join(',')).toEqual(expect.arrayContaining(['A', 'B']))
+  }
+})
+test('Iva awards energy from immunity once per window, mixed team clears the tutorial', () => {
+  const f = duel([26, 0], [72])
+  const [iva, vesta, enemy] = f.units
+  cast(f, iva, 3, [enemy])
+  f.put(enemy, vesta, 'stun', 15)
+  f.put(enemy, vesta, 'mute', 15)
+  expect(vesta.has('stun') || vesta.has('mute')).toBe(false)
+  expect(vesta.e).toBe(12)
+  expect(simulate(setup(6, 13)).winner).toBe('A')
+})
