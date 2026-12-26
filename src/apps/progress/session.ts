@@ -1,3 +1,4 @@
+import {completed,lastStage} from '../../core/territories'
 import {meet,meetingKey,type MeetingReceipt} from './meeting'
 import type {Answer} from '../../modules/bonds'
 import {train,trainingKey,type Training} from './training'
@@ -168,12 +169,16 @@ export function progress({name,read,now,seed,chapter}:Options){
   }
   return counts
  }
- function clearForest(){
+ function clearForest(stage=1){
   const job=tail.then(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
-   const op={id:'defense-forest-v1',revision:current.value.revision,signature:'defense/forest/1'}
+   if(!Number.isInteger(stage)||stage<1||stage>lastStage)throw Error('Неизвестный этап')
+   if(stage<=completed(current.value))return
+   const op={id:stage===1?'defense-forest-v1':'defense-stage-'+stage,revision:current.value.revision,signature:'defense/forest/'+stage}
    const outcome=await commit<Game,{type:'forest'}>(db,read,op,s=>{
+    if(stage!==completed(s)+1)throw Error('Этап закрыт')
     s.forestCleared=true
+    s.forestStage=stage
     return {type:'forest'}
    })
    current.value=outcome.state

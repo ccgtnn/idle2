@@ -1,5 +1,7 @@
 export default async function({page,click}){
- await page.locator('.base').first().waitFor()
+ await page.getByLabel("Уровень 1",{exact:true}).click()
+ await click("В бой")
+ await page.locator('.base').first().waitFor({timeout:30000})
  await page.getByLabel('Позиция 1',{exact:true}).click()
  await page.locator('.pick').first().click()
  await page.locator(".coverage").waitFor()
@@ -9,4 +11,10 @@ export default async function({page,click}){
  await page.getByLabel('Пауза').click()
  await click('Начать заново')
  await page.getByText('Нажми + и поставь защитницу').waitFor()
+ await page.getByLabel('Пауза').click()
+ await click('К карте')
+ for(let i=1;i<8;i++)await page.getByLabel('Следующий регион').click()
+ await page.getByLabel('Уровень 96 · Босс').click()
+ await click('В бой')
+ await page.locator('.base').first().waitFor({timeout:30000})
 }

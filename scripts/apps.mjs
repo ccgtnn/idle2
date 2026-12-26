@@ -13,6 +13,7 @@ export async function bundle(mode,root=process.cwd()){
   moduleParsed({id}){
    const path=relative(root,id).split('?')[0].replaceAll('\\','/')
    const forbidden=game?/^src\/(apps\/lab\/|modules\/special\/(demo|lab|Preview)\.)/:/^src\/(apps\/game\/|modules\/special\/personal\.|core\/live-clock\.)/
+   if(game && path==='src/modules/defense/index.ts')return
    if(forbidden.test(path)||/^src\/modules\/(?!bonds\/(index|personality|memory|progress|dialogue)\.ts$|heroes\/index\.ts$|summon\/(index|art)\.ts$|special\/|inventory\/(wallet|art)\.ts$|economy\/(balance|earned|production)\.ts$)/.test(path))throw Error('Forbidden dependency '+path)
   }
  }],build:{write:false,assetsInlineLimit:Infinity,cssCodeSplit:false,

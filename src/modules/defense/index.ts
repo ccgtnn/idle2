@@ -1,3 +1,4 @@
+import {lastStage,perRegion} from '../../core/territories'
 export type Point={x:number,y:number}
 export type Hero={id:string,name:string,stars:number,copies:number,skill:number,image?:string}
 const points=(pairs:number[][])=>pairs.map(([x,y])=>({x,y}))
@@ -33,8 +34,10 @@ type Unit={hero:Hero,level:number,spent:number,delay:number,priority:number,acid
 type Bug=Point&{brood?:{rage:boolean,clock:number,children:number},id:number,k:number,hp:number,max:number,d:number,angle:number,slow:number,stop:number}
 type Shot={from:Point,to:Point,target:number,ticks:number,total:number,power:number,k:number}
 type Effect=Point&{ticks:number,k:number,value:number,id:number,kill:boolean}
-export function start(team:Hero[]){
- return {team,units:pads.map(():Unit|null=>null),gold:200,lives:20,wave:0,tick:0,spawn:0,
+export function start(team:Hero[],stage=1){
+ if(!Number.isInteger(stage)||stage<1||stage>lastStage)throw Error('Неизвестный этап')
+ const strength=1+(stage-1)*.003+(stage%perRegion===0 ? .06 : 0)
+ return {team,strength,units:pads.map(():Unit|null=>null),gold:200,lives:20,wave:0,tick:0,spawn:0,
   phase:'ready' as 'ready'|'fight'|'lost'|'won',enemies:[] as Bug[],shots:[] as Shot[],fx:[] as Effect[]}
 }
 export type Battle=ReturnType<typeof start>
@@ -105,7 +108,7 @@ export function step(b:Battle){
  if(b.phase!=='fight')return
  const line=waves[b.wave-1]
  if(b.spawn<line.length&&b.tick%Math.max(10,21-b.wave)===0){
-  const k=line[b.spawn++],max=Math.round(health[k]*(1+.17*(b.wave-1)))
+  const k=line[b.spawn++],max=Math.round(health[k]*b.strength*(1+.17*(b.wave-1)))
   b.enemies.push(spawnBug(k,b.spawn,0,max))
  }
  b.tick++

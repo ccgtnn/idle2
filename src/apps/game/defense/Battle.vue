@@ -7,9 +7,9 @@ import {loadStrip} from './strip'
 import {fairyMotion} from './fairy'
 import {effects} from './effects'
 import {art,strides} from './art'
-const props=defineProps<{team:Hero[],mage?:string,artillery?:string,bomber?:string,fairy?:string,ranger?:string,atlas?:string,trial?:boolean,save?:()=>Promise<void>}>()
+const props=defineProps<{stage?:number,team:Hero[],mage?:string,artillery?:string,bomber?:string,fairy?:string,ranger?:string,atlas?:string,trial?:boolean,save?:()=>Promise<void>}>()
 const emit=defineEmits<{close:[]}>()
-const b=ref(start(props.team)),selected=ref(-1),pause=ref(false),speed=ref(1),numbers=ref(true)
+const b=ref(start(props.team,props.stage)),selected=ref(-1),pause=ref(false),speed=ref(1),numbers=ref(true)
 const swarm=ref<string[]>([]),stone=ref(''),sprites=ref<string[]>([]),status=ref('')
 const archer=ref('')
 const wings=ref(''),beat=ref(0),flight=fairyMotion()
@@ -108,7 +108,7 @@ function improve(){
  upgrade(b.value,i)
  animator?.place(i)
 }
-function reset(){animator?.reset();b.value=start(props.team);pause.value=false;selected.value=-1;status.value=''}
+function reset(){animator?.reset();b.value=start(props.team,props.stage);pause.value=false;selected.value=-1;status.value=''}
 function hide(){if(document.hidden&&b.value.phase==='fight')pause.value=true}
 let timer=0,last=0,carry=0
 async function save(){
@@ -292,8 +292,8 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
    <p v-if="status">{{status}}</p>
    <button v-if="status.startsWith('Повторить')" @click="save">Сохранить</button>
    <template v-if="pause"><button class="go" @click="pause=false">Продолжить</button><button @click="numbers=!numbers">Числа урона · {{numbers?'да':'нет'}}</button></template>
-   <button @click="reset">Начать заново</button>
-   <button v-if="!atlas" @click="emit('close')">В окрестности</button>
+   <button :disabled="status==='Сохранение…'" @click="reset">Начать заново</button>
+   <button v-if="stage" :disabled="status==='Сохранение…'" @click="emit('close')">К карте</button>
   </div>
  </div>
 </div>
