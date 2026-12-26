@@ -55,7 +55,7 @@ function verifyHistory({current:s,operations}:Copy){
    }
    if(r?.type==='recruit'){
     check(op.signature===signature(r.source,r.count,r.at))
-    check(r.version===1||r.version===2)
+    check(r.version===1||r.version===2||r.version===3)
     check(same(recruit(holding,r.source,r.count,r.at,r.before,r.version),r))
     continue
    }

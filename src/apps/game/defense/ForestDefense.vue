@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import {ref} from 'vue'
-import {ids,roster,type Id} from '../../../modules/heroes'
+import {ids,roster} from '../../../modules/heroes'
 import type {Hero} from '../../../modules/defense'
 import type {Progress} from '../../progress/session'
 import {portrait} from '../../progress/album'
 import Campaign from './Campaign.vue'
 import {completed,lastStage} from '../../../core/territories'
 const props=defineProps<{progress:Progress}>()
-const skills:Record<Id,number>={cel:5,tiger:3,fox:1,cat:0,wolf:2}
+// Keep the forest's six existing attack classes, independent of campaign skills.
+const skills:Record<string,number>={'стрелок':0,'лекарь':1,'страж':2,'воин':3,'поддержка':4,'маг':5}
 const team=ref<Hero[]>(),busy=ref(false),message=ref('')
 async function enter(){
  busy.value=true
@@ -17,7 +18,7 @@ async function enter(){
   const list:Hero[]=[]
   for(const id of ids){
    const hero=book?.[id]
-   if(hero)list.push({id,name:roster[id].name,stars:hero.stars,copies:counts[id]||1,skill:skills[id],image:portrait(id)})
+   if(hero)list.push({id,name:roster[id].name,stars:hero.stars,copies:counts[id]||1,skill:skills[roster[id].combatRole],image:portrait(id)})
   }
   if(list.length)team.value=list
   else message.value='Сначала призови героиню на Алтаре'

@@ -1,14 +1,20 @@
-import {pool,type Hero} from '../../core/cast'
-// Idle 1, src/meta/economy/config.ts and src/meta/heroes.ts. Neutral role factors.
-export const roster={
- tiger:{name:pool.tiger.name,kind:'Тигрица',role:'Воительница',rarity:pool.tiger.rank,base:[1050,150,100,1]},
- fox:{name:pool.fox.name,kind:'Лисица',role:'Целительница',rarity:pool.fox.rank,base:[800,130,70,1]},
- cel:{name:pool.cel.name,kind:'Нага',role:'Маг',rarity:pool.cel.rank,base:[700,180,55,.9]},
- wolf:{name:pool.wolf.name,kind:'Волчица',role:'Защитница',rarity:pool.wolf.rank,base:[1400,80,160,.8]},
- cat:{name:pool.cat.name,kind:'Кошка',role:'Лучница',rarity:pool.cat.rank,base:[750,170,60,1.2]}
-} as const satisfies Record<Hero,unknown>
-export type Id=keyof typeof roster
-export const ids=Object.keys(pool) as Id[]
+import {pool,castIds,type Hero} from '../../core/cast'
+import {kits} from './kits'
+// Collection growth uses Idle I bases. Battle has its own normalized combat stats.
+const bases:Record<string,readonly number[]>={
+ 'воин':[1050,150,100,1], 'лекарь':[800,130,70,1], 'маг':[700,180,55,.9],
+ 'страж':[1400,80,160,.8], 'стрелок':[750,170,60,1.2], 'поддержка':[900,130,85,1]
+}
+function profile(id:Hero){
+ const {name,kind,role,rank}=pool[id]
+ const combatRole=kits[name][0]
+ const base=bases[combatRole]
+ if(!base)throw Error('Неизвестная роль '+name)
+ return {name,kind:kind[0].toUpperCase()+kind.slice(1),role,combatRole,rarity:rank,base}
+}
+export const roster=Object.fromEntries(castIds.map(id=>[id,profile(id)])) as Record<Hero,ReturnType<typeof profile>>
+export type Id=Hero
+export const ids=castIds
 export const maxStars=(id:Id)=>({R:3,SR:4,SSR:18})[roster[id].rarity]
 export type Progress={stars:number,level:number,breaks:number[]}
 export const start=():Progress=>({stars:1,level:1,breaks:[]})

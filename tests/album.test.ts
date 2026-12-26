@@ -48,3 +48,14 @@ test('each album portrait has its own full combat kit',()=>{
  }
  expect(new Set(all.map(c=>kits[c.name][5].split(' — ')[0])).size).toBe(70)
 })
+
+test('all 70 stable game IDs agree with portraits, skill kits and combat identities',async()=>{
+ const {catalog:units}=await import('../src/modules/battle')
+ const {roster,kits}=await import('../src/modules/heroes')
+ expect(new Set(all.map(c=>c.id)).size).toBe(70)
+ for(const [index,c] of all.entries()){
+  expect(units[index].slice(0,3)).toEqual([c.name,kits[c.name][0],c.rank])
+  expect(roster[c.id].combatRole).toBe(units[index][1])
+  expect(portrait(c.id)).toBe(c.src)
+ }
+})

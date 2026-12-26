@@ -26,7 +26,7 @@ export function entries(ops:RecordOp[]){
    const info=r.kind==='break'?'Прорыв · ур. '+r.from:'Уровень '+r.from+' → '+r.to
    rows.push({key:id,source:'Прокачка',title:pool[r.id].name,at:r.at,amounts:{},cost:r.cost,info})
   }else if(r.type==='recruit'){
-   const name={normal:'Обычный призыв',cel:'Избранная · Селестия',tiger:'Избранная · Райна',chest_sr:'Сундук SR',chest_ssr:'Сундук SSR'}[r.source]
+   const name=r.source==='normal'?'Обычный призыв':r.source==='chest_sr'?'Сундук SR':r.source==='chest_ssr'?'Сундук SSR':'Избранная · '+pool[r.source].name
    const info=r.results.map(h=>pool[h.id].name+(h.shard?' +1 осколок':' '+starLabel(h.stars))+(h.forced?' (гарант)':'')).join(', ')
    rows.push({key:id,source:'Алтарь',title:name+' × '+r.count,at:r.at,amounts:r.amounts,cost:r.cost,info})
   }else if(r.kind!=='build'){
