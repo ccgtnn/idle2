@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Arena from './Arena.vue'
+import Player from './Player.vue'
 import Beast from './Beast.vue'
 import { album } from '../../core/gallery'
 import { ref, computed, shallowRef, onUnmounted, watch, triggerRef } from 'vue'
@@ -23,30 +23,22 @@ const form = ref(setup()),
   cleared = ref(false),
   viewing = ref(false),
   replaying = ref(false),
-  step = ref(0),
   count = ref(50),
   busy = ref(false),
-  running = ref(false),
   error = ref(''),
   done = ref(0),
   journal = ref('')
 const fight = shallowRef<Fight>(),
   batch = shallowRef<ReturnType<typeof series>>()
 const team = computed(() => form.value.teams[tab.value])
-let timer: ReturnType<typeof setInterval> | undefined
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
-function stop() {
-  running.value = false
-  clearInterval(timer)
-}
 onUnmounted(() => {
-  stop()
   busy.value = false
 })
 watch(
   form,
   () => {
-    stop()
+    viewing.value = false
     fight.value = undefined
     batch.value = undefined
     error.value = ''
@@ -63,60 +55,33 @@ function swap(i: number) {
   const j = (i + 1) % 5
   ;[team.value[i], team.value[j]] = [team.value[j] ?? null, team.value[i] ?? null]
 }
-function render() {
-  step.value = fight.value!.t
+function leave() {
+  viewing.value = false
   triggerRef(fight)
-  if (fight.value?.outcome !== 'playing') {
-    stop()
-    journal.value = JSON.stringify(fight.value?.input)
-  }
 }
-function tick() {
-  const b = fight.value!
-  b.step()
-  render()
+function completed() {
+  triggerRef(fight)
+  journal.value = JSON.stringify(fight.value!.input)
 }
-function play() {
-  stop()
-  running.value = true
-  timer = setInterval(tick, 100 / speed.value)
-}
-watch(speed, () => { if (running.value) play() })
 watch(cleared, ok => { if (!ok && speed.value === 4) speed.value = 2 })
-function finish() {
-  stop()
-  const b = fight.value!
-  b.cues = undefined
-  while (b.outcome === 'playing') b.step()
-  render()
-}
 function begin(skip = false, replay = false) {
-  stop()
   error.value = ''
   batch.value = undefined
   try {
     const input = replay ? JSON.parse(journal.value) : clone(form.value)
     const b = new Fight(input, true)
     fight.value = b
-    step.value = 0
     replaying.value = replay
     viewing.value = !skip
-    if (skip) finish()
-    else {
-      b.cues = []
-      play()
+    if (skip) {
+      while (b.outcome === 'playing') b.step()
+      completed()
     }
   } catch (e) {
     error.value = String(e)
   }
 }
-function fire(slot: number) {
-  const b = fight.value!
-  if (!b.input.commands.some((c) => c.slot === slot && c.tick === b.t + 1))
-    b.input.commands.push({ tick: b.t + 1, slot })
-}
 async function mass() {
-  stop()
   fight.value = undefined
   error.value = ''
   done.value = 0
@@ -272,12 +237,11 @@ const outcome = { A: 'Победа А', B: 'Победа Б', draw: 'Ничья'
     </fieldset>
     <p v-if="error" role="alert">{{ error }}</p>
     <section v-if="fight">
-      <Arena v-if="viewing" :fight="fight" :tick="step" :running="running" :cleared="cleared"
-        :replay="replaying" v-model:speed="speed" @pause="running ? stop() : play()" @fire="fire"
-        @finish="finish" @close="stop(); viewing = false" />
+      <Player v-if="viewing" :fight="fight" :cleared="cleared" :replay="replaying"
+        v-model:speed="speed" @complete="completed" @close="leave" />
       <div class="line">
         <strong>{{ outcome[fight.outcome] }} · {{ (fight.t / 10).toFixed(1) }} с</strong>
-        <button v-if="fight.outcome === 'playing'" @click="viewing = true; play()">Вернуться в бой</button>
+        <button v-if="fight.outcome === 'playing'" @click="viewing = true">Вернуться в бой</button>
         <button v-else @click="begin(false, true)">Повтор</button>
       </div>
       <details>

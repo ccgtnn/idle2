@@ -1,0 +1,65 @@
+import { castIds, type Hero } from '../../../core/cast'
+import { example, validate, version, type Input, type Team } from '../../../modules/battle'
+import { roster } from '../../../modules/heroes'
+import type { Party } from '../../progress/recruit'
+
+export type Book = Party['book']
+export type Formation = (Hero|null)[]
+const empty = (): Formation => [null,null,null,null,null]
+const known = (book:Book, id:unknown): id is Hero =>
+  typeof id === 'string' && castIds.includes(id as Hero) && !!book[id as Hero]
+
+export function restore(book:Book, value:unknown):Formation {
+  const slots = empty()
+  if (!Array.isArray(value) || value.length !== slots.length) return slots
+  value.forEach((id,i) => {
+    if (known(book,id) && !slots.includes(id)) slots[i] = id
+  })
+  return slots
+}
+
+export function place(slots:Formation, at:number, id:Hero|null):Formation {
+  if (!Number.isInteger(at) || at < 0 || at >= slots.length) throw Error('Неизвестная позиция')
+  const next = slots.slice()
+  const old = id ? slots.indexOf(id) : -1
+  if (old >= 0) next[old] = slots[at]
+  next[at] = id
+  return next
+}
+
+// Prefer the natural row. Fill the other row only after all specialists have a place.
+export function arrange(book:Book):Formation {
+  const slots = empty()
+  const ordered = castIds.filter(id=>book[id]).sort((a,b) =>
+    book[b]!.level-book[a]!.level || book[b]!.stars-book[a]!.stars)
+  const spare:Hero[] = []
+  for (const id of ordered) {
+    const front = ['страж','воин'].includes(roster[id].combatRole)
+    const i = slots.findIndex((unit,i) => !unit && (i<2)===front)
+    if (i < 0) spare.push(id)
+    else slots[i] = id
+  }
+  return slots.map(id => id ?? spare.shift() ?? null)
+}
+
+export const encounters = [
+  {name:'Споровик', ids:[72], level:1},
+  {name:'Дозор', ids:[70,71,72], level:5},
+  {name:'Патруль', ids:[70,71,72,73,71], level:28},
+  {name:'Страж шлюза', ids:[74], level:35},
+]
+
+// Only copy combat inputs. Never pass a reference to a mutable hero or a reward cursor.
+export function training(book:Book, slots:Formation, encounter:number, manual:boolean, seed:number):Input {
+  if (slots.length !== 5 || !encounters[encounter]) throw Error('Проверьте отряд и противника')
+  const team:Team = slots.map(id=>{
+    if (id === null) return null
+    if (!known(book,id)) throw Error('Героиня недоступна')
+    const {level,stars} = book[id]!
+    return {id:castIds.indexOf(id),level,stars}
+  })
+  const foe = encounters[encounter]
+  const input:Input = {version,seed,manual,commands:[],teams:[team,example(foe.ids,foe.level)]}
+  validate(input)
+  return input
+}

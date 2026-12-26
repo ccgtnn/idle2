@@ -30,7 +30,8 @@ export function check(root='src'){
     if(target==='style.css')return
     if(pure&&a!=='core'&&!(area==='modules'&&a===area&&m===mod))throw Error('boundary '+file+' -> '+target)
     if(!pure&&a==='modules'&&target!=='modules/'+m+'/index.ts'){
-     const allowed=target==='modules/summon/art.ts'||target==='modules/special/ui.ts'||
+     const allowed=(file.startsWith('apps/game/')&&target==='modules/battle/Player.vue')||
+      target==='modules/summon/art.ts'||target==='modules/special/ui.ts'||
       target==='modules/inventory/wallet.ts'||target==='modules/economy/earned.ts'||target==='modules/economy/production.ts'||
       (file.startsWith('apps/game/')&&target==='modules/special/personal.ts')||
       (file.startsWith('apps/lab/')&&target==='modules/special/demo.ts')

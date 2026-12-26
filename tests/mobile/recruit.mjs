@@ -1,3 +1,4 @@
+import {practice} from './expedition.mjs'
 import assert from 'node:assert/strict'
 export async function recruitFlow(browser,base){
  for(const [seed,width,item,action] of [[2372,320,'ticket_normal','Призвать'],[2552,360,'chest_ssr','Открыть']]){
@@ -11,6 +12,13 @@ export async function recruitFlow(browser,base){
    },seed)
    await page.goto(base)
    const click=name=>page.getByRole('button',{name,exact:true}).click()
+   if(width===320){
+    await click('Поход')
+    await click('К алтарю')
+    await page.locator('.vault [aria-pressed=true]').filter({hasText:'Алтарь'}).waitFor()
+    await click('Закрыть')
+    await click('Назад')
+   }
    await click('Pip-Boy')
    await page.getByLabel('Силовая').check()
    await page.getByText('Сохранено на устройстве',{exact:true}).waitFor()
@@ -54,6 +62,7 @@ export async function recruitFlow(browser,base){
    assert.equal(await dialog.locator('article').count(),2)
    await click('Прокачка')
    assert.equal(await dialog.locator('article').count(),1)
+   await practice(page)
    await page.reload()
    await click('Окрестности')
    await page.locator('.forest-entry').click()

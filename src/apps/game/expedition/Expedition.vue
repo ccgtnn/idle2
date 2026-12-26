@@ -1,0 +1,255 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import clearing from '../../fellaria.webp'
+import forest from '../forest.webp'
+import { castIds, type Hero } from '../../../core/cast'
+import { portrait } from '../../../core/gallery'
+import { roster, starLabel, starColor } from '../../../modules/heroes'
+import { Fight, catalog } from '../../../modules/battle'
+import Player from '../../../modules/battle/Player.vue'
+import type { Progress } from '../../progress/session'
+import { arrange, encounters, place, restore, training, type Book, type Formation } from './formation'
+
+const props = defineProps<{progress:Progress}>()
+defineEmits<{close:[]; crew:[name:'Героини'|'Алтарь']}>()
+const panel = ref<HTMLDialogElement>()
+const { current, warning } = props.progress
+const book = computed<Book>(()=>current.value?.party?.book ?? {})
+const owned = computed(()=>castIds.filter(id=>book.value[id]))
+const query = ref('')
+const choices = computed(()=>owned.value.filter(id=>
+  [roster[id].name,roster[id].combatRole,roster[id].rarity].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())))
+const preference = 'idle2.game.formation.v1'
+const storageError = ref(false)
+const slots = ref<Formation>([null,null,null,null,null])
+const selected = ref(-1)
+const filled = computed(()=>slots.value.filter(Boolean).length)
+const chosen = computed(()=>slots.value[selected.value])
+const encounter = ref(0)
+const foe = computed(()=>encounters[encounter.value])
+const speed = ref(2)
+const manual = ref(false)
+const error = ref('')
+const fight = shallowRef<Fight>()
+const viewing = ref(false)
+const report = ref(false)
+const replay = ref(false)
+const details = ref<HTMLElement>()
+
+onMounted(()=>panel.value?.showModal())
+watch(owned, ids=>{
+  if (!ids.length) return
+  let saved:unknown
+  try { saved = JSON.parse(localStorage.getItem(preference) ?? 'null') }
+  catch { saved = null }
+  const loaded = restore(book.value,saved)
+  slots.value = loaded.some(Boolean) || (Array.isArray(saved) && saved.length===5 && saved.every(v=>v===null))
+    ? loaded : arrange(book.value)
+  selected.value = -1
+}, {immediate:true})
+
+function update(next:Formation) {
+  if (details.value) details.value.scrollTop = 0
+  slots.value = next
+  selected.value = -1
+  error.value = ''
+  fight.value = undefined
+  try {
+    localStorage.setItem(preference,JSON.stringify(next))
+    storageError.value = false
+  } catch { storageError.value = true }
+}
+function select(i:number) {
+  const prev = selected.value
+  if (prev===i) selected.value = -1
+  else if (prev<0) selected.value = i
+  else if (slots.value[prev]) update(place(slots.value,i,slots.value[prev]))
+  else if (slots.value[i]) update(place(slots.value,prev,slots.value[i]))
+  else selected.value = i
+}
+function assign(id:Hero) {
+  const from = slots.value.indexOf(id)
+  if (selected.value>=0) update(place(slots.value,selected.value,id))
+  else if (from>=0) selected.value = from
+  else if (filled.value<5) update(place(slots.value,slots.value.indexOf(null),id))
+}
+function start(again=false) {
+  error.value = ''
+  try {
+    const input = again && fight.value ? structuredClone(fight.value.input)
+      : training(book.value,slots.value,encounter.value,manual.value,crypto.getRandomValues(new Uint32Array(1))[0])
+    fight.value = new Fight(input)
+    replay.value = again
+    report.value = false
+    viewing.value = true
+  } catch (e) { error.value = String(e) }
+}
+function leave() {
+  viewing.value = false
+  if (fight.value?.outcome !== 'playing') {
+    report.value = true
+    if (details.value) details.value.scrollTop = 0
+  }
+}
+watch([encounter,manual],()=>{ fight.value=undefined })
+const total = (x:number)=>Math.round(x).toLocaleString('ru')
+const row = (i:number)=>i<2?'Фронт':'Тыл'
+</script>
+<template>
+  <dialog ref="panel" class="expedition" :style="{'--field':'url('+forest+')','--clearing':'url('+clearing+')'}" aria-label="Поход" @cancel.prevent="report ? report=false : $emit('close')">
+    <div class="head">
+      <button aria-label="Назад" @click="report ? report=false : $emit('close')">‹</button>
+      <h1>{{report?'Вклад за бой':'Поход'}}</h1>
+      <button v-if="!report" class="link" @click="$emit('crew','Героини')">Коллекция</button>
+    </div>
+    <div ref="details" class="scroll">
+      <template v-if="report && fight">
+        <div class="summary">
+          <h2>{{fight.outcome==='A'?'Победа':fight.outcome==='B'?'Поражение':'Ничья'}}</h2>
+          {{foe.name}} · {{(fight.t/10).toFixed(1)}} с
+        </div>
+        <div v-for="side in [0,1]" :key="side" class="results">
+          <h3>{{side?'Противник':'Ваш отряд'}}</h3>
+          <div class="columns"><span>Боец</span><span>Урон</span><span>Лечение</span><span>Щиты</span></div>
+          <div class="columns" v-for="u in fight.units.filter(x=>x.side===side)" :key="u.slot">
+            <b>{{u.name}}</b><span>{{total(u.stats.damage)}}</span><span>{{total(u.stats.healing)}}</span><span>{{total(u.stats.absorb)}}</span>
+          </div>
+        </div>
+        <p>Тренировка · без наград и расхода ресурсов</p>
+      </template>
+      <p v-else-if="!current">{{warning || 'Загружаем коллекцию…'}}</p>
+      <div v-else-if="!owned.length" class="empty">
+        <h2>Соберите отряд</h2>
+        <p>Призовите первую героиню на Алтаре. Для тренировки достаточно одной.</p>
+        <button class="gold" @click="$emit('crew','Алтарь')">К алтарю</button>
+      </div>
+      <template v-else>
+        <div class="field">
+          <div class="enemy">
+            <label>Противник
+              <select v-model="encounter" aria-label="Противник">
+                <option v-for="(e,i) in encounters" :key="i" :value="i">{{e.name}} · ур. {{e.level}}</option>
+              </select>
+            </label>
+            <span>{{foe.ids.length}} × ⚔</span>
+          </div>
+          <div class="enemy-list">{{foe.ids.length===1?'Один противник':foe.ids.map(i=>catalog[i][0]).join(' · ')}}</div>
+          <div v-for="line in [[0,1],[2,3,4]]" :key="line[0]" class="rank">
+            <div class="legend">{{row(line[0])}}</div>
+            <div class="places">
+              <button v-for="i in line" :key="i" class="slot" :aria-pressed="selected===i"
+                :aria-label="row(i)+' '+(i+1)+' · '+(slots[i]?roster[slots[i]!].name:'Свободно')" @click="select(i)">
+                <template v-for="id in [slots[i]]">
+                  <template v-if="id && book[id]">
+                    <img :src="portrait(id)" alt="">
+                    <b>{{roster[id].name}}</b>
+                    <span>Ур. {{book[id]!.level}} · <i :style="{color:starColor(book[id]!.stars)}">{{starLabel(book[id]!.stars)}}</i></span>
+                  </template>
+                  <template v-else><span class="vacant">＋</span><b>Место {{i+1}}</b></template>
+                </template>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="tools">
+          <b>Отряд · {{filled}}/5</b>
+          <button v-if="chosen" @click="update(place(slots,selected,null))">Убрать</button>
+          <button v-else-if="selected>=0" @click="selected=-1">Отмена</button>
+          <button @click="update(arrange(book))">Автосбор</button>
+        </div>
+        <p class="help">{{selected>=0?'Выберите другое место или героиню внизу.':'Нажмите на место, чтобы сменить бойца или ряд.'}}</p>
+        <input v-if="owned.length>5" type="search" v-model="query" placeholder="Имя, класс или редкость" aria-label="Поиск героинь">
+        <div class="roster">
+          <button v-for="id in choices" :key="id" :aria-pressed="slots.includes(id)" @click="assign(id)"
+            :disabled="selected<0 && filled===5 && !slots.includes(id)">
+            <img :src="portrait(id)" alt="">
+            <span><b>{{roster[id].name}}</b> · {{roster[id].rarity}}<br>{{roster[id].combatRole}} · Ур. {{book[id]!.level}} · <i :style="{color:starColor(book[id]!.stars)}">{{starLabel(book[id]!.stars)}}</i></span>
+            <em>{{slots.includes(id)?row(slots.indexOf(id))+' '+(slots.indexOf(id)+1):'＋'}}</em>
+          </button>
+        </div>
+        <p v-if="!choices.length">Нет совпадений</p>
+        <p v-if="storageError">Не удалось сохранить расстановку на устройстве.</p>
+      </template>
+    </div>
+    <p v-if="error" role="alert">{{error}}</p>
+    <div class="bottom" v-if="owned.length">
+      <template v-if="report">
+        <button @click="start(true)">Повтор</button>
+        <button class="gold" @click="report=false">К отряду</button>
+      </template>
+      <template v-else>
+        <div class="label">Тренировка · без наград и затрат</div>
+        <button @click="manual=!manual">{{manual?'Ульты вручную':'Автоульты'}}</button>
+        <button v-if="fight?.outcome==='playing'" class="gold" @click="viewing=true">Продолжить</button>
+        <button v-else class="gold" :disabled="!filled" @click="start()">В бой</button>
+      </template>
+    </div>
+  </dialog>
+  <Player v-if="viewing && fight" :fight="fight" :cleared="false" :replay="replay" v-model:speed="speed" @close="leave"/>
+</template>
+<style scoped>
+.expedition{width:min(100%,490px);height:100dvh;max-height:100dvh;max-width:100%;border:0;padding:0;color:#fff4da;background:#091e2b;font:14px/1.35 system-ui;container-type:inline-size}
+.expedition[open]{display:flex;flex-direction:column}
+.expedition::backdrop{background:#061420ed}
+.head,.tools,.enemy,.places,.roster button{display:flex;align-items:center;gap:8px}
+.head{padding:max(7px,env(safe-area-inset-top)) 14px 7px;border-bottom:1px solid #916c40;background:linear-gradient(125deg,#193840,#091927)}
+h1{flex:1;font:24px Georgia;margin:0}
+button,select,input{color:#ffe8b7;border:1px solid #897252;background:#142f3c;border-radius:12px;min-height:44px;cursor:pointer;touch-action:manipulation}
+.head button:first-child{border-radius:50%;font:30px Georgia;width:44px;padding:0}
+.link{background:none;border:0}
+.scroll{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:12px}
+.field,.summary,.empty{background:linear-gradient(#071b2afa,#08232866 46%,#091e2b),var(--clearing) center 44%/cover}
+.field,.summary{background-image:linear-gradient(#071b2af5,#08232891 46%,#091e2b),var(--field)}
+.field{padding:10px 12px 6px}
+.enemy{justify-content:space-between;font-size:13px}
+.enemy label{flex:1;display:flex;align-items:center;gap:10px}
+.enemy select{font:inherit;flex:1;min-width:0;padding:4px;background:#0d2334c9}
+.enemy span,.enemy-list{color:#f4cb8c}
+.enemy-list{text-align:center;font-size:12px;min-height:22px;padding-top:4px;text-shadow:0 1px 4px #000}
+.legend{display:flex;gap:10px;align-items:center;justify-content:center;color:#ffdd9d;font-size:10px;letter-spacing:3px;text-transform:uppercase;text-shadow:0 1px 2px #04131c}
+.legend:before,.legend:after{content:"";height:1px;width:22%;background:#dfbd778c}
+.places{justify-content:center;gap:2%;margin:4px 0}
+.slot{display:flex;flex-direction:column;align-items:center;justify-content:center;width:32%;font-size:12px;padding:4px 0;gap:2px;border-color:transparent;background:transparent;min-height:92px;text-shadow:0 2px 4px #000}
+.slot img,.vacant{width:clamp(52px,15cqw,74px);aspect-ratio:1;object-fit:cover;object-position:50% 3%;border-radius:50%;box-shadow:0 0 0 2px #e7b976,0 0 0 4px #3f3124,0 4px 9px #0009;margin-bottom:3px}
+.vacant{display:grid;place-items:center;color:#dfcd99;font:22px Georgia;background:#0a253894;border:1px dashed #f8d598;box-shadow:0 0 0 3px #102634aa}
+.slot b{font:600 14px Georgia;color:#fff5da}
+.slot span:not(.vacant){font-size:11px;color:#d4f8e6}
+.slot[aria-pressed=true]{border-color:#fbe2ac;background:#2d675b92;box-shadow:inset 0 0 14px #cdd78d35}
+.tools,.roster,input,.help{margin:0 12px}
+.tools b{flex:1;font:17px Georgia}
+.tools button{font-size:13px;min-height:40px}
+p{margin:12px;color:#c4ded9;text-align:center}
+.help{padding:8px 0;font-size:12px}
+input{width:calc(100% - 24px);margin-bottom:8px}
+.roster{display:grid;gap:5px}
+.roster button{background:#0e2937;text-align:left;color:#b6d0d7;font-size:12px;gap:11px;padding:6px 10px;border-color:#224452}
+.roster button[aria-pressed=true]{border-color:#528f7f;background:linear-gradient(105deg,#174842,#0f2938)}
+.roster img{width:43px;height:43px;object-fit:cover;object-position:50% 7%;border-radius:50%}
+.roster em{margin-left:auto;color:#ffe1a6;white-space:nowrap;font-style:normal}
+.roster b{color:#fff0ce;font-size:14px}
+i{font-style:normal}
+.bottom{display:grid;grid-template-columns:1fr 1.15fr;gap:6px 10px;border-top:1px solid #ad8d59;padding:7px 12px max(10px,env(safe-area-inset-bottom));background:#0a1929}
+.label{grid-column:1/-1;text-align:center;color:#bdcec9;font-size:12px}
+.gold{background:linear-gradient(#ffdfa0,#dfae68);border-color:#ffeeae;color:#182431;font-weight:bold}
+button:disabled{opacity:.53;cursor:default}
+.empty,.summary{text-align:center;padding:28px 10px}
+.empty{min-height:100%;padding-top:25dvh;text-shadow:0 2px 4px #000}
+.empty p{background:#061f2ad9;padding:16px;border-radius:14px;color:#fff4da}
+.empty button{width:60%}
+.results{margin:16px 12px}
+.results h3{font:18px Georgia;margin:0 0 10px;color:#ffda98}
+.columns{display:grid;grid-template-columns:1.4fr repeat(3,1fr);padding:7px 0;border-bottom:1px solid #28424b;font-size:clamp(11px,3.5cqw,14px);text-align:right;gap:3px;overflow-wrap:anywhere}
+.columns :first-child{text-align:left}
+.columns:first-of-type{font-size:12px;color:#abccc8}
+@media(max-height:650px){
+  .field{padding-block:4px}
+  .head{padding-block:3px}
+  .enemy-list{display:none}
+  .legend{margin-top:3px}
+  .places{margin-block:1px}
+  .slot{min-height:72px;padding:2px 0}
+  .slot img,.vacant{width:42px}
+  .help{padding:4px 0}
+  .slot b{font-size:13px}
+}
+</style>

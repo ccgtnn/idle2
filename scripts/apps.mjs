@@ -14,6 +14,7 @@ export async function bundle(mode,root=process.cwd()){
    const path=relative(root,id).split('?')[0].replaceAll('\\','/')
    const forbidden=game?/^src\/(apps\/lab\/|modules\/special\/(demo|lab|Preview)\.)/:/^src\/(apps\/game\/|modules\/special\/personal\.|core\/live-clock\.)/
    if(game && path==='src/modules/defense/index.ts')return
+   if(game && /^src\/modules\/battle\/((index|model|engine|combat|skills|movement)\.ts|(Player|Arena|Beast|Horizon)\.vue)$/.test(path))return
    if(forbidden.test(path)||/^src\/modules\/(?!bonds\/(index|personality|memory|progress|dialogue)\.ts$|heroes\/(index|kits)\.ts$|summon\/(index|art)\.ts$|special\/|inventory\/(wallet|art)\.ts$|economy\/(balance|earned|production)\.ts$)/.test(path))throw Error('Forbidden dependency '+path)
   }
  }],build:{write:false,assetsInlineLimit:Infinity,cssCodeSplit:false,
