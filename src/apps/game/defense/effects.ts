@@ -98,6 +98,18 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
   const {k,x,y,value,kill}=e,t=e.age/670,p=Math.sqrt(t)
   const color=palette[k>=7?k-7:k]||'#ffdb69'
   g.save();g.translate(x,y)
+  if(k===14){
+   // The hands wind backwards and ease to a stop.
+   const r=110*(.68+.32*Math.min(1,p*1.8))
+   g.globalAlpha=Math.min(1,2.6*(1-t))
+   rune(r,'#35ffdf',0)
+   g.scale(1,.55)
+   const a=-PI/2+turn*(1-t)**3
+   streak(r*.74*cos(a),r*.74*sin(a),a,r*.74,9,'#fff2b0')
+   streak(r*.5*cos(a/4),r*.5*sin(a/4),a/4,r*.5,12,'#ffcb62')
+   star(0,0,16,'#ffdc84')
+   g.restore();return
+  }
   if(k===13){
    for(let i=0;i<7;i++){
     const a=i*2.4
@@ -116,7 +128,7 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
    g.restore();return
   }
   if(k>=7){if(t<.22){g.globalAlpha=1-t/.22;star(0,0,24,color)}g.restore();return}
-  if(k===5||k===2||k===6){
+  if(k===2||k===6){
    g.globalAlpha=Math.min(1,(1-t)*2)
    rune((k===2?60:109)*(.7+.3*p),color,t*1.45)
   }
@@ -177,18 +189,11 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
   bursts.push({x:p.x,y:p.y,age:0,k,value,kill})
   if(bursts.length>48)bursts.shift()
  }
- let landing:Point[]=[]
- const reduced=matchMedia('(prefers-reduced-motion: reduce)')
- let shake:Animation|undefined
+ let landing:Shot[]=[]
  function tick(b:Battle){
-  // A single shockwave per bomb, even if several enemies take splash damage.
-  for(const point of landing)add(point,13)
-  if(landing.length&&!reduced.matches&&shake?.playState!=='running'){
-   shake=canvas.parentElement?.animate?.([
-    {translate:'0 0'},{translate:'1px -1.5px'},{translate:'-1px 1px'},{translate:'0 0'}
-   ],125)
-  }
-  landing=b.shots.filter(s=>s.k===3&&s.ticks===1).map(s=>s.to)
+  // One area effect per projectile, even when several bugs are hit.
+  for(const shot of landing)if(shot.ticks===0)add(shot.to,shot.k===3?13:14)
+  landing=b.shots.filter(s=>(s.k===3||s.k===5)&&s.ticks===1)
   for(const f of b.fx)if(f.ticks===10)add(f,f.k,f.value,f.kill)
   for(const s of b.shots)if(s.total===s.ticks)add(origin(s),7+s.k)
  }
@@ -222,5 +227,5 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
   bursts=bursts.filter(e=>(e.age+=dt)<670)
   for(const e of bursts)burst(e,show)
  }
- return {draw,tick,place:(i:number)=>add(pads[i],6),reset:()=>{bursts=[];landing=[];shake?.cancel()}}
+ return {draw,tick,place:(i:number)=>add(pads[i],6),reset:()=>{bursts=[];landing=[]}}
 }
