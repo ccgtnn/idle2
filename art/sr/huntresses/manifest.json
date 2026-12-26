@@ -1,0 +1,30 @@
+{
+  "faction": "Охотницы",
+  "rarity": "SR",
+  "width": 1365,
+  "height": 2048,
+  "images": [
+    {
+      "number": 1,
+      "name": "Эйра",
+      "file": "eira.webp",
+      "source": "1000052178.webp",
+      "sha256": "3f98b9ed49149fcad762a2996f938f9ea03de80c0ec4abe53a71a6b5e5d19eaf",
+      "gameId": "wolf"
+    },
+    {
+      "number": 2,
+      "name": "Севра",
+      "file": "sevra.webp",
+      "source": "1000052179.webp",
+      "sha256": "afdb1c676a07b9d8c170840d9ad382bfef3986f0ca61c5a197a23f5a879c542e"
+    },
+    {
+      "number": 3,
+      "name": "Вельма",
+      "file": "velma.webp",
+      "source": "1000052180.webp",
+      "sha256": "0bfa85ad35c5c4275f41fa493da56b353c05f711a7baa932a1b7b2d488c117de"
+    }
+  ]
+}

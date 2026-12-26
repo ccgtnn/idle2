@@ -35,10 +35,23 @@ export async function albumFlow(browser,base){
    assert.ok(await gallery.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   }
   assert.equal(new Set(await gallery.locator('.groups button').evaluateAll(btns=>btns.map(b=>b.style.getPropertyValue('--accent')))).size,5)
+  assert.equal(await gallery.locator('.ranks button').count(),1)
   for(const i of [1,2]){
-   await gallery.locator('.ranks button').nth(i).tap()
-   await gallery.getByText(/появятся позже/).waitFor()
-   await gallery.getByText('Смотреть SSR').tap()
+   for(let f=0;f<4;f++){
+    await gallery.locator('.groups button').nth(f).tap()
+    if(!f)await gallery.locator('.ranks button').nth(i).tap()
+    const imgs=gallery.locator('.tile img')
+    assert.equal(await imgs.count(),i===1?3:2)
+    await imgs.evaluateAll(nodes=>Promise.all(nodes.map(img=>img.decode())))
+   }
+   const name=i===1?'Элирия':'Лианна'
+   await gallery.getByText(name).tap()
+   await view.locator('img[alt="'+name+'"]').evaluate(el=>el.decode())
+   await view.getByLabel('Следующая').tap()
+   await view.getByText(i===1?'Эйра':'Мира',{exact:true}).waitFor()
+   await view.getByLabel('К альбому').tap()
+   await gallery.getByLabel('Пробуждённые').tap()
+   assert.equal(await gallery.locator('.tile').count(),10)
   }
   await gallery.getByLabel('Целительницы').tap()
   await gallery.getByText('Рената').tap()

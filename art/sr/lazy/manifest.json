@@ -1,0 +1,29 @@
+{
+  "faction": "Ленивые",
+  "rarity": "SR",
+  "width": 1365,
+  "height": 2048,
+  "images": [
+    {
+      "number": 10,
+      "name": "Тася",
+      "file": "tasya.webp",
+      "source": "1000052195.webp",
+      "sha256": "45a0cbd59c3475132922c5f6df13c581a49092c8be9c4905e53ab18473908a83"
+    },
+    {
+      "number": 11,
+      "name": "Нивея",
+      "file": "niveya.webp",
+      "source": "1000052250.webp",
+      "sha256": "e753b9f5f55ac1d1ce3bf74b282f0d3e06d8b2eccb0679348d6b6efced997f83"
+    },
+    {
+      "number": 12,
+      "name": "Элирия",
+      "file": "elyria.webp",
+      "source": "1000052251.webp",
+      "sha256": "c652596763edbad32d740c91c0a05960d2b5a3ebfd2fb30b262c1dd96d53fb12"
+    }
+  ]
+}

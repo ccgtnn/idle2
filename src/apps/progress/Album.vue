@@ -13,6 +13,11 @@ const themes=[
  ['#ffc439','M12 1l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2']
 ]
 const rank=ref<typeof ranks[number]>('SSR')
+const availableRanks=computed(()=>ranks.filter(r=>album.some(c=>c.rank===r&&c.faction===factions[group.value])))
+function selectGroup(i:number){
+ group.value=i
+ if(!availableRanks.value.includes(rank.value))filter('SSR')
+}
 const deck=computed(()=>album.filter(c=>c.rank===rank.value))
 const visible=computed(()=>deck.value.filter(c=>c.faction===factions[group.value]))
 const card=computed(()=>deck.value[index.value]??album[0])
@@ -44,13 +49,13 @@ function swipe(e:TouchEvent){
  <dialog :style="{'--accent':themes[group][0]}" ref="panel" class="album" aria-label="Альбом героинь">
   <div class="bar"><strong>Альбом героинь</strong><button aria-label="Закрыть альбом" @click="panel?.close()">✕</button></div>
   <div class="groups">
-   <button v-for="(f,i) in factions" :key="f" :style="{'--accent':themes[i][0]}" :aria-label="f" :aria-pressed="group===i" @click="group=i">
+   <button v-for="(f,i) in factions" :key="f" :style="{'--accent':themes[i][0]}" :aria-label="f" :aria-pressed="group===i" @click="selectGroup(i)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path :d="themes[i][1]"/></svg>
    </button>
   </div>
   <h2>{{factions[group]}}</h2>
   <div class="ranks">
-   <button v-for="r in ranks" :key="r" :aria-pressed="rank===r" @click="filter(r)">{{r}} <small>{{album.filter(c=>c.faction===factions[group]&&c.rank===r).length}}</small></button>
+   <button v-for="r in availableRanks" :key="r" :aria-pressed="rank===r" @click="filter(r)">{{r}} <small>{{album.filter(c=>c.faction===factions[group]&&c.rank===r).length}}</small></button>
   </div>
   <div v-if="!visible.length" class="empty">✧<p>Героини {{rank}} появятся позже</p><button @click="filter('SSR')">Смотреть SSR</button></div>
   <div class="grid">
