@@ -198,7 +198,7 @@ const outcome = { A: 'Победа А', B: 'Победа Б', draw: 'Ничья'
   <main>
     <header><small>ФЕЛЛАРИЯ / 06</small><a href="./index.html">← Лаборатория</a></header>
     <h1>
-      Сражения <small>06.5 · правила {{ version }}</small>
+      Сражения <small>06.5.1 · правила {{ version }}</small>
     </h1>
     <label class="act"><input type="checkbox" v-model="cleared" /> Тест · Акт I пройден (×4)</label>
     <p>Лимит 90 с · С 60-й по 80-ю секунду урон растёт до ×3, лечение падает до нуля.</p>

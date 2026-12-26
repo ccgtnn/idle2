@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { album } from '../../core/gallery'
 import { catalog, type Fight, type Unit } from './index'
 import type { Cue } from './combat'
+import { displacement } from './movement'
 import Beast from './Beast.vue'
 import Horizon from './Horizon.vue'
 
@@ -22,6 +23,13 @@ function ready(u: Unit) {
   return manual && !u.side && !u.dead && u.e >= 100 && u.ready <= props.tick + 1 &&
     !['sleep','stun','air','mute','lock'].some(k=>u.has(k)) && props.fight.outcome === 'playing'
 }
+const shifts = computed(() => {
+  const tick = props.tick
+  if (props.fight.outcome !== 'playing') return []
+  return props.fight.units.map(u => displacement(u, tick))
+    .filter(m => m !== undefined).sort((a,b) => b.end - a.end)
+})
+const shift = (u:Unit) => shifts.value.find(m => m.unit === u)
 const position = new Map<Unit, {x:number;y:number}>()
 function layout() {
   for (const side of [0,1]) {
@@ -30,7 +38,7 @@ function layout() {
       const line = group.filter(u => u.row === row)
       line.forEach((u,i) => position.set(u,{
         x: 50 + (i-(line.length-1)/2) * (line.length <= 3 ? 32 : 94/line.length),
-        y: group.length === 1 ? (side ? 25 : 75) : 50 + (side ? -1 : 1) * (row ? 38 : 14),
+        y: group.length === 1 ? (side ? 25 : 75) : 50 + (side ? -1 : 1) * (row ? 38 : 16),
       }))
     }
   }
@@ -101,8 +109,13 @@ const alive = (s:number)=>props.fight.units.filter(u=>u.side===s && !u.dead).len
     </div>
     <div class="timeline"><i :style="{width:(900-tick)/9+'%'}"/></div>
     <div class="stage" :data-tick="tick">
-      <div class="seal" :class="{late:tick>=600}">{{tick>=600?'✦':'⚔'}}</div>
-      <button v-for="u in fight.units" :key="id(u)" class="fighter" :data-unit="id(u)"
+      <div v-if="shifts.length" class="moves" aria-label="Смена ряда">
+        <div v-for="m in shifts" :key="id(m.unit)" :class="m.kind">
+          <b>{{m.action}}</b> {{m.label}}
+        </div>
+      </div>
+      <div v-else class="seal" :class="{late:tick>=600}">{{tick>=600?'✦':'⚔'}}</div>
+      <button v-for="u in fight.units" :key="id(u)" class="fighter" :data-unit="id(u)" :data-move="shift(u)?.kind"
         :aria-label="u.name+' · '+ Math.ceil(u.hp)+' HP · '+Math.floor(u.e)+' энергии'"
         :class="{foe:u.side, fallen:u.dead, charged:ready(u), alone:fight.units.filter(v=>v.side===u.side).length===1,
           dense:fight.units.filter(v=>v.side===u.side && v.row===u.row).length>3}"
@@ -113,13 +126,17 @@ const alive = (s:number)=>props.fight.units.filter(u=>u.side===s && !u.dead).len
           <Beast v-else :id="u.id"/>
           <i v-for="f in floats(u)" :key="f.key" class="flash" :style="{background:colors[f.cue.kind]}"/>
         </span>
+        <span v-for="m in shifts.filter(item => item.unit === u)" :key="m.end" class="timer"
+          :class="m.kind" :aria-label="m.action+' · '+m.label+' · '+m.seconds+' с'">
+          {{m.arrow}} {{m.seconds}}с
+        </span>
         <span v-if="u.dead" class="ashes" aria-hidden="true">✦</span>
         <span class="plate" :title="u.name">
-          <b>{{u.dead?'✧':status(u)||u.name}}</b>
+          <b :class="{long:(status(u)||u.name).length>8}">{{u.dead?'✧':status(u)||u.name}}</b>
           <span class="meter"><i :style="{width:100*u.fraction+'%'}"/></span>
           <span class="meter mana"><i :style="{width:u.e+'%'}"/></span>
         </span>
-        <span v-for="(f,i) in floats(u)" :key="f.key" class="float" :style="{color:colors[f.cue.kind],top:12+i*21+'%'}">
+        <span v-for="(f,i) in floats(u)" :key="f.key" class="float" :style="{color:colors[f.cue.kind],top:(shift(u) ? 36 : 12)+i*21+'%'}">
           {{f.cue.kind==='heal'?'+':f.cue.kind==='block'?'◇':'−'}}{{Math.ceil(f.amount)}}
         </span>
       </button>
@@ -169,10 +186,10 @@ button{color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:trans
 .stage{position:relative;margin:6px 0;flex:1;container-type:size}
 .seal,.cast,.verdict{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
 .seal{display:grid;place-items:center;width:9cqw;aspect-ratio:1;border-radius:50%;border:1px solid #e8c187;background:#211930e6;box-shadow:0 0 0 4px #25142880,0 0 0 5px #f9df9f88;font:5cqw Georgia}
-button.fighter{width:min(26cqw,20cqh);aspect-ratio:1;position:absolute;transform:translate(-50%,-50%);padding:0;border:0;background:none;opacity:1;transition:top .25s,left .25s;--accent:#92ffe0;--bar:#40d9aa;--gem:#266454;color:#fff3da;cursor:default}
+button.fighter{width:min(26cqw,18cqh);aspect-ratio:1;position:absolute;transform:translate(-50%,-50%);padding:0;border:0;background:none;opacity:1;transition:top .25s,left .25s;--accent:#92ffe0;--bar:#40d9aa;--gem:#266454;color:#fff3da;cursor:default}
 button.foe{--accent:#ffba99;--bar:#ff7452;--gem:#aa3a3b}
 button.alone{width:min(40cqw,33cqh)}
-button.dense{width:min(16.8cqw,18cqh)}
+button.dense{width:min(16.8cqw,17cqh)}
 .medal{position:absolute;inset:0 3% 6%;border-radius:50%;overflow:hidden;background:#162431;box-shadow:0 0 0 2px #f1c77f,0 0 0 4px #442d32,0 0 0 5px #c49c61,0 8px 18px 6px #02091ab3}
 .medal:after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 2px #130d27b0,inset 0 -10px 16px #150e27af}
 .medal img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 6%;transform:scale(1.35);transform-origin:50% 24%}
@@ -206,6 +223,23 @@ button.charged{cursor:pointer;z-index:2}
 .controls button{flex:1;border-color:#9b805b;background:#111e31;padding:3px;white-space:nowrap}
 .controls button:disabled{color:#bbb5ae;border-color:#564f52}
 .controls small{font-size:10px;letter-spacing:0}
+.dense .plate b{font-size:clamp(10px,2.7cqw,13px);letter-spacing:-.2px}
+.dense .plate b.long{width:136%;margin-left:-18%;transform:scaleX(.73)}
+.paused .moves ~ .cast{display:none}
+.moves{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-height:11cqh;
+  width:94%;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#caba8e transparent;
+  background:linear-gradient(90deg,transparent,#0c1624f2 12% 88%,transparent);
+  text-align:center;font-size:clamp(11px,3.2cqw,14px);line-height:min(5.2cqh,21px);color:#fff9ea}
+.moves b{color:var(--move);font-weight:600;margin-right:5px}
+.forced{--move:#ffb18d}
+.dash{--move:#8de6ff}
+.assist{--move:#9df4c1}
+.timer{position:absolute;top:-10%;right:0;line-height:1.3;color:var(--move);border:1px solid;
+  padding:0 3px;background:#0b1728;border-radius:8px;font:bold clamp(10px,3cqw,13px) system-ui;
+  box-shadow:0 2px 4px #0009;pointer-events:none}
+button[data-move=forced]{transition:top .38s cubic-bezier(.13,.78,.33,1.17),left .31s ease-out}
+button[data-move=dash]{transition:top .17s ease-in,left .17s ease-in}
+button[data-move=assist]{transition:top .33s ease-in-out,left .33s ease-in-out}
 .fighter{--dy:-1;--back:1}
 .fighter.foe{--dy:1;--back:-1}
 .lunge{animation:thrust .19s ease-out}
