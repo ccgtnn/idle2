@@ -2,8 +2,8 @@ import {pads,range,onRoad,type Battle,type Point} from '../../../modules/defense
 
 type Shot=Battle['shots'][number]
 type Pose={frame:number,side:number,recovery:number}
-export function windupMotion(skill:3|5){
- const mage=skill===5, anticipation=mage?12:9
+export function windupMotion(skill:3|4|5){
+ const mage=skill===5, artillery=skill===4, anticipation:number= mage?12:artillery?10:9
  const poses=new WeakMap<object,Pose>(),origins=new WeakMap<Shot,Point>()
  function update(b:Battle){
   b.units.forEach((u,i)=>{
@@ -14,7 +14,7 @@ export function windupMotion(skill:3|5){
    if(shot){
     pose.side=shot.to.x<p.x?-1:1
     pose.frame=6;pose.recovery=6
-    origins.set(shot,mage?{x:p.x+pose.side*65,y:p.y-146}:{x:p.x+pose.side*73,y:p.y-94})
+    origins.set(shot,mage?{x:p.x+pose.side*65,y:p.y-146}:artillery?{x:p.x+pose.side*78,y:p.y-118}:{x:p.x+pose.side*73,y:p.y-94})
    }else if(pose.recovery){
     pose.frame=pose.recovery-->=4?6:7
    }else{
@@ -33,8 +33,7 @@ export function windupMotion(skill:3|5){
      }
     }
     if(lead<=anticipation){
-     pose.frame=mage?(lead>=10?2:lead>=7?3:lead>=4?4:5)
-                    :(lead>=7?2:lead>=5?3:lead>=2?4:5)
+     pose.frame=mage?(lead>=10?2:lead>=7?3:lead>=4?4:5):artillery?(lead>=8?2:lead>=6?3:lead>=3?4:5):(lead>=7?2:lead>=5?3:lead>=2?4:5)
     }
    }
   })

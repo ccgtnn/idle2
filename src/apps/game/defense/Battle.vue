@@ -7,13 +7,24 @@ import {loadStrip} from './strip'
 import {fairyMotion} from './fairy'
 import {effects} from './effects'
 import {art,strides} from './art'
-const props=defineProps<{team:Hero[],mage?:string,bomber?:string,fairy?:string,ranger?:string,atlas?:string,trial?:boolean,save?:()=>Promise<void>}>()
+const props=defineProps<{team:Hero[],mage?:string,artillery?:string,bomber?:string,fairy?:string,ranger?:string,atlas?:string,trial?:boolean,save?:()=>Promise<void>}>()
 const emit=defineEmits<{close:[]}>()
 const b=ref(start(props.team)),selected=ref(-1),pause=ref(false),speed=ref(1),numbers=ref(true)
 const swarm=ref<string[]>([]),stone=ref(''),sprites=ref<string[]>([]),status=ref('')
 const archer=ref('')
 const wings=ref(''),beat=ref(0),flight=fairyMotion()
 const bombs=ref(''),thrower=windupMotion(3)
+const artilleryStrip=ref(''),catapult=windupMotion(4)
+const artilleryUnits=computed(()=>{
+ const state=b.value
+ if(!artilleryStrip.value)return []
+ const active=state.phase==='fight'&&state.tick>0
+ return state.units.map((u,i)=>{
+  if(!u||u.hero.skill!==4)return
+  const pose=active?catapult.poses.get(u):undefined
+  return {side:pose?.side??1,frame:pose?.frame||Number((beat.value+i)%18>12)}
+ })
+})
 const magic=ref(''),caster=windupMotion(5)
 const mages=computed(()=>{
  const state=b.value
@@ -103,7 +114,7 @@ async function save(){
 }
 onMounted(async()=>{
  document.addEventListener('visibilitychange',hide)
- animator=effects(canvas.value!,s=>caster.origin(s)??thrower.origin(s)??flight.origin(s)??motion.origin(s),i=>mages.value[i])
+ animator=effects(canvas.value!,s=>caster.origin(s)??catapult.origin(s)??thrower.origin(s)??flight.origin(s)??motion.origin(s),i=>mages.value[i])
  let elapsed=0
  function frame(now:number){
   timer=requestAnimationFrame(frame)
@@ -122,6 +133,7 @@ onMounted(async()=>{
     step(b.value)
     if(archer.value)motion.update(b.value)
     if(wings.value)flight.update(b.value)
+    if(artilleryStrip.value)catapult.update(b.value)
     if(magic.value)caster.update(b.value)
     if(bombs.value)thrower.update(b.value)
     animator?.tick(b.value)
@@ -133,7 +145,8 @@ onMounted(async()=>{
  }
  timer=requestAnimationFrame(frame)
  try{
-  const [[a,c,d],sheet,fly,bomb,mageStrip]=await Promise.all([art(props.atlas),props.ranger?loadRanger(props.ranger).catch(()=>''):'',props.fairy?loadStrip(props.fairy).catch(()=>''):'',props.bomber?loadStrip(props.bomber,218).catch(()=>''):'',props.mage?loadStrip(props.mage,235).catch(()=>''):''])
+  const [[a,c,d],sheet,fly,bomb,mageStrip,artStrip]=await Promise.all([art(props.atlas),props.ranger?loadRanger(props.ranger).catch(()=>''):'',props.fairy?loadStrip(props.fairy).catch(()=>''):'',props.bomber?loadStrip(props.bomber,218).catch(()=>''):'',props.mage?loadStrip(props.mage,235).catch(()=>''):'',props.artillery?loadStrip(props.artillery,235).catch(()=>''):''])
+  artilleryStrip.value=artStrip
   magic.value=mageStrip
   bombs.value=bomb
   wings.value=fly
@@ -182,6 +195,9 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
   <template v-if="b.units[i]">
    <div v-if="mages[i]" class="hero mage" :style="{scale:mages[i]!.side+' 1'}">
     <img :src="magic" alt="Чародейка" :data-frame="mages[i]!.frame" :style="{transform:'translateX(-'+mages[i]!.frame*12.5+'%)'}">
+   </div>
+   <div v-else-if="artilleryUnits[i]" class="hero artillery" :style="{scale:artilleryUnits[i]!.side+' 1'}">
+    <img :src="artilleryStrip" alt="Артиллеристка" :data-frame="artilleryUnits[i]!.frame" :style="{transform:'translateX(-'+artilleryUnits[i]!.frame*12.5+'%)'}">
    </div>
    <div v-else-if="bombers[i]" class="hero bomber" :style="{scale:bombers[i]!.side+' 1'}">
     <img :src="bombs" alt="Подрывница" :data-frame="bombers[i]!.frame" :style="{transform:'translateX(-'+bombers[i]!.frame*12.5+'%)'}">
