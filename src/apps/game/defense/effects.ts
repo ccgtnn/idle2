@@ -58,6 +58,13 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
   for(let i=1;i<=9;i++){
    const u=Math.max(0,f-i*.028)
    g.globalAlpha=(10-i)*.062
+   if(k===3){
+    const sx=from.x+dx*u,sy=from.y+dy*u-4*arc*u*(1-u)
+    g.globalAlpha*=.55
+    circle(sx,sy-i,6+i,'#4b3943')
+    if(i%2)glow(sx+sin(i*4)*9,sy,10-i,'#ff8b21')
+    continue
+   }
    glow(from.x+dx*u,from.y+dy*u-4*arc*u*(1-u),16-i,color)
   }
   g.globalAlpha=1
@@ -91,6 +98,23 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
   const {k,x,y,value,kill}=e,t=e.age/670,p=Math.sqrt(t)
   const color=palette[k>=7?k-7:k]||'#ffdb69'
   g.save();g.translate(x,y)
+  if(k===13){
+   for(let i=0;i<7;i++){
+    const a=i*2.4
+    g.globalAlpha=.32*sin(PI*t)
+    circle(cos(a)*60*p,sin(a)*36*p-76*t,19+20*t,'#503c40')
+    g.globalAlpha=(1-t)**3
+    glow(cos(a)*62*p,sin(a)*47*p,75*(1-t),i%2?'#ff5920':'#ffbd33')
+    g.globalAlpha=1-t
+    const ex=cos(a)*116*p,ey=sin(a)*83*p+92*t*t-87*t
+    glow(ex,ey,11*(1-t),'#ff6c12')
+    circle(ex,ey,3*(1-t),'#fff2a1')
+   }
+   g.globalAlpha=(1-t)**2
+   circle(0,0,124*p,'#ffb74b',7*(1-t))
+   if(t<.32)star(0,0,86*(1-t/.32),'#ff9020')
+   g.restore();return
+  }
   if(k>=7){if(t<.22){g.globalAlpha=1-t/.22;star(0,0,24,color)}g.restore();return}
   if(k===5||k===2||k===6){
    g.globalAlpha=Math.min(1,(1-t)*2)
@@ -111,19 +135,19 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
    }
    g.restore()
   }
-  if(k===3||k===4){
+  if(k===4){
    g.globalAlpha=(1-t)**2
-   circle(0,0,(k===3?125:86)*p,color,7*(1-t))
+   circle(0,0,86*p,color,7*(1-t))
    for(let i=0;i<7;i++){
     const a=i*2.4
     glow(cos(a)*64*p,sin(a)*48*p,68*(1-t),i%2?color:'#ffc637')
    }
   }
-  if(t<.36){
+  if(t<.36&&k!==3){
    g.globalAlpha=1-t/.36
-   star(0,0,(k===3?69:39)*(1-t),color)
+   star(0,0,39*(1-t),color)
   }
-  const count=kill?17:k===3||k===6?12:6
+  const count=kill?17:k===6?12:k===3?3:6
   for(let i=0;i<count;i++){
    const a=i*2.4+x,r=(34+(i*41%66))*p
    const sx=r*cos(a),sy=k===6?-t*(110+i*7):r*sin(a)*.8+70*t*t-42*t
@@ -153,7 +177,18 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
   bursts.push({x:p.x,y:p.y,age:0,k,value,kill})
   if(bursts.length>48)bursts.shift()
  }
+ let landing:Point[]=[]
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ let shake:Animation|undefined
  function tick(b:Battle){
+  // A single shockwave per bomb, even if several enemies take splash damage.
+  for(const point of landing)add(point,13)
+  if(landing.length&&!reduced.matches&&shake?.playState!=='running'){
+   shake=canvas.parentElement?.animate?.([
+    {translate:'0 0'},{translate:'1px -1.5px'},{translate:'-1px 1px'},{translate:'0 0'}
+   ],125)
+  }
+  landing=b.shots.filter(s=>s.k===3&&s.ticks===1).map(s=>s.to)
   for(const f of b.fx)if(f.ticks===10)add(f,f.k,f.value,f.kill)
   for(const s of b.shots)if(s.total===s.ticks)add(origin(s),7+s.k)
  }
@@ -187,5 +222,5 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
   bursts=bursts.filter(e=>(e.age+=dt)<670)
   for(const e of bursts)burst(e,show)
  }
- return {draw,tick,place:(i:number)=>add(pads[i],6),reset:()=>{bursts=[]}}
+ return {draw,tick,place:(i:number)=>add(pads[i],6),reset:()=>{bursts=[];landing=[];shake?.cancel()}}
 }

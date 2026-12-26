@@ -2,15 +2,29 @@
 import {ref,computed,onMounted,onUnmounted} from 'vue'
 import {type Hero,queenAction,queenKind,roadLine,pads,skills,bugs,waves,start,step,place,sell,launch,upgrade,free,power,range,price} from '../../../modules/defense'
 import {loadRanger,rangerMotion} from './ranger'
-import {fairyMotion,loadFairy} from './fairy'
+import {bomberMotion} from './bomber'
+import {loadStrip} from './strip'
+import {fairyMotion} from './fairy'
 import {effects} from './effects'
 import {art,strides} from './art'
-const props=defineProps<{team:Hero[],fairy?:string,ranger?:string,atlas?:string,trial?:boolean,save?:()=>Promise<void>}>()
+const props=defineProps<{team:Hero[],bomber?:string,fairy?:string,ranger?:string,atlas?:string,trial?:boolean,save?:()=>Promise<void>}>()
 const emit=defineEmits<{close:[]}>()
 const b=ref(start(props.team)),selected=ref(-1),pause=ref(false),speed=ref(1),numbers=ref(true)
 const swarm=ref<string[]>([]),stone=ref(''),sprites=ref<string[]>([]),status=ref('')
 const archer=ref('')
 const wings=ref(''),beat=ref(0),flight=fairyMotion()
+const bombs=ref(''),thrower=bomberMotion()
+const fuse=['','','76% 26%','19% 28%','18% 22%','80% 42%']
+const bombers=computed(()=>{
+ const state=b.value
+ if(!bombs.value)return []
+ const active=state.phase==='fight'&&state.tick>0
+ return state.units.map((u,i)=>{
+  if(!u||u.hero.skill!==3)return
+  const pose=active?thrower.poses.get(u):undefined
+  return {side:pose?.side??1,frame:pose?.frame||Number((beat.value+i)%14>9)}
+ })
+})
 const flyers=computed(()=>{
  const state=b.value
  if(!wings.value)return []
@@ -78,14 +92,14 @@ async function save(){
 }
 onMounted(async()=>{
  document.addEventListener('visibilitychange',hide)
- animator=effects(canvas.value!,s=>flight.origin(s)??motion.origin(s))
+ animator=effects(canvas.value!,s=>thrower.origin(s)??flight.origin(s)??motion.origin(s))
  let elapsed=0
  function frame(now:number){
   timer=requestAnimationFrame(frame)
   const dt=Math.min(80,now-last)
   last=now
   if(pause.value||selected.value>=0||document.hidden)return
-  if(wings.value){
+  if(wings.value||bombs.value){
    elapsed+=dt
    beat.value=Math.floor(elapsed/130)
   }
@@ -97,6 +111,7 @@ onMounted(async()=>{
     step(b.value)
     if(archer.value)motion.update(b.value)
     if(wings.value)flight.update(b.value)
+    if(bombs.value)thrower.update(b.value)
     animator?.tick(b.value)
    }
    if(String(b.value.phase)==='won')void save()
@@ -106,7 +121,8 @@ onMounted(async()=>{
  }
  timer=requestAnimationFrame(frame)
  try{
-  const [[a,c,d],sheet,fly]=await Promise.all([art(props.atlas),props.ranger?loadRanger(props.ranger).catch(()=>''):'',props.fairy?loadFairy(props.fairy).catch(()=>''):''])
+  const [[a,c,d],sheet,fly,bomb]=await Promise.all([art(props.atlas),props.ranger?loadRanger(props.ranger).catch(()=>''):'',props.fairy?loadStrip(props.fairy).catch(()=>''):'',props.bomber?loadStrip(props.bomber,218).catch(()=>''):''])
+  bombs.value=bomb
   wings.value=fly
   archer.value=sheet
   walk.value=await strides(a);swarm.value=a;stone.value=c[0];sprites.value=d
@@ -151,7 +167,11 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
  <button v-for="(p,i) in pads" :key="i" class="pad" :aria-label="'Позиция '+(i+1)" :style="xy(p)" @click="inspect(i)">
   <img v-if="stone" :src="stone" class="base" alt="">
   <template v-if="b.units[i]">
-   <div v-if="flyers[i]" class="hero fairy" :style="{scale:flyers[i]!.side+' 1'}">
+   <div v-if="bombers[i]" class="hero bomber" :style="{scale:bombers[i]!.side+' 1'}">
+    <img :src="bombs" alt="Подрывница" :data-frame="bombers[i]!.frame" :style="{transform:'translateX(-'+bombers[i]!.frame*12.5+'%)'}">
+    <i v-if="fuse[bombers[i]!.frame]" :style="{left:fuse[bombers[i]!.frame].split(' ')[0],top:fuse[bombers[i]!.frame].split(' ')[1]}"/>
+   </div>
+   <div v-else-if="flyers[i]" class="hero fairy" :style="{scale:flyers[i]!.side+' 1'}">
     <img :src="wings" alt="Перехватчица" :data-frame="flyers[i]!.frame" :style="{transform:'translateX(-'+flyers[i]!.frame*12.5+'%)'}">
    </div>
    <div v-else-if="archer&&b.units[i]!.hero.skill===0" class="hero ranger" :style="{scale:(poses[i]?.side??1)+' 1'}">
