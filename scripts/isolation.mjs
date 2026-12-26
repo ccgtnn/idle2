@@ -8,9 +8,11 @@ const game=readFileSync('dist/index.html','utf8')
 const gameCode=game.replace(/data:image\/webp;base64,[A-Za-z0-9+/]+=*/g,'')
 assert.doesNotMatch(gameCode,/idle2\.lab|Пример дня|Развитие|Лаборатория|4181|demo-task/)
 assert.doesNotMatch(readFileSync('dist-lab/index.html','utf8'),/idle2\.diary\.personal|Открыть копию|Восстановить игру|Открыть архив игры/)
-const root=mkdtempSync(resolve('node_modules','fellaria-'))
+const root=mkdtempSync(resolve('.isolation-'))
 try{
  cpSync('src',root+'/src',{recursive:true})
+ // Vite skips tsconfig under node_modules. Use the same class-field semantics in both builds.
+ cpSync('tsconfig.json',root+'/tsconfig.json')
  cpSync('art',root+'/art',{recursive:true})
  const entry=mode=>root+'/src/apps/'+mode+'/main.ts'
  appendFileSync(entry('lab'),"\ndocument.title='Changed lab'\n")

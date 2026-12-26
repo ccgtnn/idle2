@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Expedition from './expedition/Expedition.vue'
 import ForestDefense from './defense/ForestDefense.vue'
 import Install from './Install.vue'
 import {ref,computed,onUnmounted} from 'vue'
@@ -39,7 +40,7 @@ const resources=['gold','xp','essence','crystals'] as const
 const tabs=[[house,'Поселение'],[heroes,'Героини'],[planet,'Поход'],[map,'Окрестности'],[backpack,'Инвентарь']]
 const tools=[[events,'События'],[mail,'Почта'],[quests,'Задания'],[settings,'Настройки']]
 const buildings=[[house,'Главный дом'],[research,'Исследования'],[tavern,'Таверна'],[backpack,'Склад'],[summon,'Алтарь'],[map,'Огород']]
-const notes:Record<string,string>={'Поход':'Глава 1 · Лес Фелларии. Отряд ещё не собран.','Таверна':'Место для встреч с героинями.','Исследования':'Исследования поселения.','Огород':'Здесь можно будет выращивать урожай.','Почта':'Новых писем нет.','Настройки':'Полный архив игры доступен в запасах.','События':'Сейчас нет активных событий.','Задания':'Запиши дело в Pip-Boy, чтобы получить награду.'}
+const notes:Record<string,string>={'Таверна':'Место для встреч с героинями.','Исследования':'Исследования поселения.','Огород':'Здесь можно будет выращивать урожай.','Почта':'Новых писем нет.','Настройки':'Полный архив игры доступен в запасах.','События':'Сейчас нет активных событий.','Задания':'Запиши дело в Pip-Boy, чтобы получить награду.'}
 const page=ref(''),visible=ref(true)
 function go(n:string){
  if(n==='Героини'||n==='Алтарь')return emit('crew',n)
@@ -65,7 +66,7 @@ function go(n:string){
  <nav id="tabs"><button v-for="[src,n] of tabs" :key="n" @click="go(n)"><img :src="src" alt="">{{n}}</button></nav>
  </div>
  <button id="eye" @click="visible=!visible" :aria-label="visible?'Скрыть интерфейс':'Показать интерфейс'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12 Q12 -2 22 12 Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
- <section id="sheet" v-if="page">
+ <section id="sheet" v-if="page && page!=='Поход'">
  <template v-if="page==='Окрестности'"><img class="art" src="./forest.webp" alt="Лес Фелларии"><ForestDefense :progress="progress"/><button class="back" @click="page=''" aria-label="Назад">←</button></template>
  <template v-else>
  <div class="bar"><button aria-label="Назад" @click="page=buildings.some(a=>a[1]===page)?'Поселение':''">‹</button>{{page}}</div>
@@ -79,6 +80,7 @@ function go(n:string){
  </div></template>
  </section>
 </main>
+<Expedition v-if="page==='Поход'" :progress="progress" @close="page=''" @crew="emit('crew',$event)"/>
 <Meeting v-if="talking" :progress="progress" @close="talking=false"/>
 </template>
 <style scoped src="./home.css"></style>
