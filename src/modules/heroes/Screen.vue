@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed,ref} from 'vue'
-import {ids,roster,type Id,type Progress,start,stats,cap,action,advance,duplicate,stages,maxStars} from './index'
+import {ids,roster,type Id,type Progress,start,stats,cap,action,advance,duplicate,stages,maxStars,starLabel,starColor} from './index'
 import * as original from './art'
 import {fox,tiger} from '../../core/portraits'
 const art={...original,fox,tiger}
@@ -8,13 +8,15 @@ const online=['https:','http:'].includes(location.protocol)
 const id=ref<Id>('cel'),book=ref<Partial<Record<Id,Progress>>>({cel:start()})
 const shards=ref(0),preview=ref(false),stars=ref(1),step=ref(0)
 const hero=computed(()=>roster[id.value]),owned=computed(()=>book.value[id.value])
-const path=computed(()=>stages(id.value,stars.value))
+const page=ref(0)
+const path=computed(()=>stages(id.value,stars.value,page.value))
 const view=computed(()=>preview.value?path.value[step.value]:owned.value??start())
 const values=computed(()=>stats(id.value,view.value))
 const labels=['Здоровье','Атака','Защита','Скорость']
 const colors={SSR:'#ffd276',SR:'#e6aaff',R:'#8ed8ff'}
 function select(key:Id){
  preview.value=false
+ page.value=0
  stars.value=1
  step.value=0
  id.value=key
@@ -32,6 +34,7 @@ function copy(){
 }
 function choose(n:number){
  const p=view.value
+ page.value=n>10?Math.floor((p.level-1)/300):0
  stars.value=n
  const index=path.value.findIndex(s=>s.level===p.level&&s.breaks.includes(p.level)===p.breaks.includes(p.level))
  step.value=index<0?path.value.length-1:index
@@ -61,25 +64,26 @@ function train(){
 <nav><button :class="{on:!preview}" @click="preview=false">Коллекция</button><button :class="{on:preview}" @click="explore">Развитие</button></nav>
 <div v-if="!preview" class="cards">
 <button v-for="k in ids" :key="k" :aria-label="roster[k].name" :aria-pressed="k===id" @click="select(k)">
-<img :src="art[k]" alt=""><span>{{roster[k].name}}</span><small>{{book[k]?'★ '+book[k]?.stars:'Не открыта'}}</small>
+<img :src="art[k]" alt=""><span>{{roster[k].name}}</span><small>{{book[k]?starLabel(book[k]!.stars):'Не открыта'}}</small>
 </button>
 </div>
 <div v-else class="inspect">
-<div class="steps"><button v-for="n in maxStars(id)" :key="n" :aria-pressed="stars===n" @click="choose(n)">{{n}}★</button></div>
+<div class="steps"><button v-for="n in maxStars(id)" :key="n" :aria-pressed="stars===n" @click="choose(n)"><span :style="{color:starColor(n)}">{{starLabel(n)}}</span></button></div>
+<div v-if="stars>10" class="actions"><button :disabled="!page" @click="page--;step=0">← 300</button><span>{{page*300+1}}–{{page*300+300}}</span><button @click="page++;step=0">300 →</button></div>
 <div class="slider"><button aria-label="Назад на шаг" :disabled="!step" @click="step--">−</button>
 <input type="range" aria-label="Стадия" min="0" :max="path.length-1" v-model.number="step">
 <button aria-label="Вперёд на шаг" :disabled="step===path.length-1" @click="step++">+</button></div>
 </div>
-<div class="level"><strong>Ур. {{view.level}} / {{cap(view)}}</strong><span>{{'★'.repeat(view.stars)}}<i>{{'☆'.repeat(maxStars(id)-view.stars)}}</i></span></div>
+<div class="level"><strong>Ур. {{view.level}} / {{cap(view)===Infinity?'∞':cap(view)}}</strong><span :style="{color:starColor(view.stars)}">{{starLabel(view.stars)}}</span></div>
 <div v-if="!preview" class="stats"><div v-for="(label,i) in labels" :key="label">{{label}} <b>{{values[i].toLocaleString('ru-RU')}}</b></div></div>
 <template v-if="preview">
 <table>
-<thead><tr><th>Уровень</th><th>{{reference.stars}}★ · {{reference.level}}</th><th>{{view.stars}}★ · {{view.level}}</th><th>Разница</th></tr></thead>
+<thead><tr><th>Уровень</th><th>{{starLabel(reference.stars)}} · {{reference.level}}</th><th>{{starLabel(view.stars)}} · {{view.level}}</th><th>Разница</th></tr></thead>
 <tbody><tr v-for="(v,i) in values" :key="i"><th>{{labels[i]}}</th><td>{{fmt(previous[i])}}</td><td>{{fmt(v)}}</td>
 <td :class="{up:delta(v,i)>0,down:delta(v,i)<0}">{{delta(v,i)>0?'+':''}}{{fmt(delta(v,i))}}</td></tr></tbody>
 </table>
 <p>{{view.breaks.includes(view.level)?'Прорыв выполнен':action(view)==='break'?'Перед прорывом':action(view)==='limit'?'Предел стадии':'Просмотр без изменений'}} · {{step+1}} из {{path.length}}</p>
-<div class="actions"><button @click="step=0">К началу</button><button @click="reference=view">Закрепить</button><button class="gold" @click="step=path.length-1">До предела</button></div>
+<div class="actions"><button @click="step=0">К началу</button><button @click="reference=view">Закрепить</button><button class="gold" @click="step=path.length-1">{{stars>10?'К концу':'До предела'}}</button></div>
 </template>
 <template v-else>
 <p>{{owned?'Тестовые копии · Осколки '+shards:'Первая тестовая копия откроет героиню'}}</p>
@@ -113,7 +117,7 @@ nav .on{background:linear-gradient(transparent,#287273);color:white;border-color
 .cards img{height:66px;border-radius:6px}
 .cards small{font-size:11px}
 button[aria-pressed=true]{border-color:var(--rarity);background:#295054;box-shadow:inset 0 0 10px #fbd8893b}
-.steps button{flex:1;color:var(--rarity)}
+.steps{flex-wrap:wrap}.steps button{flex:1 0 16%;font-size:12px;color:var(--rarity)}
 .slider{margin-top:14px}
 .slider button{width:46px;font-size:18px}
 input{flex:1;accent-color:#78e0d3}

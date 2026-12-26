@@ -1,6 +1,7 @@
 import type {MeetingReceipt} from './meeting'
 import type {Training} from './training'
 import type {Recruitment} from './recruit'
+import {starLabel} from '../../modules/heroes'
 import {pool} from '../../core/cast'
 import type {Wallet} from '../../modules/inventory/wallet'
 import type {Receipt} from './settle'
@@ -26,7 +27,7 @@ export function entries(ops:RecordOp[]){
    rows.push({key:id,source:'Прокачка',title:pool[r.id].name,at:r.at,amounts:{},cost:r.cost,info})
   }else if(r.type==='recruit'){
    const name={normal:'Обычный призыв',cel:'Избранная · Селестия',tiger:'Избранная · Райна',chest_sr:'Сундук SR',chest_ssr:'Сундук SSR'}[r.source]
-   const info=r.results.map(h=>pool[h.id].name+(h.shard?' +1 осколок':' '+h.stars+'★')+(h.forced?' (гарант)':'')).join(', ')
+   const info=r.results.map(h=>pool[h.id].name+(h.shard?' +1 осколок':' '+starLabel(h.stars))+(h.forced?' (гарант)':'')).join(', ')
    rows.push({key:id,source:'Алтарь',title:name+' × '+r.count,at:r.at,amounts:r.amounts,cost:r.cost,info})
   }else if(r.kind!=='build'){
    rows.push({key:id,source:'Дом',title:r.kind==='upgrade'?'Улучшение до II уровня':'Сбор добычи',

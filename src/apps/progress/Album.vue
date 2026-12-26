@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed,ref,nextTick} from 'vue'
 import {album,factions,ranks} from './album'
+import {kits,skillSlots} from '../../modules/heroes'
 import type {Party} from './recruit'
 const props=defineProps<{book?:Party['book'],busy:boolean}>()
 const panel=ref<HTMLDialogElement>(),viewer=ref<HTMLDialogElement>()
@@ -25,11 +26,14 @@ function filter(r:typeof ranks[number]){
  index.value=0
  rank.value=r
 }
+const showSkills=ref(false)
+const kit=computed(()=>kits[card.value.name])
 const status=computed(()=>{
  const id=card.value.id
  return !id?'Вне призыва':props.book?.[id]?'В коллекции':'Доступна в призывах'
 })
 function open(key:string){
+ showSkills.value=false
  index.value=deck.value.findIndex(c=>c.key===key)
  nextTick(()=>viewer.value?.showModal())
 }
@@ -68,8 +72,16 @@ function swipe(e:TouchEvent){
   </div>
  </dialog>
  <dialog :style="{'--accent':themes[group][0]}" ref="viewer" class="viewer" aria-label="Просмотр героини" @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)">
-  <div class="bar"><span>{{card.faction}} · {{card.rank}} · {{index+1}} / {{deck.length}}</span><button aria-label="К альбому" @click="viewer?.close()">✕</button></div>
-  <div class="canvas" @touchstart="start=$event.touches[0].clientX" @touchend="swipe">
+  <div class="bar"><span>{{card.faction}} · {{card.rank}} · {{index+1}} / {{deck.length}}</span><button class="switch" :aria-pressed="showSkills" @click="showSkills=!showSkills">{{showSkills?'Арт':'Навыки'}}</button><button aria-label="К альбому" @click="viewer?.close()">✕</button></div>
+  <section v-if="showSkills" :key="card.key" class="skills">
+   <header><img :src="card.src" alt=""><div><strong>{{card.name}}</strong><div>{{kit[0]}} · {{kit[0]==='воин'||kit[0]==='страж'?'передний':'задний'}} ряд</div></div></header>
+   <div v-for="(label,i) in skillSlots" :key="label" class="skill">
+    <small>{{label}}</small><div>{{kit[i+1]}}</div>
+   </div>
+   <p>{{card.rank==='SSR'?'5 обычных ★ · ур. 150 → 5 красных ★ · ур. 300 → 1–8 особых ✦ · без предела уровня':card.rank==='SR'?'4★ · до уровня 80':'3★ · до уровня 65'}}</p>
+   <p>План автобоя · урон и лечение от атаки, щиты от максимума здоровья цели. В защите поселения действуют отдельные умения.</p>
+  </section>
+  <div v-else class="canvas" @touchstart="start=$event.touches[0].clientX" @touchend="swipe">
    <img v-if="card.src" :src="card.src" :alt="card.name">
    <div v-else><span class="seal">{{card.name[0]}}</span>Иллюстрация готовится</div>
   </div>
@@ -106,6 +118,13 @@ h2{text-align:center;font:700 22px Georgia;margin:0;color:color-mix(in srgb,var(
 .tile small{position:absolute;top:0;left:0;background:#080d1dea;padding:3px 6px;border-radius:0 0 9px;color:#ffe2a0;font:bold 10px Georgia;letter-spacing:1px}
 .tile b{display:block;position:absolute;inset:auto 0 0;padding:23px 0 7px;background:linear-gradient(transparent,#060918f5 66%);font:700 clamp(12px,3.5vw,16px) Georgia;color:#fff5da}
 .seal{display:grid;place-items:center;font:italic 36px Georgia;color:#ffebbd;background:radial-gradient(circle,#161b31 24%,var(--accent) 25%,#182039 26%,color-mix(in srgb,var(--accent) 36%,#081329) 43%,#101728 65%)}
+.viewer .switch{width:auto;padding:0 12px;font-size:14px;margin-left:auto}
+.skills{overflow:auto;text-align:left;padding:4px 8px 16px;line-height:1.45}
+.skills header{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.skills img{width:65px;height:80px;object-fit:cover;object-position:50% 23%;border-radius:10px}
+.skill{border-top:1px solid #ffffff22;padding:9px 0}
+.skill small{color:color-mix(in srgb,var(--accent) 52%,white);font-weight:700}
+.skills p{font-size:13px;color:#c2cadb}
 .viewer .bar{color:color-mix(in srgb,var(--accent) 55%,white)}
 .viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;text-align:center;background:#080e19;width:100%}
 .canvas{min-height:0;touch-action:pan-y pinch-zoom;display:grid;place-items:center;grid-template:100% / 100%}

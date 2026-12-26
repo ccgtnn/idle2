@@ -38,3 +38,13 @@ test('numbers may repeat across rarities, independent of faction size',()=>{
  expect(rows.map(c=>c.key)).toEqual(['R:1','SR:1'])
  expect(rows.every(c=>c.faction===factions[4])).toBe(true)
 })
+
+import {kits,skillSlots} from '../src/modules/heroes'
+test('each album portrait has its own full combat kit',()=>{
+ expect(Object.keys(kits).sort()).toEqual(all.map(c=>c.name).sort())
+ for(const c of all){
+  expect(kits[c.name]).toHaveLength(skillSlots.length+1)
+  expect(kits[c.name].every(x=>x.trim())).toBe(true)
+ }
+ expect(new Set(all.map(c=>kits[c.name][5].split(' — ')[0])).size).toBe(70)
+})

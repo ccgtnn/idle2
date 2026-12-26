@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed,ref,onUnmounted} from 'vue'
 import {heroes,pool,type Hero} from '../../modules/summon'
-import {roster,maxStars,stats,cap} from '../../modules/heroes'
+import {roster,maxStars,stats,cap,ceiling,starLabel,starColor} from '../../modules/heroes'
 import * as art from '../../modules/summon/art'
 import Album from './Album.vue'
 import {portrait} from './album'
@@ -53,17 +53,17 @@ async function improve(){
    <button v-for="id of heroes" :key="id" :class="pool[id].rank" :aria-pressed="id===selected" :disabled="busy" @click="choose(id)">
     <img :src="portrait(id)??art[id]" :class="{locked:!book?.[id]}" alt="">
     <small>{{pool[id].rank}}</small>{{pool[id].name}}
-    <b>{{book?.[id]?'★'.repeat(book[id]!.stars):'Закрыта'}}</b>
+    <b :style="{color:book?.[id]?starColor(book[id]!.stars):undefined}">{{book?.[id]?starLabel(book[id]!.stars):'Закрыта'}}</b>
    </button>
   </div>
   <section class="gilt">
    <h3>{{info.name}} · {{info.rarity}}</h3>
    <p>{{info.kind}} · {{info.role}}</p>
    <template v-if="unit">
-    <strong>{{'★'.repeat(unit.stars)}}{{'☆'.repeat(maxStars(selected)-unit.stars)}} · Ур. {{unit.level}} / {{cap(unit)}}</strong>
+    <strong><span :style="{color:starColor(unit.stars)}">{{starLabel(unit.stars)}}</span> · Ур. {{unit.level}} / {{cap(unit)===Infinity?'∞':cap(unit)}}</strong>
     <dl><div v-for="(n,i) in stats(selected,unit)" :key="i"><dt>{{['Здоровье','Атака','Защита','Скорость атаки'][i]}}</dt><dd>{{n.toLocaleString('ru')}} <em v-if="future">→ {{future[i].toLocaleString('ru')}}</em></dd></div></dl>
     <div v-if="step" class="growth">
-     <h4>{{step.kind==='level'?'Уровень '+unit.level+' → '+step.next.level:unit.level===95?'Финальный прорыв до 100 ур.':'Прорыв для дальнейшего роста'}}</h4>
+     <h4>{{step.kind==='level'?'Уровень '+unit.level+' → '+step.next.level:'Прорыв для дальнейшего роста'}}</h4>
      <div v-for="c of price" :key="c.id" class="price">
       <i :style="icon(c.id)"/><span>{{c.id==='xp'?'Опыт':catalog[c.id][0]}}</span>
       <strong>{{c.n.toLocaleString('ru')}}</strong>
@@ -74,7 +74,7 @@ async function improve(){
     <strong v-else>{{unit.stars===maxStars(selected)?'Максимальный уровень':'Для роста нужна ещё одна звезда'}}</strong>
     <p v-if="message" role="status">{{message}}</p>
     <p v-if="error" role="alert">{{error}}</p>
-    <p>{{unit.stars===maxStars(selected)?'Следующая копия даст один осколок.':'Следующая копия добавит одну звезду.'}}</p>
+    <p>{{unit.stars===maxStars(selected)?'Следующая копия даст один осколок.':'Следующая копия → '+starLabel(unit.stars+1)+' · предел '+(ceiling(unit.stars+1)===Infinity?'∞':ceiling(unit.stars+1))}}</p>
    </template>
    <p v-else>{{info.rarity==='R'?'Доступна в призывах.':'Доступна в призывах и сундуках '+info.rarity+'.'}}</p>
    <button :disabled="busy" @click="$emit('altar')">К алтарю ›</button>

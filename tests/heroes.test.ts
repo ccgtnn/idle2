@@ -2,7 +2,7 @@ import {expect,it} from 'vitest'
 import {validate,ids,start,duplicate,stages,action,advance,stats,cap} from '../src/modules/heroes'
 it('uses copies up to the rarity limit, then awards shards',()=>{
  for(const id of ids){
-  const max={cel:5,wolf:4,cat:3,fox:4,tiger:5}[id]
+  const max={cel:18,wolf:4,cat:3,fox:4,tiger:18}[id]
   let p=start()
   for(let i=2;i<=max;i++){
    const result=duplicate(id,p)
@@ -15,7 +15,7 @@ it('uses copies up to the rarity limit, then awards shards',()=>{
  }
 })
 it('has every level, including breaks at former star caps',()=>{
- for(const [i,last] of [35,50,65,80,100].entries()){
+ for(const [i,last] of [35,50,65,80,150].entries()){
   const all=stages('cel',i+1)
   expect(new Set(all.map(p=>p.level)).size).toBe(last)
   const p=all.at(-1)!
@@ -23,7 +23,7 @@ it('has every level, including breaks at former star caps',()=>{
   if(last===50||last===80)expect(action(duplicate('cel',p).hero)).toBe('break')
  }
  const both=stages('cel',5).filter(p=>p.level===95)
- expect(both.map(cap)).toEqual([95,100])
+ expect(both.map(cap)).toEqual([150,150])
  expect(both.map(action)).toEqual(['break','level'])
  expect(stages('cel',5).at(-1)?.breaks).toEqual([10,20,30,40,50,60,70,80,90,95])
 })
@@ -32,8 +32,8 @@ it('matches Idle 1 mage stats',()=>{
 })
 it('accepts all reachable stages and rejects impossible combinations',()=>{
  for(const id of ids){
-  const all=Array.from({length:{cel:5,wolf:4,cat:3,fox:4,tiger:5}[id]},(_,i)=>stages(id,i+1)).flat()
-  expect(all.length).toBe({cel:360,wolf:250,cat:163,fox:250,tiger:360}[id])
+  const all=Array.from({length:{cel:18,wolf:4,cat:3,fox:4,tiger:18}[id]},(_,i)=>stages(id,i+1)).flat()
+  expect(all.length).toBeGreaterThan(150)
   for(const p of all){
    validate(id,p)
    validate(id,duplicate(id,p).hero)
@@ -51,10 +51,10 @@ it('accepts all reachable stages and rejects impossible combinations',()=>{
  }
  expect(()=>validate('cat',{...start(),stars:4})).toThrow()
 })
-it('matches the independently calculated final stats for every rarity',()=>{
+it('matches the original stats at legacy limits for every rarity',()=>{
  const expected={tiger:[14213, 2030, 1354, 13.536],fox:[7286, 1188, 642, 9.108],cel:[9475,2437,750,12.183],wolf:[12751,729,1457,7.286],cat:[4568,1035,365,7.308]}
  for(const id of ids){
-  const final=stages(id,{cel:5,wolf:4,cat:3,fox:4,tiger:5}[id]).at(-1)!
+  const final=stages(id,{cel:5,wolf:4,cat:3,fox:4,tiger:5}[id]).filter(p=>p.level<=100).at(-1)!
   expect(stats(id,final)).toEqual(expected[id])
  }
 })

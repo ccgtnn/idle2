@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {starLabel} from '../../modules/heroes'
 import {computed,ref} from 'vue'
 import {family,limit,odds,heroes,pool,type Hero} from '../../modules/summon'
 import {catalog,icon} from '../../modules/inventory/wallet'
@@ -49,7 +50,7 @@ async function spend(n:number){
     <button v-for="(h,i) in result.results" :key="i" @click="emit('select',h.id)">
      <img :src="portrait(h.id)??art[h.id]" alt="">
      <strong>{{pool[h.id].rank}} · {{pool[h.id].name}}</strong>
-     <span>{{h.fresh?'Новая · 1★':h.shard?'+1 осколок':'Копия → '+h.stars+'★'}}</span>
+     <span>{{h.fresh?'Новая · 1★':h.shard?'+1 осколок':'Копия → '+starLabel(h.stars)}}</span>
      <b v-if="h.forced">Гарант</b>
     </button>
    </div>

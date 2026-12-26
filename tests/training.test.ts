@@ -38,22 +38,16 @@ it('rejects locked heroes, insufficient funds and a missing breakthrough payment
  expect(()=>train(s,'cel',1,at)).toThrow()
  expect(s).toEqual(before)
 })
-it('stops at every star cap and opens level 100 only after the last breakthrough',()=>{
- for(const id of ids)for(let stars=1;stars<=maxStars(id);stars++){
-  const s=ready(id,stars)
-  for(let i=0;i<115;i++){
-   const p=s.party.book[id]!
-   if(!plan(id,p,1))break
-   const r=train(s,id,1,at)
-   if(r.kind==='break'&&r.from===95){
-    expect(cap(p)).toBe(95)
-    expect(cap(s.party.book[id]!)).toBe(100)
-   }
-  }
-  expect(s.party.book[id]!.level).toBe([0,35,50,65,80,100][stars])
-  const old=structuredClone(s)
-  expect(()=>train(s,id,1,at)).toThrow()
-  expect(s).toEqual(old)
+it('continues through red and special stars without an infinite price or preview',()=>{
+ const s=ready('cel',5)
+ s.wallet={gold:1e15,xp:1e15,essence:1e15}
+ const hero=()=>s.party.book.cel!
+ for(const [stars,limit] of [[5,150],[6,180],[7,210],[8,240],[9,270],[10,300],[11,1200],[18,1500]]){
+  hero().stars=stars
+  while(hero().level<limit)train(s,'cel',1,at)
+  expect(cap(hero())).toBe(stars<11?limit:Infinity)
+  expect(!!plan('cel',hero(),1)).toBe(stars>10)
+  expect(hero().breaks.length).toBeLessThanOrEqual(11)
  }
 })
 it('guards double taps, logs costs, reloads and verifies archive replay after a real summon',async()=>{

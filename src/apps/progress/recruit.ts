@@ -19,7 +19,7 @@ export function validateParty(p?:Party){
   validate(id,p.book[id]!)
  }
 }
-export function recruit(s:Draft,source:Source,count:number,at:number,seed:number){
+export function recruit(s:Draft,source:Source,count:number,at:number,seed:number,version:1|2=2){
  const chest=source==='chest_sr'||source==='chest_ssr'
  if(!Number.isSafeInteger(at)||at<0||!seedOk(seed)||(!chest&&source!=='normal'&&!featured.includes(source))||
   (count!==1&&count!==10))throw Error('Некорректный призыв')
@@ -44,7 +44,7 @@ export function recruit(s:Draft,source:Source,count:number,at:number,seed:number
  let shards=0
  const results=hits.map(({id,forced})=>{
   const old=party.book[id]
-  const {hero,shards:extra}=old?duplicate(id,old):{hero:start(),shards:0}
+  const {hero,shards:extra}=old?(version===1&&old.stars===5?{hero:old,shards:1}:duplicate(id,old)):{hero:start(),shards:0}
   party.book[id]=hero
   shards+=extra
   return {id,forced,stars:hero.stars,shard:!!extra,fresh:!old}
@@ -52,6 +52,6 @@ export function recruit(s:Draft,source:Source,count:number,at:number,seed:number
  const amounts:Wallet=shards?{shard:shards}:{}
  s.wallet=credit(wallet,amounts)
  s.party=party
- return {type:'recruit' as const,version:1,at,source,count,before,results,cost,amounts}
+ return {type:'recruit' as const,version,at,source,count,before,results,cost,amounts}
 }
 export type Recruitment=ReturnType<typeof recruit>
