@@ -237,7 +237,6 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
  <div v-if="!queen" class="foot barTD">
   <div class="trim" aria-hidden="true"><i v-for="n in 4" :key="n"/><b/></div>
   <div class="location-badge" :title="campaignArea" :aria-label="campaignArea"></div>
-  <span class="next">{{preview.length?'Далее':'Финал'}}<small v-if="preview.length">№ {{b.wave+1}}</small></span>
   <div class="incoming">
    <span v-for="{k,count} in preview" :key="k"><img :alt="bugs[k]" :class="{crowned:k===queenKind}" :src="swarm[k===queenKind?5:k]"><b>×{{count}}</b></span>
   </div>

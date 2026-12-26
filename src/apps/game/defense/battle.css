@@ -111,3 +111,5 @@ canvas{z-index:1}
 /* Keep the location badge in the footer flow, beside the next-wave label. */
 .location-badge{position:relative;left:auto;top:auto;translate:none;flex:0 0 9cqw;width:9cqw;margin-right:.5cqw}
 .foot .next{position:relative;left:auto;top:auto;flex:0 0 16cqw}
+
+.foot .next{display:none!important}
