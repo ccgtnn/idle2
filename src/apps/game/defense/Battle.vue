@@ -110,8 +110,24 @@ function improve(){
  upgrade(b.value,i)
  animator?.place(i)
 }
-function reset(){animator?.reset();b.value=start(props.team,props.stage);pause.value=false;selected.value=-1;status.value=''}
-function hide(){if(document.hidden&&b.value.phase==='fight')pause.value=true}
+const funded=ref(false)
+function fund(){
+ const u=unit.value
+ if(!props.trial||funded.value||!u||u.hero.skill!==0||u.hero.stars!==18)return
+ let total=0
+ for(let level=u.level;level<u.hero.stars;level++)total+=price({...u,level})
+ b.value.gold+=total
+ funded.value=true
+}
+const breakMs=10000
+const remaining=ref(0)
+function nextWave(){
+ if(!ready.value||!b.value.units.some(Boolean)||b.value.phase!=='ready')return
+ remaining.value=0
+ launch(b.value)
+}
+function reset(){remaining.value=0;funded.value=false;carry=0;animator?.reset();b.value=start(props.team,props.stage);pause.value=false;selected.value=-1;status.value=''}
+function hide(){if(document.hidden&&(b.value.phase==='fight'||remaining.value>0))pause.value=true}
 let timer=0,last=0,carry=0
 async function save(){
  if(!props.save)return
@@ -124,12 +140,17 @@ onMounted(async()=>{
  let elapsed=0
  function frame(now:number){
   timer=requestAnimationFrame(frame)
-  const dt=Math.min(80,now-last)
+  const realMs=last?now-last:0
+  const dt=Math.min(80,realMs)
   last=now
   if(pause.value||selected.value>=0||document.hidden)return
   if(wings.value||bombs.value||magic.value){
    elapsed+=dt
    beat.value=Math.floor(elapsed/130)
+  }
+  if(remaining.value>0&&b.value.units.some(Boolean)){
+   remaining.value=Math.max(0,remaining.value-realMs)
+   if(!remaining.value)nextWave()
   }
   const fight=b.value.phase==='fight'
   if(fight){
@@ -144,6 +165,7 @@ onMounted(async()=>{
     if(bombs.value)thrower.update(b.value)
     animator?.tick(b.value)
    }
+   if(String(b.value.phase)==='ready')remaining.value=breakMs
    if(String(b.value.phase)==='won')void save()
   }
   if(b.value.phase!=='fight')carry=0
@@ -237,11 +259,13 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
  <button v-if="trialAvailable" class="trial" @click="trial">Проба босса · волна 15</button>
  <div v-if="!queen" class="foot barTD">
   <div class="trim" aria-hidden="true"><i v-for="n in 4" :key="n"/><b/></div>
-  <div class="location-badge" :title="campaignArea" :aria-label="campaignArea"></div>
+  <div v-if="remaining" class="countdown" role="timer" :class="{urgent:remaining<=3000}"
+   :style="{'--remaining':remaining/breakMs*100+'%'}" :aria-label="'До волны '+(b.wave+1)+' · '+Math.ceil(remaining/1000)+' с'">{{Math.ceil(remaining/1000)}}</div>
+  <div v-else class="location-badge"  :title="campaignArea" :aria-label="campaignArea"></div>
   <div class="incoming">
    <span v-for="{k,count} in preview" :key="k"><img :alt="bugs[k]" :class="{crowned:k===queenKind}" :src="swarm[k===queenKind?5:k]"><b>×{{count}}</b></span>
   </div>
-  <button class="go" :disabled="!ready||!b.units.some(Boolean)||b.phase!=='ready'" @click="launch(b)">{{b.phase==='fight'?b.spawn+' / '+waves[b.wave-1].length:'В бой'}}</button>
+  <button class="go" :disabled="!ready||!b.units.some(Boolean)||b.phase!=='ready'" @click="nextWave">{{b.phase==='fight'?b.spawn+' / '+waves[b.wave-1].length:remaining?'Сейчас':'В бой'}}</button>
  </div>
  <div v-if="selected>=0" class="veil" :class="{upper:pads[selected].y>1080}" @click.self="selected=-1">
   <div class="panel">
@@ -257,6 +281,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
      <span>Радиус<b>{{range(unit)}} <em v-if="unit.level<unit.hero.stars">→ {{range({...unit,level:unit.level+1})}}</em></b></span>
     </div>
     <button class="aim" @click="unit.priority=(unit.priority+1)%5">◎ Цель · {{['Первая','Сильная','Быстрая','Слабая','Матка'][unit.priority]}} ↻</button>
+    <button v-if="props.trial&&!funded&&unit.hero.skill===0&&unit.level<18&&unit.hero.stars===18" class="fund" @click="fund">Золото до ×8</button>
     <div class="trade">
      <button @click="sell(b,selected);selected=-1">Продать · +{{Math.floor(unit.spent*.75)}} <i class="coin"/></button>
      <button class="go" v-if="unit.level<unit.hero.stars" :disabled="price(unit)>b.gold" @click="improve()">Улучшить · {{price(unit)}} <i class="coin"/></button>

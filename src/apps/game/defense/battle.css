@@ -1,5 +1,5 @@
 .td-shell{position:fixed;inset:0;z-index:5000;background:#101d20;display:grid;place-items:center;color:#ffebbd;font:600 15px system-ui}
-.field{position:relative;width:min(100vw,56.25dvh);aspect-ratio:9/16;overflow:hidden;container-type:inline-size;background:url('./forest.webp') center/cover}
+.field{position:relative;width:min(100vw,56.25dvh);aspect-ratio:9/16;overflow:clip;container-type:inline-size;background:url('./forest.webp') center/cover}
 .td-shell *{box-sizing:border-box}
 .field button{font:inherit;color:inherit;cursor:pointer;padding:1.8cqw 2.4cqw;background:linear-gradient(#64503a,#31251f);border:1px solid #c59d59;border-radius:2cqw;touch-action:manipulation}
 .field button:disabled{opacity:.55;cursor:default}
@@ -9,7 +9,7 @@
 .foot button{background:linear-gradient(#569149,#1e5338);min-width:26%;padding:2.4cqw}
 .hint{position:absolute;top:9%;left:50%;transform:translateX(-50%);padding:2cqw;white-space:nowrap;font-size:3.8cqw;pointer-events:none}
 .pad,.ring,.bug{position:absolute;transform:translate(-50%,-50%)}
-.field .pad{z-index:1;width:14%;aspect-ratio:1;border:none;padding:0;background:none;overflow:visible;display:grid;place-items:center;font-size:3cqw}
+.field .pad{z-index:2;width:14%;aspect-ratio:1;border:none;padding:0;background:none;overflow:visible;display:grid;place-items:center;font-size:3cqw}
 .pad .plinth{position:absolute;width:117%;top:-15%;pointer-events:none;filter:drop-shadow(0 .7cqw .6cqw #22301788)}
 .pad span,.pad small,.pad strong{position:relative;text-shadow:0 1px 3px black}
 .pad span{font-size:7cqw;color:#fff3aa;text-shadow:0 0 6px #d37809,0 1px 2px #813}
@@ -26,7 +26,7 @@
 .panel{width:96%;margin:2%;padding:3cqw;max-height:48%;overflow:auto;font-size:3.75cqw;text-align:center}
 .panel button{margin:1cqw auto;display:block;min-height:9cqw}
 .panel .close{float:right;margin:0;font-size:6cqw;padding:0 3cqw}
-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .body{overflow:hidden;transition:transform .14s linear}
 .bug .body img{width:800%;max-width:none}
 .bug{z-index:0;transition:top 50ms linear,left 50ms linear}
@@ -84,9 +84,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-in
 .hero.mage img,.hero.bomber img{display:block;width:800%;height:100%;max-width:none}
 .hero.bomber i{position:absolute;width:1cqw;aspect-ratio:1;background:#fffbd0;border-radius:50%;box-shadow:0 0 .6cqw .35cqw #ffba28,0 0 1.4cqw .8cqw #ff5700;animation:fuse .1s infinite alternate}
 @keyframes fuse{to{scale:.55;translate:0 -.28cqw}}
-/* Ground magic stays under defenders while projectiles remain visible. */
-canvas{z-index:1}
-.pad{z-index:2}
+/* Bugs 0, effects 1, defender buttons 2. Keep the layer on .field .pad. */
 
 .hero.artillery{height:22.8cqw;aspect-ratio:1;bottom:31%;overflow:hidden;animation:none}
 .hero.artillery img{display:block;width:800%;height:100%;max-width:none}
@@ -110,3 +108,7 @@ canvas{z-index:1}
 .foot .next{position:relative;left:auto;top:auto;flex:0 0 16cqw}
 
 .foot .next{display:none!important}
+
+.foot .countdown{flex:none;display:grid;place-items:center;width:9.5cqw;aspect-ratio:1;border-radius:50%;font:bold 4.3cqw system-ui;font-variant-numeric:tabular-nums;color:#ffdf91;background:radial-gradient(closest-side,#0c2330 77%,transparent 81%),conic-gradient(currentColor var(--remaining),#334550 0)}
+.foot .countdown.urgent{color:#ff9760}
+.panel button.fund{width:100%;font-size:3.5cqw;color:#ffdf91}

@@ -9,7 +9,7 @@ const open=ref(false)
   <div v-if="open" class="mask" @click.self="open=false">
    <article role="dialog" aria-label="Шкала уровней">
     <h2>Уровни защитниц</h2>
-    <p>В бою доступны уровни до звёздности героини. После пятого показаны варианты на будущее.</p>
+    <p>В пробе поставь арбалетчицу, нажми на неё и выбери «Золото до ×8». В основной игре предел зависит от звёздности.</p>
     <section><div v-for="level in 18" :key="level"><span>{{level}}</span><Stars :level="level"/></div></section>
     <button @click="open=false">Закрыть</button>
    </article>
