@@ -102,3 +102,6 @@ canvas{z-index:1}
 
 .foot .campaign-label{position:absolute;left:2.5%;top:7%;max-width:25%;text-align:left;text-shadow:0 1px 2px #071018}
 .foot .campaign-label b{font-size:2.35cqw}.foot .campaign-label small{display:block;font-size:1.35cqw;max-width:20cqw}
+
+/* Territory names belong to the campaign map, never over the battle HUD. */
+.campaign-label{display:none!important}
