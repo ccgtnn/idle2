@@ -16,6 +16,11 @@ async function split(src:string,cols:number,rows:number){
   const data=ctx.getImageData(0,0,w,h),a=data.data
   if(cols>1){
    const stack=[0]
+   // Enclosed background between legs and antennae in the 682px swarm cells.
+   if(src===swarm){
+    const gaps=[[],[[371,230]],[],[],[[514,363],[303,413]],[[276,399]]]
+    for(const [x,y] of gaps[i])stack.push(y*w+x)
+   }
    // Clear white pockets inside the coils and crossbow as well as the outer matte.
    if(rows===2&&cols===3&&src!==swarm&&[0,2,3,5].includes(i)){
     for(let n=0;n<w*h;n++){
@@ -25,7 +30,7 @@ async function split(src:string,cols:number,rows:number){
    }
    while(stack.length){
     const n=stack.pop()!,j=n*4
-    if(!a[j+3]||Math.min(a[j],a[j+1],a[j+2])<234)continue
+    if(!a[j+3]||Math.min(a[j],a[j+1],a[j+2])<(src===swarm?185:234))continue
     a[j+3]=0
     stack.push(n-1,n+1,n-w,n+w)
    }

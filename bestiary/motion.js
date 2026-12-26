@@ -37,32 +37,12 @@ export const steps=16
 export function cadence(speed,boss){
  return speed>0?Math.min(4,Math.sqrt(speed)*(boss?.93:1.12)):0
 }
-// Enclosed pockets of the original white matte, sampled on a 310px proof.
-// Seed only the gaps between limbs so crystal highlights stay intact.
-const gaps={
- 25:[[196,99],[221,113],[231,125],[116,143],[244,160],[124,165],[144,176],[264,189]],
- 29:[[238,101],[228,133],[139,134],[208,191]],
- 30:[[216,77],[213,86],[158,89],[208,95],[156,155],[174,153]],
- 31:[[91,174],[118,164],[101,169]]
-}
-function clearGaps(source,n,id){
- for(const [x,y] of gaps[id]??[]){
-  const queue=[(pad+Math.floor(y*416/310))*n+pad+Math.floor(x*416/310)]
-  while(queue.length){
-   const i=queue.pop(),v=source[i]
-   if(Math.min(v&255,v>>>8&255,v>>>16&255)<218)continue
-   source[i]=0
-   queue.push(i-1,i+1,i-n,i+n)
-  }
- }
-}
 export function rig(img,id){
  const w=416,n=w+2*pad, canvas=document.createElement('canvas')
  canvas.width=canvas.height=n
  const g=canvas.getContext('2d',{willReadFrequently:true})
  g.drawImage(img,id%4*w,Math.floor(id%8/4)*w,w,w,pad,pad,w,w)
  const raw=g.getImageData(0,0,n,n),source=new Uint32Array(raw.data.buffer)
- clearGaps(source,n,id)
  // Swing the distal joints in opposing groups. The foot lifts on its forward
  // stroke only. A padded frame keeps toes intact at maximum extension.
  const weights=new Float32Array(n*n),owner=new Uint8Array(n*n)

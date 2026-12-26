@@ -15,6 +15,17 @@ try{
  }
  await sprite(30)
  assert.equal(await page.locator('.grid button').count(),32)
+ // Validate the actual atlas used for thumbnails and motion, including eye highlights.
+ await page.locator('.grid button i').evaluateAll(async icons=>{
+  for(const [id,x,y,opaque] of [[4,321,205,false],[4,182,238,false],[4,313,215,true],[15,322,195,false],[18,330,225,false],[25,318,211,false],[31,117,227,false]]){
+   const img=new Image()
+   img.src=getComputedStyle(icons[id]).backgroundImage.slice(5,-2)
+   await img.decode()
+   const ctx=document.createElement('canvas').getContext('2d')
+   ctx.drawImage(img,id%4*416+x,Math.floor(id%8/4)*416+y,1,1,0,0,1,1)
+   if(ctx.getImageData(0,0,1,1).data[3]!==Number(opaque)*255)throw Error('Bad alpha at '+[id,x,y])
+  }
+ })
  await page.locator('.open').click()
  await button('Потомство')
  await button('Яйцо роя')
