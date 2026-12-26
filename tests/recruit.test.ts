@@ -42,12 +42,13 @@ it('keeps both counters and the ticket stream untouched when opening chests',()=
  }
  expect(s.party!.cursor).toEqual(cursor)
  expect(s.wallet.shard).toBe(141-Object.values(s.party!.book).reduce((v,p)=>v+p.stars,0))
- for(const id of ids)if(id!=='cat')expect(s.party!.book[id]!.stars).toBe(maxStars(id))
+ for(const id of ids)expect(s.party!.book[id]?.stars??0).toBeLessThanOrEqual(maxStars(id))
 })
 it('refuses invalid sources, insufficient funds, fractional counts and shard overflow atomically',()=>{
  const s=ready()
  s.wallet.ticket_gold=0
  s.wallet.shard=Number.MAX_SAFE_INTEGER
+ s.party={cursor:initial(),chestSeed:1,book:Object.fromEntries(ids.filter(id=>pool[id].rank==='SR').map(id=>[id,{stars:4,level:1,breaks:[]}]))}
  const old=structuredClone(s)
  for(const run of [()=>recruit(s,'cel',1,at,3),()=>recruit(s,'chest_sr',10,at,3),
  ()=>recruit(s,'normal',1.5,at,3),()=>recruit(s,'bad' as 'normal',1,at,3)]){
@@ -89,8 +90,33 @@ it('preserves shards from old summon receipts before starting red stars',()=>{
  const s=ready()
  for(let i=0;i<3;i++)recruit(s,'chest_ssr',10,at,1,1)
  expect(s.wallet.shard).toBe(20)
- const next=recruit(s,'chest_ssr',1,at,1)
+ const next=recruit(s,'chest_ssr',1,at,1,2)
  expect(next.version).toBe(2)
  expect(next.results[0]).toMatchObject({shard:false,stars:6})
  expect(s.wallet.shard).toBe(20)
+})
+
+it('restores a real five-hero archive for each old receipt version and continues on v3',async()=>{
+ for(const v of [1,2] as const){
+  const opts={name:'legacy-cast-'+v,now:()=>at,seed:()=>5134,read:()=>null}
+  const p=progress(opts),session=await p.load()
+  await session.persist(save([],at,{kind:'training',strength:true,pushups:0,squats:0,abs:0}))
+  const data=JSON.parse(await p.archive())
+  const s=data.current
+  const atDraw=s.rates.seed
+  const old=recruit(s,'chest_ssr',1,at,atDraw,v)
+  expect(old.results[0].id).toBe('cel')
+  data.operations.push({revision:s.revision++,id:crypto.randomUUID(),signature:signature('chest_ssr',1,at),result:old})
+  const {copy}=await unpack(await pack(JSON.stringify(data)),at)
+  expect(copy.current.party).toEqual(s.party)
+  const continued=copy.current
+  continued.wallet.ticket_normal=10
+  const batch=recruit(continued,'normal',10,at,atDraw)
+  expect(batch.version).toBe(3)
+  expect(continued.party!.book.cel).toBeDefined()
+  expect(batch.results.some(x=>!['cel','cat','tiger','fox','wolf'].includes(x.id))).toBe(true)
+  old.version=3
+  await expect(unpack(await pack(JSON.stringify(data)),at)).rejects.toThrow()
+  p.close()
+ }
 })

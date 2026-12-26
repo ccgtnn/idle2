@@ -2,7 +2,7 @@
 import {computed,ref,onUnmounted} from 'vue'
 import {heroes,pool,type Hero} from '../../modules/summon'
 import {roster,maxStars,stats,cap,ceiling,starLabel,starColor} from '../../modules/heroes'
-import * as art from '../../modules/summon/art'
+import {factions} from './album'
 import Album from './Album.vue'
 import {portrait} from './album'
 import {plan} from './training'
@@ -14,6 +14,15 @@ const emit=defineEmits<{altar:[],busy:[value:boolean]}>()
 const book=computed(()=>props.game.party?.book)
 const owned=computed(()=>heroes.filter(h=>book.value?.[h]))
 const selected=ref<Hero>(props.focus??owned.value[0]??'cel')
+const filter=ref('Все'),query=ref('')
+const cards=computed(()=>{
+ const q=query.value.trim().toLocaleLowerCase('ru')
+ return [...owned.value,...heroes.filter(id=>!book.value?.[id])].filter(id=>{
+  const h=pool[id]
+  return (filter.value==='Все'||(filter.value==='Мои'&&book.value?.[id])||filter.value===h.rank||filter.value===h.faction)
+   && h.name.toLocaleLowerCase('ru').includes(q)
+ })
+})
 const unit=computed(()=>book.value?.[selected.value])
 const info=computed(()=>roster[selected.value])
 const cooling=ref(false)
@@ -49,16 +58,23 @@ async function improve(){
  <div class="lineup">
   <div class="count"><strong>Коллекция · {{owned.length}} / {{heroes.length}}</strong><span>Осколки · {{game.wallet.shard??0}}</span></div>
   <Album :book="book" :busy="busy"/>
-  <div class="cards">
-   <button v-for="id of heroes" :key="id" :class="pool[id].rank" :aria-pressed="id===selected" :disabled="busy" @click="choose(id)">
-    <img :src="portrait(id)??art[id]" :class="{locked:!book?.[id]}" alt="">
+  <div class="filters">
+   <input type="search" placeholder="Имя героини" aria-label="Найти героиню" v-model="query">
+   <select v-model="filter" aria-label="Фильтр коллекции">
+    <option v-for="f of ['Все','Мои','SSR','SR','R',...factions]" :key="f">{{f}}</option>
+   </select>
+  </div>
+  <div class="cards" :key="filter+query">
+   <p v-if="!cards.length" style="grid-column:1/-1">Нет подходящих героинь</p>
+   <button v-for="id of cards" :key="id" :class="pool[id].rank" :aria-pressed="id===selected" :disabled="busy" @click="choose(id)">
+    <img :src="portrait(id)" loading="lazy" :class="{locked:!book?.[id]}" alt="">
     <small>{{pool[id].rank}}</small>{{pool[id].name}}
     <b :style="{color:book?.[id]?starColor(book[id]!.stars):undefined}">{{book?.[id]?starLabel(book[id]!.stars):'Закрыта'}}</b>
    </button>
   </div>
   <section class="gilt">
    <h3>{{info.name}} · {{info.rarity}}</h3>
-   <p>{{info.kind}} · {{info.role}}</p>
+   <p>{{pool[selected].faction}} · {{info.kind}} · {{info.role}}</p>
    <template v-if="unit">
     <strong><span :style="{color:starColor(unit.stars)}">{{starLabel(unit.stars)}}</span> · Ур. {{unit.level}} / {{cap(unit)===Infinity?'∞':cap(unit)}}</strong>
     <dl><div v-for="(n,i) in stats(selected,unit)" :key="i"><dt>{{['Здоровье','Атака','Защита','Скорость атаки'][i]}}</dt><dd>{{n.toLocaleString('ru')}} <em v-if="future">→ {{future[i].toLocaleString('ru')}}</em></dd></div></dl>
@@ -84,7 +100,9 @@ async function improve(){
 <style scoped>
 .count,.cards{display:flex;justify-content:space-between;align-items:center;gap:7px}
 .count span,dt{font-size:13px;color:#bbccdf}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0 22px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.filters>*{min-width:0;width:100%;background:#102136;border-radius:9px;border:1px solid #837348;color:#ffebc6;font-size:14px;padding:9px 6px;box-sizing:border-box}
+.cards{max-height:clamp(155px,33dvh,315px);overflow:auto;scrollbar-width:thin;display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0 22px}
 .cards button{min-width:0;padding:5px 3px;font-size:clamp(12px,3.7vw,15px);position:relative}
 .cards img{display:block;width:100%;max-width:96px;aspect-ratio:1;margin:0 auto 3px;object-fit:cover;object-position:50% 0;border-radius:7px}
 .locked{filter:grayscale(.9) brightness(.6)}

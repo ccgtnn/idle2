@@ -19,7 +19,7 @@ export function validateParty(p?:Party){
   validate(id,p.book[id]!)
  }
 }
-export function recruit(s:Draft,source:Source,count:number,at:number,seed:number,version:1|2=2){
+export function recruit(s:Draft,source:Source,count:number,at:number,seed:number,version:1|2|3=3){
  const chest=source==='chest_sr'||source==='chest_ssr'
  if(!Number.isSafeInteger(at)||at<0||!seedOk(seed)||(!chest&&source!=='normal'&&!featured.includes(source))||
   (count!==1&&count!==10))throw Error('Некорректный призыв')
@@ -32,12 +32,12 @@ export function recruit(s:Draft,source:Source,count:number,at:number,seed:number
  const hits=[]
  if(chest){
   for(let i=0;i<count;i++){
-   const {hit,next}=chestDraw(party.chestSeed,source==='chest_sr'?'SR':'SSR')
+   const {hit,next}=chestDraw(party.chestSeed,source==='chest_sr'?'SR':'SSR',version<3)
    party.chestSeed=next
    hits.push(hit)
   }
  }else{
-  const batch=draw(party.cursor,source,count)
+  const batch=draw(party.cursor,source,count,version<3)
   party.cursor=batch.cursor
   hits.push(...batch.hits)
  }

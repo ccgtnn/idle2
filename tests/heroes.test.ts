@@ -1,8 +1,8 @@
 import {expect,it} from 'vitest'
-import {validate,ids,start,duplicate,stages,action,advance,stats,cap} from '../src/modules/heroes'
+import {validate,ids,roster,start,duplicate,stages,action,advance,stats,cap} from '../src/modules/heroes'
 it('uses copies up to the rarity limit, then awards shards',()=>{
  for(const id of ids){
-  const max={cel:18,wolf:4,cat:3,fox:4,tiger:18}[id]
+  const max=({SSR:18,SR:4,R:3})[roster[id].rarity]
   let p=start()
   for(let i=2;i<=max;i++){
    const result=duplicate(id,p)
@@ -32,7 +32,7 @@ it('matches Idle 1 mage stats',()=>{
 })
 it('accepts all reachable stages and rejects impossible combinations',()=>{
  for(const id of ids){
-  const all=Array.from({length:{cel:18,wolf:4,cat:3,fox:4,tiger:18}[id]},(_,i)=>stages(id,i+1)).flat()
+  const all=Array.from({length:({SSR:18,SR:4,R:3})[roster[id].rarity]},(_,i)=>stages(id,i+1)).flat()
   expect(all.length).toBeGreaterThan(150)
   for(const p of all){
    validate(id,p)
@@ -53,7 +53,7 @@ it('accepts all reachable stages and rejects impossible combinations',()=>{
 })
 it('matches the original stats at legacy limits for every rarity',()=>{
  const expected={tiger:[14213, 2030, 1354, 13.536],fox:[7286, 1188, 642, 9.108],cel:[9475,2437,750,12.183],wolf:[12751,729,1457,7.286],cat:[4568,1035,365,7.308]}
- for(const id of ids){
+ for(const id of Object.keys(expected) as (keyof typeof expected)[]){
   const final=stages(id,{cel:5,wolf:4,cat:3,fox:4,tiger:5}[id]).filter(p=>p.level<=100).at(-1)!
   expect(stats(id,final)).toEqual(expected[id])
  }

@@ -2,6 +2,8 @@ import {pool,type Hero} from '../../core/cast'
 export {pool,type Hero}
 type Rank=typeof pool[Hero]['rank']
 type Featured={[K in Hero]:typeof pool[K]['rank'] extends 'SSR'?K:never}[Hero]
+// Historical order is part of the deterministic archive contract.
+const original:readonly Hero[]=['cel','tiger','wolf','fox','cat']
 export type Banner='normal'|Featured
 export const heroes=Object.keys(pool) as Hero[]
 export const featured=heroes.filter((id):id is Featured=>pool[id].rank==='SSR')
@@ -27,8 +29,8 @@ export function weighted<T extends string>(entries:readonly {id:T,weight:number}
  const reserved=focus===undefined?0:entries.length===1?100:chances.featured
  return entries.map(e=>({id:e.id,percent:e.id===focus?reserved:e.weight/total*(100-reserved)}))
 }
-function group(rank:Rank,b:Banner){
- const entries=heroes.filter(id=>pool[id].rank===rank).map(id=>({id,weight:pool[id].weight}))
+function group(rank:Rank,b:Banner,legacy=false){
+ const entries=(legacy?original:heroes).filter(id=>pool[id].rank===rank).map(id=>({id,weight:pool[id].weight}))
  return weighted(entries,rank==='SSR'&&b!=='normal'?b:undefined)
 }
 function pick<T extends string>(list:readonly {id:T,percent:number}[],value:number){
@@ -40,18 +42,20 @@ function pick<T extends string>(list:readonly {id:T,percent:number}[],value:numb
  return list[list.length-1].id
 }
 const ranks=(['SSR','SR','R'] as const).map(id=>({id,percent:chances[id]}))
-export function odds(id:Hero,source:Banner|'chest',pity=0){
+export function odds(id:Hero,source:Banner|'chest'|'chest_sr',pity=0){
  const rank=pool[id].rank
+ if(source==='chest_sr')return rank==='SR'?group('SR','normal').find(e=>e.id===id)!.percent:0
  const guaranteed=source==='chest'||pity===limit-1
  const chance=guaranteed?(rank==='SSR'?100:0):chances[rank]
  const entry=group(rank,source==='chest'?'normal':source).find(e=>e.id===id)!
  return chance*entry.percent/100
 }
-export function draw(c:Cursor,b:Banner,count:number){
+export function draw(c:Cursor,b:Banner,count:number,legacy=false){
+ if(legacy&&b!=='normal'&&!original.includes(b))throw Error('Неизвестный старый баннер')
  if(!Number.isInteger(count)||count<1||count>10000||(b!=='normal'&&!featured.includes(b))||
     !Number.isInteger(c.seed)||c.seed<0||c.seed>4294967295||
     [c.normal,c.featured].some(n=>!Number.isInteger(n)||n<0||n>=limit))throw Error('Неверные параметры призыва')
- const groups={SSR:group('SSR',b),SR:group('SR',b),R:group('R',b)}
+ const groups={SSR:group('SSR',b,legacy),SR:group('SR',b,legacy),R:group('R',b,legacy)}
  const cursor={...c},key=family(b),hits:Hit[]=[]
  for(let i=0;i<count;i++){
   const forced=cursor[key]===limit-1
@@ -70,10 +74,10 @@ export function issue(c:Chests){
  if(!Number.isSafeInteger(c.issued+1))throw Error('Лимит сундуков')
  return {...c,issued:c.issued+1}
 }
-const chestPool=group('SSR','normal')
-export function chestDraw(seed:number,rank:'SR'|'SSR'='SSR'){
+const chestPool={SSR:group('SSR','normal'),SR:group('SR','normal')}
+export function chestDraw(seed:number,rank:'SR'|'SSR'='SSR',legacy=false){
  const {next,value}=roll(seed)
- const hit:Hit={source:'chest',forced:false,id:pick(rank==='SSR'?chestPool:group('SR','normal'),value)}
+ const hit:Hit={source:'chest',forced:false,id:pick(legacy?group(rank,'normal',true):chestPool[rank],value)}
  return {next,hit}
 }
 export function openChest(c:Chests,request:number){

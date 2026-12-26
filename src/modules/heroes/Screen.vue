@@ -2,8 +2,8 @@
 import {computed,ref} from 'vue'
 import {ids,roster,type Id,type Progress,start,stats,cap,action,advance,duplicate,stages,maxStars,starLabel,starColor} from './index'
 import * as original from './art'
-import {fox,tiger} from '../../core/portraits'
-const art={...original,fox,tiger}
+import {portrait} from '../../core/gallery'
+const art=original
 const online=['https:','http:'].includes(location.protocol)
 const id=ref<Id>('cel'),book=ref<Partial<Record<Id,Progress>>>({cel:start()})
 const shards=ref(0),preview=ref(false),stars=ref(1),step=ref(0)
@@ -57,14 +57,14 @@ function train(){
 <main class="heroes" :style="{'--rarity':colors[hero.rarity]}">
 <header><a v-if="online" href="./index.html" aria-label="Назад">‹</a><strong>Героини</strong><small>Лаборатория</small><button @click="reset">↻ Сбросить</button></header>
 <section :class="{portrait:id!=='cel'}" :style="{backgroundImage:'url('+art.scene+')'}">
-<img v-if="id!=='cel'" :src="art[id]" alt="">
+<img v-if="id!=='cel'" :src="portrait(id)" alt="">
 <div class="identity"><b>{{hero.rarity}}</b><h1>{{hero.name}}</h1>{{hero.kind}} · {{hero.role}}</div>
 </section>
 <div class="panel">
 <nav><button :class="{on:!preview}" @click="preview=false">Коллекция</button><button :class="{on:preview}" @click="explore">Развитие</button></nav>
 <div v-if="!preview" class="cards">
 <button v-for="k in ids" :key="k" :aria-label="roster[k].name" :aria-pressed="k===id" @click="select(k)">
-<img :src="art[k]" alt=""><span>{{roster[k].name}}</span><small>{{book[k]?starLabel(book[k]!.stars):'Не открыта'}}</small>
+<img loading="lazy" :src="portrait(k)" alt=""><span>{{roster[k].name}}</span><small>{{book[k]?starLabel(book[k]!.stars):'Не открыта'}}</small>
 </button>
 </div>
 <div v-else class="inspect">
@@ -103,7 +103,7 @@ small{letter-spacing:0}
 section{position:relative;flex:1;min-height:165px;background-size:cover;background-position:center 40%;isolation:isolate}
 section:before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#09202d 0%,transparent 32%),linear-gradient(90deg,#071c2aca,transparent 43%);z-index:-1}
 .portrait:before{backdrop-filter:blur(10px);background:#051c2ba1}
-.portrait img{position:absolute;right:10%;top:50%;transform:translateY(-50%);height:min(80%,175px);border-radius:50%;border:3px double var(--rarity);box-shadow:0 0 24px #88e6ca66}
+.portrait img{object-fit:cover;object-position:top;aspect-ratio:1;position:absolute;right:10%;top:50%;transform:translateY(-50%);height:min(80%,175px);border-radius:50%;border:3px double var(--rarity);box-shadow:0 0 24px #88e6ca66}
 .identity{position:absolute;bottom:12%;left:4%;text-shadow:0 2px 4px #000,0 0 5px #000;font-size:13px}
 .identity b{font:italic bold 26px Georgia;color:var(--rarity)}
 h1{margin:3px 0;color:#ffe7ab;font-size:clamp(23px,7vw,32px)}
@@ -114,7 +114,7 @@ nav .on{background:linear-gradient(transparent,#287273);color:white;border-color
 .cards,.steps,.slider,.actions{display:flex;gap:8px}
 .cards,.inspect{height:118px}
 .cards{overflow-x:auto}.cards button{flex:1 0 88px;padding:4px;display:grid;justify-items:center;gap:2px;font-size:13px}
-.cards img{height:66px;border-radius:6px}
+.cards img{height:66px;width:66px;object-fit:cover;object-position:top;border-radius:6px}
 .cards small{font-size:11px}
 button[aria-pressed=true]{border-color:var(--rarity);background:#295054;box-shadow:inset 0 0 10px #fbd8893b}
 .steps{flex-wrap:wrap}.steps button{flex:1 0 16%;font-size:12px;color:var(--rarity)}

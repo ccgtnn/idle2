@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {ref,computed} from 'vue'
 import {featured,simulateChests,odds,initial,draw,limit,family,pool,empty,issue,openChest,simulate,chances,type Banner,type Hit} from './index'
+import {portrait} from '../../core/gallery'
 import * as art from './art'
 const online=['http:','https:'].includes(location.protocol)
 const options={normal:'Обычный',featured:'Избранный',chest:'Сокровища'}
@@ -68,11 +69,11 @@ function source(h:Hit){
 <h2>{{tab==='chest'?'Сундук героини':tab==='normal'?'Алтарь Фелларии':(titles[focus]??pool[focus].name)}}</h2>
 <img v-if="tab==='chest'" class="treasure" :src="art.chest" alt="">
 <div v-else-if="tab==='normal'" class="pair"><img :src="art.cel" alt="Селестия"><img :src="art.tiger" alt="Райна"></div>
-<img v-else-if="focus!=='cel'" class="solo" :src="art[focus]" alt="">
+<img v-else-if="focus!=='cel'" class="solo" :src="portrait(focus)" alt="">
 <div class="caption">
-<div><strong>SSR</strong> {{tab==='chest'?'Гарантирована':tab==='normal'?featured.map(id=>pool[id].name).join(' и '):pool[focus].name}}
+<div><strong>SSR</strong> {{tab==='chest'?'Гарантирована':tab==='normal'?'· '+featured.length+' героинь':pool[focus].name}}
 <p>{{tab==='chest'?'Не влияет на счётчик призывов':tab==='normal'?'Равные шансы среди SSR':chances.featured+'% среди выпавших SSR'}}</p></div>
-<button v-if="tab==='featured'" @click="focus=featured[(featured.indexOf(focus)+1)%featured.length]">Сменить ↻</button>
+<select v-if="tab==='featured'" aria-label="Избранная SSR" v-model="focus"><option v-for="id in featured" :key="id" :value="id">{{pool[id].name}}</option></select>
 </div>
 </section>
 <div class="console">
@@ -95,7 +96,7 @@ function source(h:Hit){
 <template v-if="modal==='Результат'">
 <div class="loot" :class="{single:results.length===1}">
 <div v-for="(h,i) in results" :key="i" :class="pool[h.id].rank">
-<img :src="art[h.id]" alt=""><b>{{pool[h.id].rank}}</b>{{pool[h.id].name}}
+<img :src="portrait(h.id)" alt=""><b>{{pool[h.id].rank}}</b>{{pool[h.id].name}}
 </div></div>
 <p>{{repeat?'Уже открыто · повторной выдачи нет':results.some(h=>h.forced)?'Сработал гарант SSR':tab==='chest'?'Счётчики призывов сохранены':'До гарантированной SSR · '+(limit-pity)}}</p>
 <button class="gold wide" @click="modal=''">Продолжить</button>
@@ -110,8 +111,8 @@ function source(h:Hit){
 <div class="rates"><span>Героиня</span><span>{{tab==='chest'?'Сундук':'База'}}</span><span v-if="tab!=='chest'">Следующий</span></div>
 <div v-for="(h,k) in pool" :key="k" class="rates record" v-show="tab!=='chest'||h.rank==='SSR'">
 <b :class="h.rank">{{h.rank}} · {{h.name}}</b>
-<span>{{odds(k,tab==='chest'?'chest':banner).toLocaleString('ru-RU')}}%</span>
-<b v-if="tab!=='chest'">{{odds(k,banner,pity).toLocaleString('ru-RU')}}%</b></div>
+<span>{{odds(k,tab==='chest'?'chest':banner).toLocaleString('ru-RU',{maximumFractionDigits:5})}}%</span>
+<b v-if="tab!=='chest'">{{odds(k,banner,pity).toLocaleString('ru-RU',{maximumFractionDigits:5})}}%</b></div>
 <p v-if="tab==='chest'">В каждом сундуке одна SSR. Ни один счётчик не изменится.</p>
 <template v-else><p>Базовый шанс SSR — {{chances.SSR.toLocaleString('ru-RU')}}%. После {{limit-1}} неудач следующий призыв даёт SSR. Любая SSR обнуляет счётчик своего типа.</p>
 <p>Обычный и избранный счётчики раздельные. При смене избранной героини прогресс остаётся. Гарант сохраняет шансы внутри SSR.</p></template>
@@ -156,9 +157,9 @@ section h2{position:absolute;top:8px;font-size:18px;text-shadow:0 2px 3px #000;b
 .caption{position:absolute;bottom:8px;left:5%;right:5%;display:flex;align-items:center;justify-content:space-between;text-shadow:0 2px 4px #000;font-size:18px}
 .caption strong{font:italic bold 23px Georgia;color:#ffda73}
 .caption p{font-size:12px;margin:3px 0;color:#fff3cf}
-.caption button{font-size:13px;border-radius:24px}
+.caption select{min-width:0;max-width:44%;padding:8px;background:#0e233a;color:#ffda73;border:1px solid #ad9059;font-size:13px;border-radius:24px}
 .pair{display:flex;gap:12px}
-.pair img,.solo{width:min(31vw,125px);border-radius:50%;border:3px double #ffd784;box-shadow:0 0 26px #fac46480}
+.pair img,.solo{aspect-ratio:1;object-fit:cover;object-position:top;width:min(31vw,125px);border-radius:50%;border:3px double #ffd784;box-shadow:0 0 26px #fac46480}
 .treasure{width:min(48%,190px);mask-image:radial-gradient(ellipse,#000 53%,transparent 73%)}
 .console{padding:0 12px max(3px,env(safe-area-inset-bottom))}
 article{background:linear-gradient(140deg,#102938,#153c43);border:1px solid #b79b64;padding:12px 15px}

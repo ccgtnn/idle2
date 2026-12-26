@@ -6,7 +6,7 @@ export async function meetingFlow(browser,base){
   try{
    await page.addInitScript(()=>{
     const random=crypto.getRandomValues.bind(crypto)
-    crypto.getRandomValues=a=>a instanceof Uint32Array&&a.length===1?a.fill(5134):random(a)
+    crypto.getRandomValues=a=>a instanceof Uint32Array&&a.length===1?a.fill(48998):random(a)
     Date.now=()=>1797997320000+performance.now()
    })
    const tap=name=>page.getByRole('button',{name,exact:true}).tap()
@@ -24,7 +24,7 @@ export async function meetingFlow(browser,base){
    await dialog.getByText(/Только если они отвечают/).waitFor()
    await tap('На поляну')
    await tap('Героини')
-   await dialog.getByText('Коллекция · 0 / 5').waitFor()
+   await dialog.getByText('Коллекция · 0 / 70').waitFor()
    await tap('Закрыть')
    if(width===320)continue
    await tap('Pip-Boy')

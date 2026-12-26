@@ -7,7 +7,7 @@ import {respond,terrace} from '../src/modules/bonds'
 import {initialGame} from '../src/apps/progress/settle'
 import {meet,validateMeeting} from '../src/apps/progress/meeting'
 const at=1797997320000
-const options=(name:string)=>({name,now:()=>at,seed:()=>5134,read:()=>null})
+const options=(name:string)=>({name,now:()=>at,seed:()=>48998,read:()=>null})
 it('keeps the first meeting independent of tickets, collection and pity',()=>{
  const game=initialGame([],42)
  const old=structuredClone(game)
