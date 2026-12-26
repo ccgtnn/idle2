@@ -113,6 +113,9 @@ export const presets = [
   [70, 71, 72],
   [70, 71, 72, 73],
   [70, 71, 72, 73, 71],
+  [70, 71, 72, 73, 71],
+  [70, 71, 72, 73, 71],
+  [70, 71, 72, 73, 71],
 ]
 export const labels = [
   'Таран',
@@ -130,9 +133,20 @@ export const labels = [
   'Контроль',
   'Дозор · обучение',
   'Застава · 4 врага ур. 32',
-  'Рубеж · 5 врагов ур. 28',
+  'Рубеж I · ур. 28',
+  'Рубеж II · усиленный тыл',
+  'Рубеж III · усиленный фронт',
+  'Рубеж IV · ур. 29',
 ]
-export const presetTeam = (i: number) => example(presets[i], i === 14 ? 32 : i === 15 ? 28 : 35)
+const trainingLevels: Record<number, number[]> = {
+  14: [32, 32, 32, 32],
+  15: [28, 28, 28, 28, 28],
+  16: [28, 28, 29, 29, 28],
+  17: [29, 29, 29, 28, 28],
+  18: [29, 29, 29, 29, 29],
+}
+export const presetTeam = (i: number): Team =>
+  presets[i].map((id, slot) => ({ id, level: trainingLevels[i]?.[slot] ?? 35, stars: 1 }))
 export function setup(a = 0, b = 8): Input {
   return { version, teams: [presetTeam(a), presetTeam(b)], seed: 42, manual: false, commands: [] }
 }

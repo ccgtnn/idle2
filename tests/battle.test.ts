@@ -262,3 +262,10 @@ test('new resonance starts after selection and delays do not cancel a simultaneo
     expect(u.hp).toBe(u.max)
   }
 })
+test('training steps load per-slot levels without changing saved lineups', () => {
+  const team = setup(6, 17).teams[1]
+  expect(team.map((x) => x?.level)).toEqual([29, 29, 29, 28, 28])
+  team[0]!.level = 1
+  expect(setup(6, 17).teams[1][0]?.level).toBe(29)
+  expect(setup(6, 8).teams[1].every((x) => x?.level === 35)).toBe(true)
+})

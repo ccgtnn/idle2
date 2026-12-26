@@ -12,10 +12,10 @@ const { setup, simulate, labels, example, presets } = await import(
 // Unpaired outcomes on the original seeds, plus exact replay with exchanged streams.
 const samples = Number(process.argv[2] ?? 100)
 if (!Number.isSafeInteger(samples) || samples < 1 || samples > 10000) throw Error('1–10000 seeds')
-function series(label, make, count = samples, mirror = false) {
+function series(label, make, count = samples, mirror = false, first = 4000) {
   const results = { A: 0, B: 0, draw: 0 }
   for (let i = 1; i <= count; i++) {
-    const seed = Math.imul(i + 4000, 2654435761) >>> 0
+    const seed = Math.imul(i + first, 2654435761) >>> 0
     const input = { ...make(), seed }
     const a = simulate(input)
     results[a.winner]++
@@ -32,7 +32,8 @@ function series(label, make, count = samples, mirror = false) {
 }
 for (let i = 0; i < 8; i++)
   series(labels[i], () => setup(i, i), i === 5 ? 5 * samples : samples, true)
-for (const i of [13, 14, 15, 8]) {
+series('Налёт / независимая серия', () => setup(5, 5), 20 * samples, false, 12000)
+for (const i of [13, 14, 15, 16, 17, 18, 8]) {
   series('Разные редкости / ' + labels[i], () => {
     const f = setup(6, i)
     if (i === 8) f.teams[1] = example(presets[8], 31)
