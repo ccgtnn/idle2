@@ -27,7 +27,11 @@ export async function albumFlow(browser,base){
   for(let i=0;i<5;i++){
    await gallery.locator('.groups button').nth(i).tap()
    assert.equal(await gallery.locator('.tile').count(),10)
-   assert.equal(await gallery.locator('.tile img').count(),i<3?10:0)
+   assert.equal(await gallery.locator('.tile img').count(),10)
+   await gallery.locator('.tile img').evaluateAll(imgs=>Promise.all(imgs.map(img=>{
+    img.loading='eager'
+    return img.decode()
+   })))
    assert.ok(await gallery.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   }
   assert.equal(new Set(await gallery.locator('.groups button').evaluateAll(btns=>btns.map(b=>b.style.getPropertyValue('--accent')))).size,5)
@@ -42,7 +46,11 @@ export async function albumFlow(browser,base){
   assert.equal(await view.locator('img').getAttribute('alt'),'Рената')
   await view.getByLabel('Следующая').tap()
   await view.getByText('Дрёма').waitFor()
-  await view.getByText('Иллюстрация готовится').waitFor()
+  await view.locator('img[alt="Дрёма"]').evaluate(el=>el.decode())
+  await view.getByLabel('К альбому').tap()
+  await gallery.getByLabel('Пробуждённые').tap()
+  await gallery.getByText('Кицуна').tap()
+  await view.locator('img[alt="Кицуна"]').evaluate(el=>el.decode())
   await view.getByLabel('К альбому').tap()
   await gallery.getByLabel('Закрыть альбом').tap()
   await page.getByText('Коллекция · 0 / 5').waitFor()
