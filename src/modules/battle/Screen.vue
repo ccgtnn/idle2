@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Arena from './Arena.vue'
+import Beast from './Beast.vue'
+import { album } from '../../core/gallery'
 import { ref, computed, shallowRef, onUnmounted, watch, triggerRef } from 'vue'
 import {
   Fight,
@@ -17,6 +20,10 @@ import {
 const form = ref(setup()),
   tab = ref(0),
   speed = ref(2),
+  cleared = ref(false),
+  viewing = ref(false),
+  replaying = ref(false),
+  step = ref(0),
   count = ref(50),
   busy = ref(false),
   running = ref(false),
@@ -57,6 +64,7 @@ function swap(i: number) {
   ;[team.value[i], team.value[j]] = [team.value[j] ?? null, team.value[i] ?? null]
 }
 function render() {
+  step.value = fight.value!.t
   triggerRef(fight)
   if (fight.value?.outcome !== 'playing') {
     stop()
@@ -65,13 +73,22 @@ function render() {
 }
 function tick() {
   const b = fight.value!
-  for (let i = 0; i < speed.value && b.outcome === 'playing'; i++) b.step()
+  b.step()
   render()
 }
 function play() {
   stop()
   running.value = true
-  timer = setInterval(tick, 100)
+  timer = setInterval(tick, 100 / speed.value)
+}
+watch(speed, () => { if (running.value) play() })
+watch(cleared, ok => { if (!ok && speed.value === 4) speed.value = 2 })
+function finish() {
+  stop()
+  const b = fight.value!
+  b.cues = undefined
+  while (b.outcome === 'playing') b.step()
+  render()
 }
 function begin(skip = false, replay = false) {
   stop()
@@ -81,10 +98,14 @@ function begin(skip = false, replay = false) {
     const input = replay ? JSON.parse(journal.value) : clone(form.value)
     const b = new Fight(input, true)
     fight.value = b
-    if (skip) {
-      while (b.outcome === 'playing') b.step()
-      render()
-    } else play()
+    step.value = 0
+    replaying.value = replay
+    viewing.value = !skip
+    if (skip) finish()
+    else {
+      b.cues = []
+      play()
+    }
   } catch (e) {
     error.value = String(e)
   }
@@ -177,9 +198,10 @@ const outcome = { A: 'Победа А', B: 'Победа Б', draw: 'Ничья'
   <main>
     <header><small>ФЕЛЛАРИЯ / 06</small><a href="./index.html">← Лаборатория</a></header>
     <h1>
-      Сражения <small>v{{ version }}</small>
+      Сражения <small>06.5.1 · правила {{ version }}</small>
     </h1>
-    <p>С 60-й до 80-й секунды урон ударов растёт до ×3, а лечение снижается до нуля у обеих сторон.</p>
+    <label class="act"><input type="checkbox" v-model="cleared" /> Тест · Акт I пройден (×4)</label>
+    <p>Лимит 90 с · С 60-й по 80-ю секунду урон растёт до ×3, лечение падает до нуля.</p>
     <fieldset :disabled="busy">
       <nav>
         <button v-for="(v, i) in ['А · Отряд', 'Б · Противник']" :class="{ on: tab === i }" @click="tab = i">
@@ -200,7 +222,13 @@ const outcome = { A: 'Победа А', B: 'Победа Б', draw: 'Ничья'
         <small>№</small><small>БОЕЦ</small><small>УР.</small><small>ЗВЁЗДЫ</small><small>⇅</small>
       </div>
       <div class="setup" v-for="(_, i) in 5" :key="i" :class="{ rear: i === 2 }">
-        <b>{{ i + 1 }}</b><select
+        <div class="chip">
+          <template v-for="unit in [team[i]]">
+            <img v-if="unit && unit.id<70" :src="album[unit.id].src" alt="" />
+            <Beast v-else-if="unit" :id="unit.id"/>
+          </template>
+          <b>{{ i + 1 }}</b>
+        </div><select
           :aria-label="'Боец ' + (i + 1)"
           :value="team[i]?.id ?? -1"
           @change="choose(i, +($event.target as HTMLSelectElement).value)"
@@ -239,35 +267,18 @@ const outcome = { A: 'Победа А', B: 'Победа Б', draw: 'Ничья'
       </div>
       <nav>
         <button class="go" @click="begin()">В бой</button><button @click="begin(true)">Сразу итог</button
-        ><button @click="speed = speed === 8 ? 1 : speed * 2">×{{ speed }}</button>
+        ><button @click="speed = speed === 1 ? 2 : speed === 2 && cleared ? 4 : 1">×{{ speed }}</button>
       </nav>
     </fieldset>
     <p v-if="error" role="alert">{{ error }}</p>
     <section v-if="fight">
+      <Arena v-if="viewing" :fight="fight" :tick="step" :running="running" :cleared="cleared"
+        :replay="replaying" v-model:speed="speed" @pause="running ? stop() : play()" @fire="fire"
+        @finish="finish" @close="stop(); viewing = false" />
       <div class="line">
-        <strong>{{ outcome[fight.outcome] }} · {{ (fight.t / 10).toFixed(1) }} с</strong
-        ><button v-if="fight.outcome === 'playing'" @click="running ? stop() : play()">
-          {{ running ? 'Пауза' : 'Продолжить' }}
-        </button>
-      </div>
-      <p v-if="fight.input.manual">Нажмите на бойца А при полной энергии.</p>
-      <div v-for="s in [1, 0]" class="units" :class="{ foe: s }">
-        <button
-          v-for="u in fight.units.filter((x) => x.side === s)"
-          :disabled="
-            !!s ||
-            !fight.input.manual ||
-            u.e < 100 ||
-            u.dead ||
-            fight.outcome !== 'playing' ||
-            u.ready > fight.t + 1
-          "
-          @click="fire(u.slot)"
-        >
-          {{ u.slot + 1 }} {{ u.name }} · {{ Math.ceil(u.hp)
-          }}<i><em :style="{ width: 100 * u.fraction + '%' }" /></i
-          ><i><em class="energy" :style="{ width: u.e + '%' }" /></i>
-        </button>
+        <strong>{{ outcome[fight.outcome] }} · {{ (fight.t / 10).toFixed(1) }} с</strong>
+        <button v-if="fight.outcome === 'playing'" @click="viewing = true; play()">Вернуться в бой</button>
+        <button v-else @click="begin(false, true)">Повтор</button>
       </div>
       <details>
         <summary>События · {{ fight.log.length }}</summary>
@@ -365,10 +376,13 @@ nav button {
 .setup {
   display: grid;
   align-items: center;
-  grid-template-columns: 14px minmax(0, 1fr) 52px 58px 36px;
+  grid-template-columns: 36px minmax(0, 1fr) 51px 54px 36px;
   gap: 4px;
   margin: 5px 0;
 }
+.chip{height:36px;border-radius:50%;position:relative;border:1px solid #c79b62}
+.chip img,.chip svg{height:100%;width:100%;object-fit:cover;object-position:50% 8%;border-radius:50%}
+.chip b{position:absolute;bottom:-2px;left:-3px;background:#11252d;color:#ffe4b9;border-radius:8px;font-size:10px;padding:0 4px}
 .setup > * {
   min-width: 0;
   letter-spacing: 0;
@@ -400,37 +414,8 @@ details {
   margin-top: 13px;
   padding-top: 14px;
 }
-.units {
-  display: flex;
-  gap: 5px;
-  flex-wrap: wrap;
-  margin: 10px 0;
-}
-.units button {
-  font-size: 12px;
-  flex: auto;
-}
-.units button:enabled {
-  border-color: gold;
-}
-i,
-em {
-  display: block;
-  height: 4px;
-  background: #05171d;
-  margin-top: 4px;
-  border-radius: 5px;
-}
-em {
-  background: #79dbac;
-}
-.foe em {
-  background: #ef9176;
-}
-em.energy,
-.foe em.energy {
-  background: #79b4f7;
-}
+.act { display:flex; align-items:center; gap:6px; font-size:13px; color:#e6c68b }
+.act input { width:18px; min-height:24px; accent-color:#dbac6a }
 article {
   padding: 5px 10px;
   margin: 5px 0;

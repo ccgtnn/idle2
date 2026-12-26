@@ -320,3 +320,44 @@ test('late strikes scale once and stop increasing at 80 seconds', () => {
   expect(hit(800)).toBeCloseTo(3 * base)
   expect(hit(900)).toBeCloseTo(3 * base)
 })
+
+test('one step of visual cues leaves combat, log and replay unchanged', () => {
+  const seen = new Set<string>()
+  for (const input of [setup(), setup(2,11), setup(6,9)]) {
+    const expected = simulate(input,true)
+    const viewer = new Fight(input,true)
+    viewer.cues = []
+    while (viewer.outcome === 'playing') {
+      viewer.step()
+      for (const cue of viewer.cues) {
+        seen.add(cue.kind)
+        if (cue.from.side === cue.to.side && cue.kind === 'ultimate') expect(cue.to).toBe(cue.from)
+      }
+    }
+    expect(viewer.t).toBe(expected.ticks)
+    expect(viewer.outcome).toBe(expected.winner)
+    expect(viewer.log).toEqual(expected.log)
+    expect(viewer.units.map(u=>({...u.stats,side:u.side,slot:u.slot,id:u.id,hp:u.hp}))).toEqual(expected.stats)
+  }
+  expect(seen).toEqual(new Set(['hit','heal','block','ultimate']))
+  expect(new Fight(setup()).cues).toBeUndefined()
+})
+
+test('arena shows actual displacement, source changes and expiry without moving the back line', async () => {
+  const { displacement } = await import('../src/modules/battle/movement')
+  const f = new Fight(setup())
+  const [tank, jumper, , , rear] = f.units.filter(u=>u.side===1)
+  const until = (t:number) => { while (f.t<t && f.outcome==='playing') f.step() }
+  until(60)
+  expect(displacement(tank,f.t)).toMatchObject({kind:'forced',label:'Рута → Панцирник',seconds:4,arrow:'↑'})
+  expect(displacement(jumper,f.t)).toMatchObject({kind:'dash',label:'Скакун',seconds:4})
+  expect(displacement(rear,f.t)).toBeUndefined()
+  until(89)
+  expect(displacement(tank,f.t)?.seconds).toBe(2)
+  until(90)
+  expect(displacement(tank,f.t)).toMatchObject({label:'Кора → Панцирник',seconds:4})
+  expect(displacement(jumper,f.t)).toMatchObject({kind:'forced',label:'Джуна → Скакун'})
+  until(160)
+  expect(displacement(jumper,f.t)).toBeUndefined()
+  expect(displacement(tank,f.t)).toBeUndefined()
+})
