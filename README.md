@@ -117,7 +117,7 @@ economy.html или dist-sandboxes/Idle-II-Economy.html. «Награды» мо
 
 [№06 · Правила и запуск лаборатории сражений](docs/battle.md)
 
-### Ферма Фелларии · V0.3.6
+### Ферма Фелларии · V0.3.7
 
 [Карта модуля и правила](docs/farm.md) · `npm run ctx -- farm/Trade` для отдельного файла. `npm run farm` проверяет границы проекта, запускает тесты фермы и собирает только `dist-sandboxes/Fellaria-Farm.html`. Перед передачей нужны `npm run verify` и `npm run mobile`.
 

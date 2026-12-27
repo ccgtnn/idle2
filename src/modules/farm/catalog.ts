@@ -4,7 +4,7 @@ export type Basket = Partial<Record<Item,number>>
 export const products: Record<Item,[string,number,number]> = {
  egg:['Яйца',10,9], milk:['Молоко',22,19], wheat:['Пшеница',8,22],
  flour:['Мука',24,23], cheese:['Сыр',60,20], cake:['Кекс',35,10],
- bread:['Хлеб',46,63], pie:['Сырный пирог',128,64],
+ bread:['Хлеб',54,63], pie:['Сырный пирог',128,64],
  fox:['Лиса',32,43], bear:['Медведь',55,44]
 }
 export const buildings = {
@@ -17,7 +17,11 @@ export const buildings = {
 } as const
 export type Site=keyof typeof buildings
 export const sites=Object.keys(buildings) as Site[]
-export const upgrades=[60,120]
+const prices:Record<Site,[number,number]>={
+ well:[30,70],store:[45,90],cart:[60,120],
+ mill:[25,55],dairy:[40,80],oven:[50,100]
+}
+export const upgradeCost=(b:Site,level:number)=>prices[b][level]
 export const recipes: Record<string,{site:'oven'|'mill'|'dairy',cost:Basket,output:Item,seconds:number}>={
  cake:{site:'oven',cost:{egg:2},output:'cake',seconds:7},
  bread:{site:'oven',cost:{flour:1,egg:1},output:'bread',seconds:8},

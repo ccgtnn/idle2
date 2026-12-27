@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {ref,computed} from 'vue'
-import {type Farm,type Basket,type Item,goods,products,stat,slots,space,unitPrice,quote,ship} from './index'
+import {bestLoad,type Farm,type Basket,type Item,goods,products,stat,slots,space,unitPrice,quote,ship} from './index'
 import Icon from './Icon.vue'
 const p=defineProps<{s:Farm,market:boolean}>()
 const emit=defineEmits<{act:[msg:string]}>()
@@ -8,6 +8,8 @@ const load=ref<Basket>({})
 const stock=computed(()=>goods.filter(k=>p.s.stock[k]))
 const size=computed(()=>slots(load.value))
 const capacity=computed(()=>stat(p.s,'cart'))
+const plan=computed(()=>bestLoad(p.s))
+const optimal=computed(()=>goods.every(k=>(load.value[k]??0)===(plan.value[k]??0)))
 function adjust(k:Item,d:number){load.value[k]=(load.value[k]??0)+d}
 </script>
 <template>
@@ -23,5 +25,7 @@ function adjust(k:Item,d:number){load.value[k]=(load.value[k]??0)+d}
   </template>
  </div>
 </div>
-<button v-if="market&&!s.trip&&stock.length" class="send" :disabled="!size" @click="emit('act',ship(s,load))">Отправить {{size}} / {{capacity}} · {{quote(s.season,load)}} мон.</button>
+<div v-if="market&&!s.trip&&stock.length" class="dispatch">
+<button class="auto" @click="load=optimal?{}:{...plan}">{{optimal?'Сбросить':'Макс. '+quote(s.season,plan)}}</button>
+<button class="send"  :disabled="!size" @click="emit('act',ship(s,load))">Отправить {{size}} / {{capacity}} · {{quote(s.season,load)}} мон.</button></div>
 </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {ref,watch,onMounted,onBeforeUnmount,computed,shallowReactive} from 'vue'
-import {claimEgg,type Site,initial,plant,collect,step,products,arm,baitPrice,catchTap,storeCage,space,starvation,predator} from './index'
+import {used,stat,claimEgg,type Site,initial,plant,collect,step,products,arm,baitPrice,catchTap,storeCage,space,starvation,predator} from './index'
 import Effects from './Effects.vue'
 import Buildings from './Buildings.vue'
 import Animals from './Animals.vue'
@@ -91,6 +91,7 @@ const hint=computed(()=>{
  if(f.cage)return 'Забери клетку · нужно '+space(f.cage.kind)+' места на складе'
  if(f.campaign&&!f.animals.length)return 'Купи животное или выращивай пшеницу'
  if(f.campaign&&f.animals.some(a=>a.hunger>=starvation-150))return 'Срочно вырасти траву! Животные голодают'
+ if(used(f)>=stat(f,'store'))return f.trip?'Склад полон · переработай продукты':'Склад полон · отправь товары на рынок'
  if(!f.water&&f.season.active!=='rain')return f.refill?'Колодец наполняется…':'Нажми на колодец, чтобы набрать воду'
  if(wheat.value)return 'Коснись поляны для посева пшеницы'
  if(f.animals.some(a=>!a.food&&!a.satiety)&&!f.grass.length)return 'Нужен корм · коснись поляны'
@@ -122,6 +123,6 @@ const hint=computed(()=>{
 <button @click="tab='road'"><Icon :n="15"/>Развитие<b>Уровни</b></button>
 <button @click="dock=true;tab='cart'"><Icon :n="2"/>Рынок<b>{{s.trip?sec(s.trip):'Продать'}}</b></button>
 </footer>
-<Panel v-if="tab" :muted="muted" @sound="muted=!muted" :key="tab" :dock="dock && tab==='cart'" :tab="tab" :s="s" @road="tab='road'" @close="tab=null" @restart="restart"/>
+<Panel v-if="tab" @feedback="note($event,820)" :muted="muted" @sound="muted=!muted" :key="tab" :dock="dock && tab==='cart'" :tab="tab" :s="s" @road="tab='road'" @close="tab=null" @restart="restart"/>
 </main>
 </template>

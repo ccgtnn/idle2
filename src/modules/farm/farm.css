@@ -45,3 +45,7 @@ main>header{align-items:center}
 footer .selected{border-color:#fff4a7;background:linear-gradient(#33816d,#064547)}
 footer button:active{translate:0 1px}
 .obj.drop{min-width:44px}
+.ready small{background:#15512c;border-color:#a9f782}
+.ready small:before{content:'✓ ';color:#b8ff84}
+.ready.warning small{background:#833314;border-color:#ffcc75}
+.ready.warning small:before{content:'! ';color:#ffdc8b}

@@ -1,4 +1,5 @@
 export * from './catalog'
+export {bestLoad} from './market'
 export * from './economy'
 export * from './pasture'
 export {cycle,starvation} from './herd'

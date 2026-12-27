@@ -1,9 +1,5 @@
-export type Point={x:number,y:number}
-type Mood='walk'|'look'|'eat'|'rest'|'flee'
-export type Animal=Point & {
- id:number,cow:boolean,dir:number,frame:number,mood:Mood,
- satiety:number,hunger:number,rest:number,goal?:Point,food?:Point
-}
+import {assignFood,type Animal,type Point} from './forage'
+export type {Animal,Point} from './forage'
 export const starvation=450
 export const cycle=(cow:boolean)=>cow?100:60
 export const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.8)
@@ -62,13 +58,7 @@ export function graze(herd:Animal[],grass:Point[],tick:number,threat:Point|undef
   a.food=undefined
   a.mood=threat&&distance(a,threat)<29?'flee':'walk'
  }
- const available=herd.filter(a=>!a.satiety&&a.mood!=='flee')
- for(const g of grass){
-  if(!available.length)break
-  available.sort((a,b)=>distance(a,g)-distance(b,g))
-  const a=available.shift()!
-  a.food=g;a.goal=undefined;a.rest=0
- }
+ assignFood(herd,grass,starvation-150)
  for(const a of herd){
   if(a.satiety){
    a.satiety--
