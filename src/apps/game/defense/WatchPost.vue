@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import {computed,ref,watch} from 'vue'
 import {defenders,passive,type Recruit,type Watch} from '../../../modules/defense'
-const props=defineProps<{run:Watch,pos:number}>()
-const emit=defineEmits<{close:[],change:[],preview:[hero?:Recruit]}>()
-const query=ref(''),category=ref('Все'),cheap=ref(false),page=ref(0),selected=ref<Recruit>()
+const props=defineProps<{run:Watch,pos:number,browse?:boolean,preferred?:number}>()
+const emit=defineEmits<{choose:[hero:Recruit],close:[],change:[],preview:[hero?:Recruit]}>()
+function runName(){return props.run.team.find(h=>h.i===props.preferred)?.name??''}
+const query=ref(runName()),category=ref('Все'),cheap=ref(false),page=ref(0),selected=ref<Recruit>()
 const run=props.run,post=run.world.units[props.pos]
 const revision=ref(0)
 const gold=computed(()=>run.view.gold)
@@ -28,7 +29,8 @@ function improve(i:number){if(run.improve(props.pos,i)){revision.value++;emit('c
 </script>
 <template>
 <div class="shop30" :data-revision="revision">
-<b>Пост {{pos+1}} · {{run.view.gold}} ◈</b>
+<b v-if="browse">Стартовое золото · {{run.view.gold}} ◈</b>
+<b v-else>Пост {{pos+1}} · {{run.team.length}} героинь · {{run.view.gold}} ◈</b>
 <template v-if="post">
 <h3>{{card.n}} · {{card.role}}</h3>{{card.base}}
 <p>Радиус {{run.range(post.i,post)}} · Урон {{Math.floor(post.damage)}}</p>
@@ -51,7 +53,8 @@ function improve(i:number){if(run.improve(props.pos,i)){revision.value++;emit('c
 <template v-if="selected">
 <b>{{card.n}} · {{card.key}} · {{card.role}}</b><br>{{card.base}}
 <div>Радиус {{run.range(card.i)}} · Осталось {{run.free(selected)}}</div>
-<button class="confirm" :disabled="!run.free(selected)||gold<card.cost" @click="buy">{{!run.free(selected)?'Лимит':gold<card.cost?'Не хватает '+(card.cost-gold):'Поставить · '+card.cost}} ◈</button>
+<button v-if="browse" class="confirm" :disabled="gold<card.cost" @click="emit('choose',selected)">{{gold<card.cost?'Не хватает '+(card.cost-gold)+' ◈':'Выбрать пост · '+card.n+' →'}}</button>
+<button v-else class="confirm"  :disabled="!run.free(selected)||gold<card.cost" @click="buy">{{!run.free(selected)?'Лимит':gold<card.cost?'Не хватает '+(card.cost-gold):'Поставить · '+card.cost}} ◈</button>
 </template>
 <p v-else>Нет подходящих героинь</p>
 </template>

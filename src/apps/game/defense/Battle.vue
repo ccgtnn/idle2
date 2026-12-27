@@ -15,27 +15,29 @@ import ruins from './ruins.webp'
 import Stars from './Stars.vue'
 import {art} from './art'
 import {swarmLayer} from './swarm'
-const props=defineProps<{stage?:number,team:Hero[],mage?:string,artillery?:string,bomber?:string,fairy?:string,ranger?:string,atlas?:string,trial?:boolean,save?:()=>Promise<void>}>()
+const props=defineProps<{direct?:boolean,stage?:number,team:Hero[],mage?:string,artillery?:string,bomber?:string,fairy?:string,ranger?:string,atlas?:string,trial?:boolean,save?:()=>Promise<void>}>()
 const emit=defineEmits<{close:[]}>()
 const b=ref(start(props.team,props.stage)),selected=ref(-1),pause=ref(false),speed=ref(1),numbers=ref(true)
 const run=shallowRef<Watch>()
 const waves=computed(()=>run.value?watchWaves:classicWaves)
 const roster=computed(()=>collection(props.team,!!props.trial))
-const planning=ref(false),warning=ref(false)
+const preferred=ref<Recruit>()
+const planning=ref(props.stage===1),warning=ref(false)
 const key='idle2.forest30.v1.'+(props.trial?'preview':'game')
 const mastery=ref(readMastery())
 try{mastery.value=readMastery(JSON.parse(localStorage.getItem(key)??'null'))}catch{warning.value=true}
 function persist(){
  try{localStorage.setItem(key,JSON.stringify(mastery.value));warning.value=false}catch{warning.value=true}
 }
-function begin(mode:0|1,wave:number){
+function begin(mode:0|1,wave:number,hero?:Recruit){
  reset()
+ preferred.value=hero
  run.value=new Watch(roster.value,mastery.value,mode,wave>0,wave||1)
  b.value=markRaw(run.value.view)
  planning.value=false
 }
 function changed(){triggerRef(b);animator?.place(selected.value)}
-function finishPost(){changed();selected.value=-1}
+function finishPost(){if(b.value.units[selected.value])preferred.value=undefined;changed();selected.value=-1}
 function previewPick(h?:Recruit){candidate.value=h}
 const ready=ref(false),sprites=ref<string[]>([]),status=ref('')
 const archer=ref('')
@@ -171,7 +173,7 @@ function nextWave(){
 }
 // Sample real frame intervals, independent of the selected combat speed.
 let sampleMs=0,frames=0,peak=0,fps=0,sampledPeak=0
-function reset(){run.value=undefined;sampleMs=frames=peak=fps=sampledPeak=0;remaining.value=0;funded.value=false;carry=0;animator?.reset();swarm?.reset();b.value=start(props.team,props.stage);pause.value=false;selected.value=-1;status.value=''}
+function reset(){preferred.value=undefined;run.value=undefined;sampleMs=frames=peak=fps=sampledPeak=0;remaining.value=0;funded.value=false;carry=0;animator?.reset();swarm?.reset();b.value=start(props.team,props.stage);pause.value=false;selected.value=-1;status.value=''}
 function hide(){if(document.hidden&&(b.value.phase==='fight'||remaining.value>0))pause.value=true}
 let timer=0,last=0,carry=0
 async function save(){
@@ -314,9 +316,9 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
  </button>
  <canvas ref="canvas" aria-hidden="true"/>
  <div v-if="selected<0&&!b.wave&&!b.units.some(Boolean)&&!run" class="hint">{{team.length?'Выбери место для защитницы':'Сначала призови героиню на Алтаре'}}</div>
- <div v-if="run&&!run.canStart()&&selected<0" class="hint">Нужна атакующая героиня</div>
+ <div v-if="run&&!run.canStart()&&selected<0" class="hint">{{preferred?preferred.name+' · нажми на пост':b.units.some(Boolean)?'Нужна атакующая героиня':'Нажми на пост и выбери героиню'}}</div>
  <button v-if="stage===1&&!run&&selected<0&&!b.wave&&!b.units.some(Boolean)&&!pause" class="trial enterWatch" :disabled="!ready" @click="planning=true">Лесной дозор · 30 волн</button>
- <Mastery v-if="planning" :trial="props.trial" :data="mastery" :warning="warning" @save="persist" @play="begin" @close="planning=false"/>
+ <Mastery v-if="planning" :direct="direct&&!run" :team="roster" :trial="props.trial" :data="mastery" :warning="warning" @save="persist" @play="begin" @close="direct&&!run?emit('close'):planning=false" />
  <button v-if="trialAvailable" :disabled="!ready" class="trial demo" @click="demo">Быстрый бой</button>
  <button v-if="trialAvailable" class="trial" @click="trial">Проба босса · волна 15</button>
   <div v-if="remaining" class="countdown" role="timer" :class="{urgent:remaining<=3000}"
@@ -332,7 +334,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
  <div v-if="selected>=0" class="veil" :class="{upper:pads[selected].y>1080}" @click.self="selected=-1">
   <div class="panel" :class="{watchPost:run}">
    <button class="close" aria-label="Закрыть" @click="selected=-1">×</button>
-   <WatchPost v-if="run" :run="run" :pos="selected" @preview="previewPick" @change="changed" @close="finishPost"/>
+   <WatchPost v-if="run" :run="run" :pos="selected" :preferred="preferred?.i" @preview="previewPick" @change="changed" @close="finishPost"/>
    <template v-else-if="unit">
     <div class="summary">
      <img v-if="atlas||unit.hero.image" :src="atlas?sprites[unit.hero.skill]:unit.hero.image" alt="">
