@@ -1,5 +1,5 @@
 import {action,advance,ids,validate,type Id,type Progress} from '../../modules/heroes'
-import {pay,type Wallet} from '../../modules/inventory/wallet'
+import {credit,pay,type Wallet,type Item} from '../../modules/inventory/wallet'
 import type {Party} from './recruit'
 
 // Idle I, without cabin discounts. Keep v1 rates stable for archive replay.
@@ -17,16 +17,38 @@ export function plan(id:Id,p:Progress,chapter:number){
  if(!Object.values(cost).every(Number.isSafeInteger))throw Error('Цена вне диапазона')
  return {kind,cost,next:advance(id,p)}
 }
-export const trainingKey=(id:Id,chapter:number,at:number)=>['train',1,id,chapter,at].join('/')
-export function train(s:{party?:Party,wallet:Wallet},id:Id,chapter:number,at:number){
+export const quantities=[1,5,10,'max'] as const
+export type Quantity=typeof quantities[number]
+export function preview(id:Id,p:Progress,chapter:number,wallet:Wallet,quantity:Quantity){
+ if(!quantities.includes(quantity))throw Error('Неизвестный размер пакета')
+ const first=plan(id,p,chapter)
+ if(!first||first.kind==='break'||quantity===1)return first
+ // Keep the first step visible even when unaffordable, so the UI can show the deficit.
+ let result=first
+ const limit=quantity==='max'?10:quantity
+ for(let i=1;i<limit;i++){
+  const step=plan(id,result.next,chapter)
+  if(step?.kind!=='level')break
+  const cost=credit(result.cost,step.cost)
+  if(quantity==='max'&&Object.entries(cost).some(([key,n])=>(wallet[key as Item]??0)<n))break
+  result={kind:'level',cost,next:step.next}
+ }
+ return result
+}
+export const trainingKey=(id:Id,chapter:number,at:number,quantity:Quantity=1)=>
+ (quantity===1?['train',1,id,chapter,at]:['train',2,id,chapter,at,quantity]).join('/')
+export function train(s:{party?:Party,wallet:Wallet},id:Id,chapter:number,at:number,quantity:Quantity=1){
  const p=s.party?.book[id]
  if(!s.party||!ids.includes(id)||!p)throw Error('Героиня ещё не получена')
  if(!Number.isSafeInteger(at)||at<0)throw Error('Неверное время')
- const step=plan(id,p,chapter)
+ const step=preview(id,p,chapter,s.wallet,quantity)
  if(!step)throw Error('Достигнут предел уровня')
  const {kind,cost,next}=step
+ if(kind==='break'&&quantity!==1)throw Error('Подтвердите прорыв отдельно')
  s.wallet=pay(s.wallet,cost)
  s.party.book[id]=next
- return {type:'train' as const,version:1,id,chapter,at,kind,cost,from:p.level,to:next.level}
+ const receipt={id,chapter,at,kind,cost,from:p.level,to:next.level}
+ return quantity===1?{type:'train' as const,version:1 as const,...receipt}:
+  {type:'train' as const,version:2 as const,quantity,...receipt}
 }
 export type Training=ReturnType<typeof train>

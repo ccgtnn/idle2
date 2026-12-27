@@ -1,14 +1,20 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { portrait } from '../../../core/gallery'
 import { roster, starColor, starLabel } from '../../../modules/heroes'
-import { catalog } from '../../../modules/battle'
+import { catalog, example } from '../../../modules/battle'
 import Loot from '../../progress/Loot.vue'
-import { encounters, type Book, type Formation } from './formation'
+import { strength, teamOf, encounters, type Book, type Formation } from './formation'
 import { ending, route, type point } from './river'
 
 const props=defineProps<{slots:Formation,book:Book,mission?:ReturnType<typeof point>,cleared:number}>()
 defineEmits<{edit:[slot?:number]}>()
 const encounter=defineModel<number>('encounter',{required:true})
+const ally=computed(()=>strength(teamOf(props.book,props.slots)))
+const enemy=computed(()=>{
+  const foe=encounters[encounter.value]
+  return strength(props.mission?.enemies ?? example(foe.ids,foe.level))
+})
 const name=(i:number)=>props.slots[i] ? roster[props.slots[i]!].name : 'Свободно'
 </script>
 <template>
@@ -37,6 +43,15 @@ const name=(i:number)=>props.slots[i] ? roster[props.slots[i]!].name : 'Своб
         <div class="enemies">{{encounters[encounter].ids.map(i=>catalog[i][0]).join(' · ')}}</div>
       </template>
     </div>
+    <details class="strength">
+      <summary>
+        <span>Отряд <b>{{ally.toLocaleString('ru')}}</b></span>
+        <span>Сила ⓘ</span>
+        <span>Враги <b>{{enemy.toLocaleString('ru')}}</b></span>
+        <i aria-hidden="true"><i :style="{width:(100*ally/(ally+enemy))+'%'}"/></i>
+      </summary>
+      Оценка по здоровью, защите, атаке и скорости. Навыки, расстановка и выбор целей могут изменить исход боя.
+    </details>
     <section class="squad">
       <div class="caption">
         <h3>Отряд <small>{{slots.filter(Boolean).length}}/5</small></h3>
@@ -87,7 +102,15 @@ h3{font-size:19px}
 p{color:#fff4dd;font:16px/1.35 Georgia;margin:9px 0 12px}
 .enemies{font-size:13px;color:#c4e1dc;margin-top:6px}
 button{cursor:pointer;touch-action:manipulation;color:#ffe6b3;background:none;border:0;padding:0}
-.squad{margin:0 var(--gap);padding:5px 0 11px;border-top:1px solid #997c4e99}
+.strength{margin:0 var(--gap);font-size:12px;line-height:1.4;color:#bdd2d5}
+summary{display:grid;grid-template-columns:1fr auto 1fr;align-content:center;row-gap:5px;min-height:44px;list-style:none;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary span:first-child{color:#a3e4cd}
+summary span:last-of-type{text-align:right;color:#ffba9e}
+summary b{font-size:14px;font-variant-numeric:tabular-nums}
+summary>i{grid-column:1/-1;height:5px;border-radius:5px;overflow:hidden;background:#d88369}
+summary i i{height:100%;display:block;background:#65c6a8;border-right:2px solid #112735}
+.squad{margin:0 var(--gap);padding:0 0 11px}
 .edit svg{width:16px}
 .edit{white-space:nowrap;display:flex;align-items:center;gap:5px;min-height:44px;font-size:13px}
 small{letter-spacing:normal;font:12px system-ui;color:#bad7d5}
@@ -108,12 +131,12 @@ small{letter-spacing:normal;font:12px system-ui;color:#bad7d5}
 .prizes :deep(.loot){justify-content:space-evenly}
 .prizes span{font-size:13px;color:#c5dcd9}
 @media(max-height:650px){
- .land{padding-top:9px}
+ .land{padding:7px var(--gap) 0}
  h2{font-size:22px;margin:3px 0}
  p{font-size:14px;margin:4px 0 6px}
  .unit img,.vacancy{width:42px}
  .squad{padding:0 0 3px}
- .prizes{padding:8px;grid-template-columns:auto 1fr}
+ .prizes{margin-bottom:5px;padding:8px;grid-template-columns:auto 1fr}
  .prizes:has(.loot) h3{font-size:16px}
  .prizes small{display:none}
  .prizes :deep(.loot){grid-column:2;gap:4px}
@@ -125,7 +148,7 @@ small{letter-spacing:normal;font:12px system-ui;color:#bad7d5}
  h2{margin:14px 0;font-size:29px}
  p{font-size:18px;margin:16px 0 22px}
  .unit img,.vacancy{width:min(16cqw,72px);margin-bottom:9px}
- .squad{padding:12px 0 20px}
+ .squad{padding:5px 0 16px}
  .prizes{padding:16px;gap:14px}
  .prizes :deep(.loot i){width:33px;height:33px}
  .units{margin-top:14px}

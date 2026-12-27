@@ -1,5 +1,5 @@
 import { castIds, type Hero } from '../../../core/cast'
-import { example, validate, version, type Input, type Team } from '../../../modules/battle'
+import { Unit, example, validate, version, type Input, type Team } from '../../../modules/battle'
 import { roster } from '../../../modules/heroes'
 import type { Party } from '../../progress/recruit'
 
@@ -67,4 +67,14 @@ export function training(book:Book, slots:Formation, encounter:number, manual:bo
   const input:Input = {version,seed,manual,commands:[],teams:[team,example(foe.ids,foe.level)]}
   validate(input)
   return input
+}
+
+// Compare base stats against an attacker of equal growth. Skills and targeting are not simulated.
+export function strength(team:Team):number {
+  return Math.round(team.reduce((sum,p,i)=>{
+    if (!p) return sum
+    const u = new Unit(p,0,i)
+    const durability = u.max * (1 + u.armor / (200 * u.g))
+    return sum + Math.sqrt(durability * u.power * u.rate)
+  },0))
 }
