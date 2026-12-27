@@ -2,6 +2,7 @@
 import Mastery from './Mastery.vue'
 import WatchPost from './WatchPost.vue'
 import {collection} from './collection'
+import {rosterMotion} from './watch-sprites'
 import {Watch,watchWaves,record,readMastery,saveClassic,resumeClassic,type Mastery as MasteryData,type Recruit} from '../../../modules/defense'
 import {markRaw,triggerRef,shallowRef,toRaw,ref,computed,onMounted,onUnmounted} from 'vue'
 import {type Hero,queenAction,queenKind,onRoad,roadLine,pads,skills,bugs,waves as classicWaves,start,step,place,sell,launch,upgrade,free,power,range,price} from '../../../modules/defense'
@@ -115,6 +116,11 @@ const poses=computed(()=>{
   const pose=active?motion.poses.get(u):undefined
   return {side:pose?.side??1,frame:pose?.frame||Number((beat.value+3*i)%17>=12)}
  })
+})
+const rosterAnimator=rosterMotion()
+const rosterPoses=computed(()=>{
+ const units=b.value.units,w=run.value
+ return w?units.map((u,i)=>u?rosterAnimator.pose(w,i):undefined):[]
 })
 const unit=computed(()=>b.value.units[selected.value])
 const preview=computed(()=>{
@@ -346,7 +352,10 @@ onUnmounted(()=>{checkpoint();cancelAnimationFrame(timer);document.removeEventLi
  <button v-for="(p,i) in pads" :key="i" class="pad" :aria-label="'Позиция '+(i+1)" :style="xy(p)" @click="inspect(i)">
   <img class="plinth" :class="{base:ready}" :src="ruins" alt="">
   <template v-if="b.units[i]">
-   <div v-if="trappers[i]" class="hero trapper" :style="{scale:trappers[i]!.side+' 1'}">
+   <div v-if="rosterPoses[i]" class="hero roster-sprite" :style="{scale:rosterPoses[i]!.side+' 1'}">
+    <img :src="rosterPoses[i]!.sheet" :alt="b.units[i]!.hero.name" :data-frame="rosterPoses[i]!.frame" :style="{transform:'translateX(-'+rosterPoses[i]!.frame*12.5+'%)'}">
+   </div>
+   <div v-else-if="trappers[i]" class="hero trapper" :style="{scale:trappers[i]!.side+' 1'}">
     <img :src="trapArt" alt="Ловчая" :data-frame="trappers[i]!.frame" :style="{transform:'translateX(-'+trappers[i]!.frame*12.5+'%)'}">
    </div>
    <div v-else-if="mages[i]" class="hero mage" :style="{scale:mages[i]!.side+' 1'}">

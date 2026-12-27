@@ -94,3 +94,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-in
 .panel button.fund{width:100%;font-size:3.5cqw;color:#ffdf91}
 
 .field .alertTD{left:30%;width:68%;font-size:3.2cqw}
+
+/* Baked full-body sheets share the same fixed ground anchor. */
+.hero.roster-sprite{height:21.5cqw;aspect-ratio:1;bottom:30%;overflow:hidden;animation:none;pointer-events:none}
+.hero.roster-sprite img{display:block;width:800%;height:100%;max-width:none}

@@ -1,6 +1,7 @@
 import {it,expect} from 'vitest'
 import {Watch,defenders,readMastery,spare,record,learn,watchWaves,passive} from '../src/modules/defense'
 import {collection} from '../src/apps/game/defense/collection'
+import {rosterMotion,rosterSheet} from '../src/apps/game/defense/watch-sprites'
 const full=collection([],true)
 it('binds all portraits, caps copies and never grants album entries in game',()=>{
  expect(full).toHaveLength(70)
@@ -110,4 +111,26 @@ it('resumes graph references and deterministic combat on the same tick',()=>{
  expect(()=>Watch.resume(saved,full,1)).toThrow()
  expect(()=>Watch.resume(saved,[],96)).toThrow()
  expect(()=>new Watch(full,readMastery(),0,true,10).checkpoint()).toThrow()
+})
+
+it('animates Shana from real attacks without altering the watch or classic skill IDs',()=>{
+ const shana=full.find(h=>h.name==='Шана')!
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(shana.skill).toBe(-1)
+ expect(rosterSheet(shana.i)).toBeTruthy()
+ expect(rosterSheet(0)).toBeUndefined()
+ expect(w.place(2,shana.i)).toBe(true)
+ expect(motion.pose(w,2)?.frame).toBe(0)
+ expect(w.launch()).toBe(true)
+ const frames=new Set<number>();let shots=0
+ for(let t=0;t<1600&&w.view.phase==='fight';t++){
+  w.step()
+  const p=w.world.units[2]!,before=[p.last,p.wait,p.shots,p.damage],pose=motion.pose(w,2)!
+  expect([p.last,p.wait,p.shots,p.damage]).toEqual(before)
+  frames.add(pose.frame)
+  if(p.last===w.world.t){shots++;expect(pose.frame).toBe(3)}
+  expect([-1,1]).toContain(pose.side)
+ }
+ expect(shots).toBeGreaterThan(1)
+ expect([...frames].sort()).toEqual([0,1,2,3,4,5,6,7])
 })
