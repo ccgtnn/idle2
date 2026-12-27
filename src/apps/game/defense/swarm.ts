@@ -56,7 +56,9 @@ export function swarmLayer(sheet:HTMLImageElement){
   for(const e of b.enemies){
    const p=previous.get(e)??e
    const x=p.x+(e.x-p.x)*fraction,y=p.y+(e.y-p.y)*fraction
-   const {size,flip,tilt,offset}=layout(e.k,e.angle)
+   const kind=e.elite??e.k
+   const {size:base,flip,tilt,offset}=layout(kind,e.angle)
+   const size=e.elite?base*1.55:base
    const frame=Math.floor(e.d/(e.brood?2.6:2.8))%16
    const color=hits.has(e.id)?'#ff644d80':e.slow?'#5ceeff55':e.stop?'#ffbe5270':e.brood?.rage?'#fa382d66':''
    g.save()
@@ -72,7 +74,7 @@ export function swarmLayer(sheet:HTMLImageElement){
     g.fillStyle='#ff594e';g.fillRect(-size*.5,-size*.67,size*e.hp/e.max,7)
    }
    g.scale(flip,1);g.rotate(tilt)
-   g.drawImage(color?strip(e.k,color):sheet,frame*cell,color?0:e.k*cell,cell,cell,-size/2,-size*(.5+offset),size,size)
+   g.drawImage(color?strip(kind,color):sheet,frame*cell,color?0:kind*cell,cell,cell,-size/2,-size*(.5+offset),size,size)
    g.restore()
   }
  }
@@ -100,7 +102,7 @@ export function deaths(sheet:HTMLImageElement){
  }
  function draw(g:CanvasRenderingContext2D,dt:number){
   for(let i=active.length-1;i>=0;i--){
-   const e=active[i],{x,y,k,angle}=e.bug
+   const e=active[i],{x,y,angle}=e.bug,k=e.bug.elite??e.bug.k
    const t=e.age/1000
    e.age+=dt
    if(t>=.72){active.splice(i,1);continue}

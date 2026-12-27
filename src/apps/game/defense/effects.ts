@@ -1,5 +1,5 @@
 import {toRaw} from 'vue'
-import {pads,type Battle,type Point} from '../../../modules/defense'
+import {pads,type Watch,type Battle,type Point} from '../../../modules/defense'
 
 const palette=['#47eaff','#bfecff','#ffca58','#ff6c1b','#ffd498','#35ffdf']
 const {sin,cos,PI}=Math,turn=2*PI
@@ -215,7 +215,7 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
   for(const f of b.fx)if(f.ticks===10)add(f,f.k,f.value,f.kill)
   for(const s of b.shots)if(s.total===s.ticks)add(origin(s),7+s.k)
  }
- function draw(dt:number,b:Battle,fraction:number,show:boolean,swarm?:(g:CanvasRenderingContext2D,dt:number,b:Battle,fraction:number)=>void){
+ function draw(dt:number,b:Battle,fraction:number,show:boolean,swarm?:(g:CanvasRenderingContext2D,dt:number,b:Battle,fraction:number)=>void,world?:Watch['world']){
   time+=dt
   g.clearRect(0,0,1152,2048)
   const t=time/1000
@@ -233,6 +233,21 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
    glow(574+500*cos(i*2.4+t*.07),1050+710*sin(i*4.31)+22*sin(t+i),9,'#ffe561')
   }
   g.restore()
+  if(world){
+   g.save()
+   for(const p of world.traps){
+    g.fillStyle='#342330';g.beginPath();g.arc(p.x,p.y,16,0,2*PI);g.fill()
+    g.fillStyle='#ffcf7e';g.beginPath();g.arc(p.x,p.y,8,0,2*PI);g.fill()
+   }
+   for(const line of world.lines){
+    g.globalAlpha=(6-line.age)/8;g.strokeStyle=line.color;g.lineWidth=5
+    g.beginPath()
+    if(line.tx!==undefined){g.moveTo(line.x,line.y);g.lineTo(line.tx,line.ty!)}
+    else g.arc(line.x,line.y,(line.r??60)*(line.age+1)/6,0,2*PI)
+    g.stroke()
+   }
+   g.restore()
+  }
   swarm?.(g,dt,toRaw(b),fraction)
   b.units.forEach((u,i)=>{
    if(!u)return
@@ -241,7 +256,7 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
    const mage=u.hero.skill===5?mageAt?.(i):undefined
    if(mage)enchant(mage.frame,mage.side,t)
    if(u.acid)rune(72,'#aff740',-t)
-   for(let j=0;j<u.level;j++)glow(68*cos(t+j*turn/u.level),29*sin(t+j*turn/u.level),10,palette[u.hero.skill])
+   for(let j=0;j<u.level;j++)glow(68*cos(t+j*turn/u.level),29*sin(t+j*turn/u.level),10,palette[u.hero.skill]??'#ffda88')
    g.restore()
   })
   for(const s of b.shots)missile(s,(s.total-s.ticks+fraction)/s.total)

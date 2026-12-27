@@ -81,6 +81,8 @@ try{
    copyFileSync(m+'.html',root+'/'+m+'.html')
    for(const path of ['core','modules/'+m,'style.css'])cpSync('src/'+path,root+'/src/'+path,{recursive:true})
    if(m==='defense'){
+    cpSync('src/apps/progress/album.ts',root+'/src/apps/progress/album.ts',{recursive:true})
+    cpSync('art/ssr',root+'/art/ssr',{recursive:true})
     copyFileSync('defense-preview.ts',root+'/defense-preview.ts')
     cpSync('src/apps/game/defense',root+'/src/apps/game/defense',{recursive:true})
    }
