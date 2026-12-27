@@ -1,3 +1,4 @@
+import type {CampaignReceipt} from './campaign'
 import type {MeetingReceipt} from './meeting'
 import type {Training} from './training'
 import type {Recruitment} from './recruit'
@@ -7,8 +8,8 @@ import type {Wallet} from '../../modules/inventory/wallet'
 import type {Receipt} from './settle'
 import type {HouseReceipt} from './house'
 import type {Operation} from './storage'
-export type Entry={key:string,source:'Дом'|'Pip-Boy'|'Алтарь'|'Прокачка',title:string,at:number,amounts:Wallet,cost?:Wallet,info:string}
-type RecordOp=Operation&{result:{type:"forest"}|Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt}
+export type Entry={key:string,source:'Поход'|'Дом'|'Pip-Boy'|'Алтарь'|'Прокачка',title:string,at:number,amounts:Wallet,cost?:Wallet,info:string}
+type RecordOp=Operation&{result:CampaignReceipt|{type:"forest"}|Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt}
 const names={sleep:'Сон',excellent:'Отличный сон',task:'Дело',strength:'Силовая',pushups:'Отжимания',squats:'Приседания',abs:'Пресс'}
 export function entries(ops:RecordOp[]){
  const rows:Entry[]=[]
@@ -20,6 +21,8 @@ export function entries(ops:RecordOp[]){
     rows.push({key:id+'/'+e.key,source:'Pip-Boy',at:e.at,amounts:e.amounts,info,
      title:names[e.kind]+(e.kind==='task'?' '+ '★'.repeat(e.units):count>1?' × '+count:'')})
    }
+  }else if(r.type==='campaign'){
+   rows.push({key:id,source:'Поход',title:'Глава 1 · Этап '+r.stage,info:'Первая победа',at:r.at,amounts:r.amounts})
   }else if(r.type==='forest'||r.type==='meeting'){
    continue // Choices stay in the meeting, outside the resource ledger.
   }else if(r.type==='train'){

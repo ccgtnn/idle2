@@ -1,3 +1,4 @@
+import {campaignKey,type CampaignReceipt,type CampaignWin} from './campaign'
 import {completed,lastStage} from '../../core/territories'
 import {meet,meetingKey,type MeetingReceipt} from './meeting'
 import type {Answer} from '../../modules/bonds'
@@ -14,8 +15,8 @@ import {readOperations,commit,migrate,openProgress,readCurrent,snapshot} from '.
 import {initialGame,settle,validateGame,type Game,type Receipt} from './settle'
 import {balance} from '../../modules/economy/earned'
 
-type Options={name:string,read:()=>string|null,now:()=>number,seed:()=>number,chapter?:()=>number}
-export function progress({name,read,now,seed,chapter}:Options){
+type Options={win?:CampaignWin,name:string,read:()=>string|null,now:()=>number,seed:()=>number,chapter?:()=>number}
+export function progress({name,read,now,seed,chapter,win}:Options){
  const current=shallowRef<Game>()
  const reward=shallowRef<Receipt[]>([])
  const warning=shallowRef('')
@@ -169,6 +170,19 @@ export function progress({name,read,now,seed,chapter}:Options){
   }
   return counts
  }
+ function victory(stage:number,input:CampaignReceipt['input']){
+  const copy=structuredClone(input),at=Math.floor(now()),id=crypto.randomUUID()
+  const job=tail.then(async()=>{
+   if(!db||!current.value||closed||!win)throw Error('Сохранение недоступно')
+   if(stage<=(current.value.campaignStage??0))return
+   const op={id,signature:campaignKey(stage),revision:current.value.revision}
+   const outcome=await commit<Game,CampaignReceipt>(db,read,op,s=>win(s,stage,copy,at))
+   current.value=outcome.state
+   return outcome.result
+  })
+  tail=job.then(()=>{},()=>{})
+  return job
+ }
  function clearForest(stage=1){
   const job=tail.then(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
@@ -202,6 +216,6 @@ export function progress({name,read,now,seed,chapter}:Options){
   return entries(await readOperations(db,current.value.revision))
  }
  function close(){closed=true;db?.close()}
- return {defenseCopies,clearForest,current,reward,warning,load,archive,close,building,history,summon,improve,answer}
+ return {victory,defenseCopies,clearForest,current,reward,warning,load,archive,close,building,history,summon,improve,answer}
 }
 export type Progress=ReturnType<typeof progress>

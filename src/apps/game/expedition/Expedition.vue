@@ -8,10 +8,13 @@ import { roster, starLabel, starColor } from '../../../modules/heroes'
 import { Fight, catalog } from '../../../modules/battle'
 import Player from '../../../modules/battle/Player.vue'
 import type { Progress } from '../../progress/session'
-import { arrange, encounters, place, restore, training, type Book, type Formation } from './formation'
+import { arrange, encounters, place, restore, teamOf, training, type Book, type Formation } from './formation'
+
+import Chapter from './Chapter.vue'
+import { challenge, ending, point, rewardText, route } from './river'
 
 const props = defineProps<{progress:Progress}>()
-defineEmits<{close:[]; crew:[name:'Героини'|'Алтарь']}>()
+const emit = defineEmits<{close:[]; crew:[name:'Героини'|'Алтарь']}>()
 const panel = ref<HTMLDialogElement>()
 const { current, warning } = props.progress
 const book = computed<Book>(()=>current.value?.party?.book ?? {})
@@ -35,6 +38,43 @@ const viewing = ref(false)
 const report = ref(false)
 const replay = ref(false)
 const details = ref<HTMLElement>()
+
+const mode = ref<'map'|'story'|'training'>('map')
+const stage = ref(1)
+const cleared = computed(()=>current.value?.campaignStage ?? 0)
+const mission = computed(()=>mode.value==='story' ? point(stage.value) : undefined)
+const saving = ref(false)
+const paid = ref(false)
+function open(n?:number) {
+  mode.value = n ? 'story' : 'training'
+  stage.value = n ?? 1
+  selected.value = -1
+  query.value = ''
+  fight.value = undefined
+  error.value = ''
+  if (details.value) details.value.scrollTop = 0
+}
+function back() {
+  if (saving.value) return
+  if (report.value) report.value = false
+  else if (mode.value==='map') return emit('close')
+  else mode.value = 'map'
+  error.value = ''
+  if (details.value) details.value.scrollTop = 0
+}
+function map() {
+  report.value = false
+  back()
+}
+async function complete() {
+  const battle = fight.value
+  if (!mission.value || battle?.outcome!=='A' || replay.value || saving.value || stage.value<=cleared.value) return
+  saving.value = true
+  error.value = ''
+  try { paid.value = !!(await props.progress.victory(stage.value,battle.input)) }
+  catch (e) { error.value = 'Победа не сохранена. '+String(e) }
+  finally { saving.value = false }
+}
 
 onMounted(()=>panel.value?.showModal())
 watch(owned, ids=>{
@@ -76,7 +116,9 @@ function assign(id:Hero) {
 function start(again=false) {
   error.value = ''
   try {
+    paid.value = false
     const input = again && fight.value ? structuredClone(fight.value.input)
+      : mission.value ? challenge(stage.value,teamOf(book.value,slots.value),manual.value)
       : training(book.value,slots.value,encounter.value,manual.value,crypto.getRandomValues(new Uint32Array(1))[0])
     fight.value = new Fight(input)
     replay.value = again
@@ -96,9 +138,9 @@ const total = (x:number)=>Math.round(x).toLocaleString('ru')
 const row = (i:number)=>i<2?'Фронт':'Тыл'
 </script>
 <template>
-  <dialog ref="panel" class="expedition" :style="{'--field':'url('+forest+')','--clearing':'url('+clearing+')'}" aria-label="Поход" @cancel.prevent="report ? report=false : $emit('close')">
+  <dialog ref="panel" class="expedition" :style="{'--field':'url('+forest+')','--clearing':'url('+clearing+')'}" aria-label="Поход" @cancel.prevent="back()">
     <div class="head">
-      <button aria-label="Назад" @click="report ? report=false : $emit('close')">‹</button>
+      <button aria-label="Назад" @click="back()">‹</button>
       <h1>{{report?'Вклад за бой':'Поход'}}</h1>
       <button v-if="!report" class="link" @click="$emit('crew','Героини')">Коллекция</button>
     </div>
@@ -106,7 +148,7 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
       <template v-if="report && fight">
         <div class="summary">
           <h2>{{fight.outcome==='A'?'Победа':fight.outcome==='B'?'Поражение':'Ничья'}}</h2>
-          {{foe.name}} · {{(fight.t/10).toFixed(1)}} с
+          {{mission?.title ?? foe.name}} · {{(fight.t/10).toFixed(1)}} с
         </div>
         <div v-for="side in [0,1]" :key="side" class="results">
           <h3>{{side?'Противник':'Ваш отряд'}}</h3>
@@ -115,16 +157,29 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
             <b>{{u.name}}</b><span>{{total(u.stats.damage)}}</span><span>{{total(u.stats.healing)}}</span><span>{{total(u.stats.absorb)}}</span>
           </div>
         </div>
-        <p>Тренировка · без наград и расхода ресурсов</p>
+        <p v-if="!mission">Тренировка · без наград и расхода ресурсов</p>
+        <p v-else-if="saving" role="status">Сохраняем победу…</p>
+        <template v-else-if="paid">
+          <p role="status">Получено · {{rewardText(stage)}}</p>
+          <p v-if="stage===route.length">{{ending}} Глава пройдена. До конца акта ×4 останется закрытым.</p>
+        </template>
+        <p v-else-if="replay || stage<=cleared">Повтор · без награды</p>
+        <p v-else-if="fight.outcome!=='A'">Для прохода нужна победа за 90 секунд. Попробуйте сменить расстановку или усилить отряд.</p>
       </template>
       <p v-else-if="!current">{{warning || 'Загружаем коллекцию…'}}</p>
       <div v-else-if="!owned.length" class="empty">
         <h2>Соберите отряд</h2>
-        <p>Призовите первую героиню на Алтаре. Для тренировки достаточно одной.</p>
+        <p>Призовите первую героиню на Алтаре. Для первого боя достаточно одной.</p>
         <button class="gold" @click="$emit('crew','Алтарь')">К алтарю</button>
       </div>
+      <Chapter v-else-if="mode==='map'" :cleared="cleared" @select="open" @practice="open()"/>
       <template v-else>
         <div class="field">
+          <template v-if="mission">
+            <div class="enemy"><b>1–{{stage}} · {{mission.title}}</b><span>{{mission.kind}} · Ур. {{mission.level}}</span></div>
+            <div class="enemy-list">{{mission.enemies.map(e=>catalog[e.id][0]).join(' · ')}}</div>
+          </template>
+          <template v-else>
           <div class="enemy">
             <label>Противник
               <select v-model="encounter" aria-label="Противник">
@@ -134,6 +189,7 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
             <span>{{foe.ids.length}} × ⚔</span>
           </div>
           <div class="enemy-list">{{foe.ids.length===1?'Один противник':foe.ids.map(i=>catalog[i][0]).join(' · ')}}</div>
+          </template>
           <div v-for="line in [[0,1],[2,3,4]]" :key="line[0]" class="rank">
             <div class="legend">{{row(line[0])}}</div>
             <div class="places">
@@ -172,20 +228,23 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
       </template>
     </div>
     <p v-if="error" role="alert">{{error}}</p>
-    <div class="bottom" v-if="owned.length">
+    <div class="bottom" v-if="owned.length && mode!=='map'">
       <template v-if="report">
-        <button @click="start(true)">Повтор</button>
-        <button class="gold" @click="report=false">К отряду</button>
+        <button v-if="mission && error && fight?.outcome==='A' && !replay" @click="complete">Сохранить победу</button>
+        <button v-else :disabled="saving" @click="start(true)">Повтор</button>
+        <button v-if="mission && stage<=cleared" :disabled="saving" class="gold" @click="map">К карте</button>
+        <button v-else class="gold" :disabled="saving" @click="back">К отряду</button>
       </template>
       <template v-else>
-        <div class="label">Тренировка · без наград и затрат</div>
+        <div v-if="mission" class="label">{{stage<=cleared?'Повтор · без награды':rewardText(stage)}}</div>
+        <div v-else class="label">Тренировка · без наград и затрат</div>
         <button @click="manual=!manual">{{manual?'Ульты вручную':'Автоульты'}}</button>
         <button v-if="fight?.outcome==='playing'" class="gold" @click="viewing=true">Продолжить</button>
         <button v-else class="gold" :disabled="!filled" @click="start()">В бой</button>
       </template>
     </div>
   </dialog>
-  <Player v-if="viewing && fight" :fight="fight" :cleared="false" :replay="replay" v-model:speed="speed" @close="leave"/>
+  <Player v-if="viewing && fight" :fight="fight" :cleared="false" :replay="replay" v-model:speed="speed" @close="leave" @complete="complete"/>
 </template>
 <style scoped>
 .expedition{width:min(100%,490px);height:100dvh;max-height:100dvh;max-width:100%;border:0;padding:0;color:#fff4da;background:#091e2b;font:14px/1.35 system-ui;container-type:inline-size}

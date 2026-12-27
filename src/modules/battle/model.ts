@@ -1,7 +1,7 @@
 import { combatStats, roles } from '../../core/combat-stats'
 export { roles }
 export const version = '06.4'
-export type PickSlot = { id: number; level: number; stars: number }
+export type PickSlot = { id: number; level: number; stars: number; power?: number; health?: number }
 export type Team = (PickSlot | null)[]
 export type Input = {
   version: string
@@ -163,6 +163,7 @@ export function validate(p: Input) {
         if (
           !Number.isInteger(u.id) ||
           !catalog[u.id] ||
+          [u.power,u.health].some(v=>v!==undefined && (u.id<70 || !Number.isInteger(v) || v<100 || v>2000)) ||
           !Number.isSafeInteger(u.level) ||
           u.level < 1 ||
           u.level > cap(u.stars) ||
@@ -225,8 +226,8 @@ export class Unit {
     this.role = role
     const stats = combatStats(p.id, role, rank, p.level, p.stars)
     this.g = stats.g
-    this.max = this.hp = stats.hp
-    this.atk = stats.atk
+    this.max = this.hp = Math.round(stats.hp * ((p.health ?? 1000) / 1000))
+    this.atk = Math.round(stats.atk * ((p.power ?? 1000) / 1000))
     this.def = stats.def
     this.speed = stats.speed
   }

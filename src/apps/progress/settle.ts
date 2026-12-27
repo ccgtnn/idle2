@@ -15,7 +15,7 @@ export type Receipt=Fact&ReturnType<typeof quote>&{
  from:number,at:number,day:string,chapter:number,rate:string,operation:string,revision:number
 }
 export type Game=Snapshot&{
- forestCleared?:true,forestStage?:number,meeting?:Encounter,party?:Party,house?:Building,rows:Diary,limits:Limits,maxReachedChapter:number,rates:RateState,wallet:Wallet,recent:Receipt[]
+ campaignStage?:number,forestCleared?:true,forestStage?:number,meeting?:Encounter,party?:Party,house?:Building,rows:Diary,limits:Limits,maxReachedChapter:number,rates:RateState,wallet:Wallet,recent:Receipt[]
 }
 export function initialGame(rows:Diary,seed:number):Game{
  const limits=emptyLimits()
@@ -28,6 +28,8 @@ export function validateGame(s:Game,today:string){
  if(s.forestCleared!==undefined&&s.forestCleared!==true)throw Error('Повреждён прогресс обороны')
  if(s.forestStage!==undefined&&(!s.forestCleared||!Number.isInteger(s.forestStage)||s.forestStage<1||s.forestStage>lastStage))
   throw Error('Повреждён этап обороны')
+ if(s.campaignStage!==undefined&&(!Number.isInteger(s.campaignStage)||s.campaignStage<1||s.campaignStage>20||
+    !s.party||(s.campaignStage===20&&s.maxReachedChapter<2)))throw Error('Повреждён прогресс похода')
  validateParty(s.party)
  validateMeeting(s)
  validateHouse(s.house)

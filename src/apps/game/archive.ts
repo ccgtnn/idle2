@@ -1,3 +1,6 @@
+import {win} from './expedition/river'
+import {campaignKey,type CampaignReceipt} from '../progress/campaign'
+import {lastStage} from '../../core/territories'
 import {meet,meetingKey,type MeetingReceipt} from '../progress/meeting'
 import {train,trainingKey,type Training} from '../progress/training'
 import {recruit,signature,type Party,type Recruitment} from '../progress/recruit'
@@ -10,7 +13,7 @@ import {credit,type Wallet} from '../../modules/inventory/wallet'
 import {validateGame,type Game,type Receipt} from '../progress/settle'
 import type {Operation} from '../progress/storage'
 
-type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt})[]}
+type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:CampaignReceipt|{type:"forest"}|Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt})[]}
 function check(ok:unknown):asserts ok{
  if(!ok)throw Error('Копия повреждена или несовместима')
 }
@@ -35,14 +38,26 @@ function verifyHistory({current:s,operations}:Copy){
  const seen=new Set<string>(),paid:Record<string,number>={}
  let revision=s.revision-operations.length
  check(revision===0||revision===1)
- const holding:Holding&{party?:Party,meeting?:Game['meeting']}={wallet:{}}
+ const holding:Holding&{party?:Party,meeting?:Game['meeting'],campaignStage?:number,maxReachedChapter:number}={wallet:{},maxReachedChapter:1}
+ let forest=0
  let recent:Receipt[]=[]
  const rates:RateState={seed:1,reps:{},carry:{}}
  for(const op of [...operations].sort((a,b)=>a.revision-b.revision)){
-  check(op.revision===revision++&&typeof op.id==='string'&&/^[a-f0-9-]{36}$/i.test(op.id)&&!seen.has(op.id))
+  check(op.revision===revision++&&typeof op.id==='string'&&!seen.has(op.id))
+  if(!Array.isArray(op.result)&&op.result?.type==='forest'){
+   forest++
+   check(forest<=lastStage&&op.id===(forest===1?'defense-forest-v1':'defense-stage-'+forest)&&op.signature==='defense/forest/'+forest)
+   continue
+  }
+  check(/^[a-f0-9-]{36}$/i.test(op.id))
   seen.add(op.id)
   if(!Array.isArray(op.result)){
    const r=op.result
+   if(r?.type==='campaign'){
+    check(r.version===1&&op.signature===campaignKey(r.stage))
+    check(same(win(holding,r.stage,r.input,r.at),r))
+    continue
+   }
    if(r?.type==='meeting'){
     check(op.signature===meetingKey(r.answer,r.at))
     check(same(meet(holding,r.answer,r.at),r))
@@ -84,6 +99,8 @@ function verifyHistory({current:s,operations}:Copy){
   }
   recent=[...op.result,...recent].slice(0,60)
  }
+ check(holding.campaignStage===s.campaignStage&&holding.maxReachedChapter===s.maxReachedChapter)
+ check(forest===(s.forestStage??(s.forestCleared?1:0)))
  check(same(holding.meeting,s.meeting))
  check(same(holding.party,s.party)&&same(holding.house,s.house)&&same(holding.wallet,s.wallet)&&same(recent,s.recent)&&same(paid,s.limits.paid))
  check(same(rates.reps,s.rates.reps)&&same(rates.carry,s.rates.carry))
