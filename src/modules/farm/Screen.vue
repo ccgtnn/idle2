@@ -4,6 +4,7 @@ import {type Site,initial,plant,collect,step,sites,buildings,stat,used,products,
 import Panel from './Panel.vue'
 import Icon from './Icon.vue'
 const s=ref(initial()),tab=ref<Site|'shop'|'pause'|'win'|'road'|null>(null)
+const dock=ref(false)
 const wheat=ref(false),message=ref(''),until=ref(0)
 let audio:AudioContext|undefined
 function note(messageText='',hz=540){
@@ -49,7 +50,7 @@ const hint=computed(()=>{
 <template>
 <main @pointerdown.self="sow">
 <header><span><Icon :n="14"/>{{s.money}}</span><span>{{s.revenue}}/180</span><span>{{clock}}</span><button aria-label="Пауза" @click="tab='pause'">II</button></header>
-<button v-for="b in sites" :key="b" class="obj building" :class="'lv'+s.levels[b]" :aria-label="buildings[b][0]" :style="pos(buildings[b][2],buildings[b][3],b==='store'?34:b==='cart'||b==='well'?29:23)" @click="tab=b">
+<button v-for="b in sites" :key="b" class="obj building" :class="'lv'+s.levels[b]" :aria-label="buildings[b][0]" :style="pos(buildings[b][2],buildings[b][3],b==='store'?34:b==='cart'||b==='well'?29:23)" @click="dock=false;tab=b">
 <Icon :n="buildings[b][1]"/><small>{{label(b)}}</small><b v-if="s.levels[b]">{{'★'.repeat(s.levels[b])}}</b></button>
 <div v-for="g in s.grass" class="obj" :style="pos(g.x,g.y,14)"><Icon :n="8"/></div>
 <div v-for="w in s.wheat" class="obj" :style="pos(w.x,w.y,13)"><Icon :n="22"/><small>{{sec(w.ready-s.tick)}}</small></div>
@@ -61,8 +62,8 @@ const hint=computed(()=>{
 <button @click="wheat=!wheat"><Icon :n="wheat?22:8"/>{{wheat?'Пшеница':'Трава'}}<b>Сменить</b></button>
 <button @click="tab='shop'"><Icon :n="4"/>Животные<b>{{s.animals.length}} / 7</b></button>
 <button @click="tab='road'"><Icon :n="15"/>Развитие<b>Уровни</b></button>
-<button @click="tab='cart'"><Icon :n="2"/>Рынок<b>{{s.trip?sec(s.trip):'Продать'}}</b></button>
+<button @click="dock=true;tab='cart'"><Icon :n="2"/>Рынок<b>{{s.trip?sec(s.trip):'Продать'}}</b></button>
 </footer>
-<Panel v-if="tab" :key="tab" :tab="tab" :s="s" @road="tab='road'" @close="tab=null" @restart="s=initial();wheat=false;until=0;tab=null"/>
+<Panel v-if="tab" :key="tab" :dock="dock && tab==='cart'" :tab="tab" :s="s" @road="tab='road'" @close="tab=null" @restart="s=initial();wheat=false;until=0;tab=null"/>
 </main>
 </template>
