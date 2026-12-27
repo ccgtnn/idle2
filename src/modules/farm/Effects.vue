@@ -18,7 +18,10 @@ defineExpose({expire,add})
 <div class="effects" aria-hidden="true">
  <div v-for="f in effects" :key="f.key" :class="f.kind" :style="{left:f.x+'%',top:f.y+'%','--dx':((f.kind==='coins'?12:50)-f.x)+'cqw','--dy':((f.kind==='coins'?4:15)-f.y)+'cqh'}">
   <template v-if="f.kind==='water'">
-   <Icon :n="13"/><span v-for="i in 7" :key="i" :style="{'--i':i}"/>
+   <Icon :n="f.icon"/><span v-for="i in 7" :key="i" :style="{'--i':i}"/>
+  </template>
+  <template v-else-if="f.kind==='coins'">
+   <span v-for="i in 5" :key="i" :style="{'--i':i}"><Icon :n="69"/></span>
   </template>
   <Icon v-else :n="f.icon"/>
  </div>

@@ -1,3 +1,4 @@
+import {landing,reachable} from './paths'
 import type {FarmEvent} from './events'
 import {forecast} from './season'
 import {pets,work} from './helpers'
@@ -22,6 +23,7 @@ export function plant(s:Farm,x:number,y:number,wheat:boolean){
  const free=s.season.active==='rain'
  if(!s.water&&!free)return 'Набери воду в колодце'
  if(x<5||x>95||y<26||y>79)return 'Выбери место на поляне'
+ if(!wheat&&!reachable(x,y))return 'Посади траву ближе к центру поляны'
  if(s.grass.length+s.wheat.length>=24)return 'Полянка заполнена'
  if(!free)s.water--
  const grow=s.season.active==='sun'?40:80
@@ -50,7 +52,7 @@ export function step(s:Farm,events?:FarmEvent[]){
  if(s.wheat.some(p=>p.ready<=s.tick))s.wheat=s.wheat.filter(p=>p.ready>s.tick)
  const event=visit(s)
  if(s.revenue>=180)s.campaign=false
- graze(s.animals,s.grass,s.tick,s.enemy?.blockedX?undefined:predator(s),()=>roll(s),a=>drop(s,a,a.cow?'milk':'egg'))
+ graze(s.animals,s.grass,s.tick,s.enemy?.blockedX?undefined:predator(s),()=>roll(s),a=>drop(s,landing(a,s.animals,s.drops),a.cow?'milk':'egg'))
  work(s,id=>collect(s,id,events))
  let lost=false
  if(s.campaign&&s.animals.some(a=>a.hunger>=starvation)){

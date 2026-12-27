@@ -21,12 +21,10 @@ defineEmits<{claim:[]}>()
 .sky{inset:0;overflow:hidden;z-index:2}
 .sky span{position:absolute;left:var(--x);top:var(--y);animation-delay:var(--lag)!important}
 .forecast{top:27%;left:50%;translate:-50% -50%;z-index:3;border-radius:6cqw;background:#123e40ed;color:#fff4cb;white-space:nowrap;font-size:3.25cqw;line-height:1.5;border:1px solid #ffe6aa;padding:.3cqw 2cqw}
-.sky.rain{background:#1643872b}
-.rain span{height:4cqw;width:1.5px;top:-4%;border-radius:1px;background:linear-gradient(transparent,#d1f9ffdf);animation:shower var(--speed) linear infinite}
+.sky.rain span{height:4cqw;width:1.5px;top:-4%;border-radius:1px;background:linear-gradient(transparent,#d1f9ffdf);animation:shower var(--speed) linear infinite}
 @keyframes shower{to{transform:translate(-13cqw,110cqh) rotate(9deg)}}
 .sky.wind span{left:-6%;width:3cqw;height:1.6cqw;background:#85af36;border-radius:95% 0;box-shadow:inset 0 1px #edffc1;animation:leaf calc(3 * var(--speed)) linear infinite}
 @keyframes leaf{50%{transform:translate(55cqw,-4cqh) rotate(240deg)}100%{transform:translate(115cqw,7cqh) rotate(480deg)}}
-.sky.sun{background:linear-gradient(118deg,#fff3a653 0%,transparent 20%,#fff5b035 30%,transparent 48%)}
 .sky.sun span,.sky.gold span{height:1cqw;width:1cqw;background:#fff9c5;border-radius:50%;box-shadow:0 0 5px gold;animation:pollen calc(4 * var(--speed)) infinite ease-in-out alternate}
 @keyframes pollen{to{transform:translate(6cqw,-12cqw);opacity:0}}
 .forecast.fair,.forecast.gold{background:#823e1b}

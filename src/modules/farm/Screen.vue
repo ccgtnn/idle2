@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {ref,watch,onMounted,onBeforeUnmount,computed,shallowReactive} from 'vue'
 import {used,stat,claimEgg,type Site,initial,plant,collect,step,products,arm,baitPrice,catchTap,storeCage,space,starvation,predator} from './index'
+import {gesture} from './sweep'
+import Glade from './Glade.vue'
 import Effects from './Effects.vue'
 import Buildings from './Buildings.vue'
 import Animals from './Animals.vue'
@@ -30,7 +32,7 @@ function publish(){
 function pickup(id?:number){
  const msg=id===undefined?storeCage(s.value,events):collect(s.value,id,events)
  publish()
- note(msg,id===undefined?760:820)
+ note(msg,msg?180:id===undefined?760:820)
 }
 function restart(campaign=false){
  const seed=s.value.season.seed
@@ -67,7 +69,9 @@ function tick(){
  if(msg)note(msg,640)
  if(before<180&&s.value.revenue>=180)tab.value='win'
 }
+const sweep=gesture(()=>s.value,pickup,sow)
 watch(tab,(panel,_,cleanup)=>{
+ sweep.cancel()
  if(panel)return
  const timer=setInterval(tick,100)
  cleanup(()=>clearInterval(timer))
@@ -76,12 +80,10 @@ onBeforeUnmount(()=>{
  field.value?.ownerDocument.removeEventListener('visibilitychange',background)
 })
 const clock=computed(()=>[Math.floor(s.value.tick/600),Math.floor(s.value.tick/10)%60].map(x=>String(x).padStart(2,'0')).join(':'))
-function sow(e:PointerEvent){
- const r=(e.currentTarget as HTMLElement).getBoundingClientRect()
- const x=(e.clientX-r.left)*100/r.width,y=(e.clientY-r.top)*100/r.height
+function sow(x:number,y:number){
  const error=plant(s.value,x,y,wheat.value)
  if(!error)effects.value?.add({kind:'water',icon:65,x,y},s.value.tick)
- note(error)
+ note(error,error?180:540)
 }
 const hint=computed(()=>{
  const f=s.value
@@ -95,20 +97,22 @@ const hint=computed(()=>{
  if(!f.water&&f.season.active!=='rain')return f.refill?'Колодец наполняется…':'Нажми на колодец, чтобы набрать воду'
  if(wheat.value)return 'Коснись поляны для посева пшеницы'
  if(f.animals.some(a=>!a.food&&!a.satiety)&&!f.grass.length)return 'Нужен корм · коснись поляны'
+ if(f.tick>=80&&f.tick<135&&f.drops.length>1)return 'Проведи пальцем по продуктам для сбора'
  if(f.campaign)return 'Проба кампании · корми животных вовремя'
  return f.tick>=35&&f.tick<76?'Полив · коснись поляны для роста травы':''
 })
 </script>
 <template>
-<main ref="field" @pointerdown.capture="unlock" @pointerdown.self="sow" :class="{paused:!!tab}">
+<main ref="field" @pointerdown.capture="unlock" @pointerdown="!tab&&sweep.begin($event)" @pointermove="sweep.move" @pointerup="sweep.end" @pointercancel="sweep.cancel" @lostpointercapture.self="sweep.cancel" :class="{paused:!!tab}">
 <Sound ref="sound" :farm="s" :quiet="muted||!!tab"/>
+<Glade :weather="s.season.active"/>
 <Weather :sky="s.season" :tick="s.tick" @claim="bonus"/>
 <Effects ref="effects" :key="session"/>
 <header><span><Icon :n="69"/>{{s.money}}</span><span class="target" aria-label="Выручка"><Icon :n="9"/>{{s.revenue}}/180<em :style="{width:Math.min(100,s.revenue/1.8)+'%'}"></em></span><span><Icon :n="71"/>{{clock}}</span><button aria-label="Пауза" @click="tab='pause'"><em></em></button></header>
 <Buildings :s="s" @open="b=>{dock=false;tab=b}"/>
 <Crops :s="s"/>
 <div class="flock"><Animals :s="s" :tick="s.tick"/></div>
-<button v-for="d in s.drops" v-memo="[d.id, Math.min(6,Math.ceil((d.expires-s.tick)/10))]" :key="d.id" class="obj drop" :aria-label="products[d.item][0]" :style="pos(d.x,d.y,17)" @click="pickup(d.id)"><Icon :n="d.item==='egg'?70:products[d.item][2]"/><small v-if="d.expires-s.tick<=50">{{sec(d.expires-s.tick)}}</small></button>
+<button v-for="d in s.drops" v-memo="[d.id, Math.min(6,Math.ceil((d.expires-s.tick)/10))]" :key="d.id" class="obj drop" :aria-label="products[d.item][0]" :style="pos(d.x,d.y,17)" :data-drop="d.id" @click="!$event.detail&&pickup(d.id)"><Icon :n="d.item==='egg'?70:products[d.item][2]"/><small v-if="d.expires-s.tick<=50">{{sec(d.expires-s.tick)}}</small></button>
 <button v-if="s.enemy" class="obj enemy" :style="pos(predator(s)!.x,55,22)" aria-label="Поймать зверя" @click="note(catchTap(s),250)"><Icon :n="s.enemy.icon"/><small>×{{s.enemy.hp}} · {{sec(s.enemy.end-s.tick)}}</small></button>
 <button class="obj trap" aria-label="Поставить ловушку" :disabled="s.armed||!!s.enemy" :style="pos(88,69,19)" @click="note(arm(s))">
  <Icon :n="s.armed?42:41"/><small>{{s.armed?'Готова':'Ловушка · '+baitPrice}}</small>

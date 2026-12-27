@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {onUnmounted,watch} from 'vue'
+import {cycle} from './herd'
 import type {Farm} from './pasture'
 const props=defineProps<{farm:Farm,quiet:boolean}>()
 let ctx:AudioContext|undefined,master:GainNode|undefined,air:GainNode|undefined,filter:BiquadFilterNode|undefined
@@ -34,8 +35,15 @@ function tone(from:number,to:number,length:number,delay=0,volume=.18,type:Oscill
  g.gain.exponentialRampToValueAtTime(.0001,at+length)
  o.connect(g).connect(master);o.start(at);o.stop(at+length+.01)
 }
+let previousBlock=false,previousBadge=false,nextVoice=0,lastPickup=-1
 function play(hz:number){
- if(hz===540){tone(430,900,.14);tone(650,1050,.12,.07,.09)}
+ if(hz===820&&ctx){
+  if(ctx.currentTime-lastPickup<.045)return
+  lastPickup=ctx.currentTime
+ }
+ if(hz===540){
+  for(let n=0;n<5;n++)tone(380+n*77,980+n*114,.09,n*.055,.085)
+ }
  else if(hz===820){tone(750,920,.14);tone(1180,1180,.21,.055,.12)}
  else tone(hz,hz*.72,.17,0,.15,'triangle')
 }
@@ -48,9 +56,32 @@ watch(()=>props.farm.season.active,kind=>{
 })
 watch(()=>props.farm.tick,t=>{
  const s=props.farm
- if(!t||props.quiet)return
- if(s.trip===89||s.enemy?.end===t+90){tone(270,185,.21);tone(230,140,.22,.15)}
- if(s.trip===1){tone(1100,1100,.22);tone(1650,1650,.3,.085)}
+ if(!t){nextVoice=0;return}
+ if(props.quiet)return
+ if(t>=nextVoice){
+  const fed=s.animals.find(a=>a.mood==='eat'&&a.satiety===2*cycle(a.cow))
+  if(fed){
+   nextVoice=t+22
+   if(fed.cow){
+    tone(135,102,.76,0,.24,'triangle');tone(271,204,.64,.04,.075)
+   }else{
+    tone(690,350,.12,0,.12,'triangle');tone(830,465,.17,.14,.11,'triangle')
+   }
+  }
+ }
+ if(s.refill===39)for(let i=0;i<4;i++)tone(260+i*80,610+i*90,.14,i*.16,.07)
+ if(s.pets.dog&&s.enemy?.blockedX&&!previousBlock){
+  tone(230,95,.14,0,.16,'triangle');tone(285,104,.16,.2,.13,'triangle')
+ }
+ previousBlock=!!s.enemy?.blockedX
+ if(s.pets.cat?.badge!=null&&!previousBadge)tone(610,980,.19,0,.08)
+ previousBadge=s.pets.cat?.badge!=null
+ if(s.trip===89){tone(270,185,.21);tone(230,140,.22,.15)}
+ if(s.enemy?.end===t+90){
+  const f=s.enemy.kind==='fox'?460:130
+  tone(f,f*.62,.32,0,.18,'triangle');tone(f*1.05,f*.73,.18,.28,.12,'triangle')
+ }
+ if(s.trip===1)[1046,1318,1568,2093].forEach((f,i)=>tone(f,f,.24,i*.073,.11))
  if(s.season.active==='rain'&&t%9===0)tone(660+t%163,1150,.1,0,.035)
  if(s.season.active==='wind'&&air&&ctx)air.gain.setTargetAtTime(.19+.08*Math.sin(t/9),ctx.currentTime,.15)
  if(t%113===48&&!s.enemy&&s.season.active!=='rain'){

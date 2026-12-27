@@ -8,12 +8,13 @@ defineProps<{s:Farm,tick:number}>()
 <div v-for="a in s.animals" :key="'animal'+a.id" class="obj animal" :class="a.mood" :style="[pos(a.x,a.y,(a.cow?24:17.6)-Math.max(0,s.animals.length-3)*1.2),{zIndex:Math.round(a.y*10)}]">
  <Icon :n="a.frame" :style="{transform:'scaleX('+a.dir+')'}"/>
  <small v-if="a.mood==='flee'" class="alarm">!</small>
- <small v-else-if="a.satiety" class="fed">
+ <small v-else-if="a.mood==='eat'" class="fed joy">♥</small>
+ <small v-else-if="a.satiety&&(a.satiety-1)%cycle(a.cow)<20" class="fed">
   <Icon :n="a.cow?19:9"/>{{sec((a.satiety-1)%cycle(a.cow)+1)}}
   <em :style="{width:(a.satiety*50/cycle(a.cow))+'%'}"/>
  </small>
- <small v-else-if="!a.food||s.campaign" class="hungry" :class="{alarm:s.campaign&&a.hunger>=starvation-150}">
-  <Icon :n="8"/>{{s.campaign?sec(starvation-a.hunger):''}}
+ <small v-else-if="!a.satiety&&((!a.food&&a.hunger>30)||(s.campaign&&a.hunger>=starvation-150))" class="hungry" :class="{alarm:s.campaign&&a.hunger>=starvation-150}">
+  <Icon :n="8"/>{{s.campaign&&a.hunger>=starvation-150?sec(starvation-a.hunger):''}}
  </small>
 </div>
 <template v-for="k in kinds" :key="k">

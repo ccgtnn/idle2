@@ -2,6 +2,7 @@
 import {computed} from 'vue'
 const props=defineProps<{n:number}>()
 const sheets=[
+ {start:73,columns:4,name:'gestures'},
  {start:65,columns:4,name:'forestArt'},
  {start:61,columns:2,name:'workArt'},
  {start:45,columns:4,name:'petArt'},
