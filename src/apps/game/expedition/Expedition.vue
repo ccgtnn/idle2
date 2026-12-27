@@ -14,7 +14,7 @@ import { arrange, encounters, formationKey, place, restore, teamOf, training, ty
 import UpgradeSheet from './UpgradeSheet.vue'
 import Briefing from './Briefing.vue'
 import Chapter from './Chapter.vue'
-import { challenge, ending, point, rewardText, route } from './river'
+import { challenge, point, rewardText, route } from './river'
 
 const props = defineProps<{progress:Progress}>()
 const emit = defineEmits<{close:[]; notifications:[]; crew:[name:'Героини'|'Алтарь']}>()
@@ -166,6 +166,11 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
     <div ref="details" class="scroll">
       <template v-if="report && fight">
         <Recap :fight="fight" :owned="owned.length" :title="mission?.title ?? foe.name" @edit="edit"/>
+        <section v-if="mission?.ending && fight.outcome==='A' && cleared>=stage" class="ending">
+          <strong>Глава {{mission.chapter}} пройдена</strong>
+          <p>{{mission.ending}}</p>
+          <small v-if="stage===route.length">Продолжение в разработке. Скорость ×4 откроется после первого акта.</small>
+        </section>
         <div v-for="side in [0,1]" :key="side" class="results">
           <h3>{{side?'Противник':'Ваш отряд'}}</h3>
           <div class="columns"><span>Боец</span><span>Урон</span><span>Лечение</span><span>Щиты</span></div>
@@ -177,7 +182,6 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
         <p v-else-if="saving" role="status">Сохраняем победу…</p>
         <template v-else-if="paid">
           <p role="status">Получено · {{rewardText(stage)}}</p>
-          <p v-if="stage===route.length">{{ending}} Глава пройдена. До конца акта ×4 останется закрытым.</p>
         </template>
         <p v-else-if="replay || stage<=cleared">Повтор · без награды</p>
       </template>
@@ -236,7 +240,7 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
       <template v-if="report">
         <button v-if="mission && error && fight?.outcome==='A' && !replay" @click="complete">Сохранить победу</button>
         <button v-else :disabled="saving" @click="start(true)">Повтор</button>
-        <button :disabled="saving" class="gold" @click="back">{{mission && stage<=cleared && next!==stage?'Следующий этап':'К подготовке'}}</button>
+        <button :disabled="saving" class="gold" @click="back">{{mission && stage<=cleared && next!==stage?(mission.ending && stage+1===next?'К главе '+(mission.chapter+1):'Следующий этап'):'К подготовке'}}</button>
       </template>
       <button v-else-if="screen==='editor'" class="gold done" @click="back">Готово</button>
       <template v-else>
@@ -317,6 +321,10 @@ button:disabled{opacity:.53;cursor:default}
 .empty{text-align:center;min-height:100%;padding:25dvh 10px 28px;text-shadow:0 2px 4px #000}
 .empty p{background:#061f2ad9;padding:16px;border-radius:14px;color:#fff4da}
 .empty button{width:68%;margin-bottom:10px}
+.ending{margin:12px;border:1px solid #826e50;border-radius:14px;padding:14px;background:linear-gradient(120deg,#183c40,#112739)}
+.ending strong{font:21px Georgia;color:#ffda98}
+.ending p{font:16px/1.4 Georgia;color:#fff4da;margin:8px 0 0;text-align:left}
+.ending small{display:block;letter-spacing:normal;margin-top:8px;color:#c9dcdd;font-size:13px}
 .results{margin:16px 12px}
 .results h3{font:18px Georgia;margin:0 0 10px;color:#ffda98}
 .columns{display:grid;grid-template-columns:1.4fr repeat(3,1fr);padding:7px 0;border-bottom:1px solid #28424b;font-size:clamp(11px,3.5cqw,14px);text-align:right;gap:3px;overflow-wrap:anywhere}

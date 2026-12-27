@@ -5,7 +5,8 @@ import { roster, starColor, starLabel } from '../../../modules/heroes'
 import { catalog, example } from '../../../modules/battle'
 import Loot from '../../progress/Loot.vue'
 import { strength, teamOf, encounters, type Book, type Formation } from './formation'
-import { ending, route, type point } from './river'
+import { chapterSize } from '../../progress/campaign'
+import type { point } from './river'
 
 const props=defineProps<{slots:Formation,book:Book,mission?:ReturnType<typeof point>,cleared:number}>()
 defineEmits<{edit:[slot?:number]}>()
@@ -22,17 +23,17 @@ const name=(i:number)=>props.slots[i] ? roster[props.slots[i]!].name : 'Своб
     <div class="land">
       <template v-if="mission">
         <div class="caption">
-          <span>Глава 1 · Суд над рекой</span>
-          <span>{{mission.kind}} 1–{{mission.n}}</span>
+          <span>Глава {{mission.chapter}} · {{mission.chapterName}}</span>
+          <span>{{mission.kind}} {{mission.chapter}}–{{mission.local}}</span>
         </div>
         <h2>{{mission.title}}</h2>
         <div class="trail" aria-hidden="true">
-          <i v-for="i in route.length" :key="i" :class="{past:i<=cleared,here:i===mission.n}"/>
+          <i v-for="i in chapterSize" :key="i" :class="{past:mission.n-mission.local+i<=cleared,here:i===mission.local}"/>
         </div>
         <p>{{mission.story}}</p>
-        <p v-if="mission.n===route.length && cleared===route.length">{{ending}}</p>
+        <p v-if="mission.ending && mission.n<=cleared">{{mission.ending}}</p>
         <div class="enemies">Ур. {{mission.level}} · {{mission.enemies.map(e=>catalog[e.id][0]).join(' · ')}}</div>
-        <div class="enemies" v-if="mission.n%5===0">Здоровье первого врага +{{mission.n===route.length?60:20}}%</div>
+        <div class="enemies" v-if="mission.bonus">Здоровье первого врага +{{mission.bonus}}%</div>
       </template>
       <template v-else>
         <label>Противник

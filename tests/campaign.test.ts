@@ -33,7 +33,7 @@ it('completes the chapter with five R heroes and advances the economy only after
   }
   expect(s.wallet).toEqual({gold:3120,xp:4680,ticket_normal:5})
   expect(s.maxReachedChapter).toBe(2)
-  expect(()=>point(21)).toThrow()
+  expect(point(21)).toMatchObject({chapter:2,local:1})
   const weak=initialGame([],2)
   weak.campaignStage=19
   weak.party={...s.party,book:{[castIds[62]]:{level:1,stars:1,breaks:[]}}}
@@ -75,3 +75,60 @@ it('commits victory once, checks the live party and replays a mixed forest and c
   if(!Array.isArray(op.result)&&op.result.type==='campaign')op.result.input.teams[1][0]!.health=100
   await expect(unpack(await pack(JSON.stringify(copy)),at)).rejects.toThrow()
 })
+
+it('keeps the two chapter boundaries, first-clear tables and enemy bonuses independent',()=>{
+  for(const n of [0,41,1.5,NaN])expect(()=>point(n)).toThrow()
+  for(let local=1;local<=20;local++){
+    const a=point(local),b=point(local+20)
+    expect([a.chapter,a.local,b.chapter,b.local]).toEqual([1,local,2,local])
+    expect(a.kind).toBe(b.kind)
+    expect(b.amounts).toEqual({...a.amounts,...(local%5===0?{essence:400}:{})})
+    expect(!!b.ending).toBe(local===20)
+    expect(b.enemies.every((e,i)=>e.health===Math.round(e.power*(i===0?1+b.bonus/100:1)))).toBe(true)
+  }
+  expect(point(21).enemies[0].power).toBe(1000)
+  expect(point(40).enemies[0].health).toBe(1752)
+})
+it('allows an all-R lineup at level ten to finish both chapters without a breakthrough',()=>{
+  const slots=['r02','r07','r05','r06','r08'] as const
+  const book=Object.fromEntries(slots.map(k=>[k,{level:10,stars:3,breaks:[]}]))
+  const team=teamOf(book,[...slots])
+  for(let n=1;n<=40;n++)expect(simulate(challenge(n,team,false)).winner,'stage '+n).toBe('A')
+})
+it('resumes at chapter two, replays both chapters and rejects altered milestone grants',async()=>{
+  const opts={name:'workshops',read:()=>null,now:()=>at,seed:()=>4055616904,win}
+  let p=progress(opts)
+  await p.load()
+  await p.starter()
+  await p.summon('normal',10)
+  await p.summon('normal',10)
+  const slots=arrange(p.current.value!.party!.book)
+  for(const id of slots)if(id)await p.improve(id,'max')
+  const team=teamOf(p.current.value!.party!.book,slots)
+  for(let n=1;n<=40;n++){
+    if(n===21){
+      const old=await unpack(await pack(await p.archive()),at)
+      expect(old.copy.current).toMatchObject({campaignStage:20,maxReachedChapter:2})
+      p.close()
+      p=progress(opts)
+      await p.load()
+      expect(p.current.value).toEqual(old.copy.current)
+      await expect(p.victory(22,challenge(22,team,false))).rejects.toThrow()
+      await expect(p.victory(21,challenge(1,team,false))).rejects.toThrow()
+    }
+    const input=challenge(n,team,false)
+    await p.victory(n,input)
+    expect(await p.victory(n,input)).toBeUndefined()
+    expect(p.current.value!.maxReachedChapter).toBe(1+Math.floor(n/20))
+  }
+  const history=(await p.history()).filter(r=>r.source==='Поход')
+  expect(history).toHaveLength(40)
+  expect(history.map(h=>h.title)).toContain('Глава 2 · Этап 1')
+  const {copy}=await unpack(await pack(await p.archive()),at)
+  expect(copy.current.wallet).toMatchObject({essence:1600,ticket_normal:10,gold:6900,xp:9985})
+  expect(copy.current).toMatchObject({campaignStage:40,maxReachedChapter:3})
+  const op=copy.operations.find(o=>o.signature==='campaign/1/25')!
+  if(!Array.isArray(op.result)&&op.result.type==='campaign')op.result.amounts.essence=401
+  await expect(unpack(await pack(JSON.stringify(copy)),at)).rejects.toThrow()
+  p.close()
+},15000)
