@@ -3,11 +3,11 @@ import { computed, ref } from 'vue'
 import { catalog } from '../../../modules/battle'
 import { ending, point, rewardText, route } from './river'
 
-const props = defineProps<{cleared:number}>()
+const props = defineProps<{cleared:number,selected:number}>()
 defineEmits<{select:[stage:number],practice:[]}>()
 const last = route.length
 const next = computed(()=>Math.min(last,props.cleared+1))
-const n = ref(next.value)
+const n = ref(props.selected)
 const stage = computed(()=>point(n.value))
 const column = (i:number)=>Math.floor((i-1)/5)%2 ? 5-(i-1)%5 : (i-1)%5+1
 </script>
@@ -38,7 +38,7 @@ const column = (i:number)=>Math.floor((i-1)/5)%2 ? 5-(i-1)%5 : (i-1)%5+1
       <div class="foes">Ур. {{stage.level}} · {{stage.enemies.map(e=>catalog[e.id][0]).join(' · ')}}</div>
       <div v-if="n%5===0">Здоровье первого врага +{{n===last?60:20}}%</div>
       <div class="prize">{{n<=cleared?'Повторный бой без награды':rewardText(n)}}</div>
-      <button class="go" @click="$emit('select',n)">{{n<=cleared?'Сыграть снова':'К отряду'}}</button>
+      <button class="go" @click="$emit('select',n)">Выбрать этап</button>
       <button v-if="n!==next" class="resume" @click="n=next">{{cleared===last?'К финалу':'Вернуться к этапу '+next}}</button>
       <p v-else-if="cleared===last">Глава пройдена. Продолжение в разработке.</p>
     </article>

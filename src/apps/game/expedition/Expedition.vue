@@ -5,11 +5,12 @@ import forest from '../forest.webp'
 import { castIds, type Hero } from '../../../core/cast'
 import { portrait } from '../../../core/gallery'
 import { roster, starLabel, starColor } from '../../../modules/heroes'
-import { Fight, catalog } from '../../../modules/battle'
+import { Fight } from '../../../modules/battle'
 import Player from '../../../modules/battle/Player.vue'
 import type { Progress } from '../../progress/session'
 import { arrange, encounters, formationKey, place, restore, teamOf, training, type Book, type Formation } from './formation'
 
+import Briefing from './Briefing.vue'
 import Chapter from './Chapter.vue'
 import { challenge, ending, point, rewardText, route } from './river'
 
@@ -38,32 +39,40 @@ const report = ref(false)
 const replay = ref(false)
 const details = ref<HTMLElement>()
 
-const mode = ref<'map'|'story'|'training'>('map')
-const stage = ref(1)
+const screen = ref<'overview'|'map'|'editor'>('overview')
+const mode = ref<'story'|'training'>('story')
 const cleared = computed(()=>current.value?.campaignStage ?? 0)
+const next = computed(()=>Math.min(route.length,cleared.value+1))
+const stage = ref(next.value)
+watch(next,n=>{ if (!fight.value) stage.value=n })
 const mission = computed(()=>mode.value==='story' ? point(stage.value) : undefined)
 const saving = ref(false)
 const paid = ref(false)
-function open(n?:number) {
-  mode.value = n ? 'story' : 'training'
-  stage.value = n ?? 1
-  selected.value = -1
-  query.value = ''
-  fight.value = undefined
+function show(view:typeof screen.value) {
+  screen.value = view
   error.value = ''
   if (details.value) details.value.scrollTop = 0
+}
+function edit(index=-1) {
+  selected.value=index
+  query.value=''
+  show('editor')
+}
+function open(n?:number) {
+  if (!n || mode.value!=='story' || stage.value!==n) fight.value = undefined
+  mode.value = n ? 'story' : 'training'
+  if (n) stage.value = n
+  show('overview')
 }
 function back() {
   if (saving.value) return
-  if (report.value) report.value = false
-  else if (mode.value==='map') return emit('close')
-  else mode.value = 'map'
-  error.value = ''
-  if (details.value) details.value.scrollTop = 0
-}
-function map() {
-  report.value = false
-  back()
+  if (report.value) {
+    report.value = false
+    if (mission.value && stage.value<=cleared.value) open(next.value)
+    else show('overview')
+  } else if (screen.value!=='overview') show('overview')
+  else if (mode.value==='training') open(stage.value)
+  else emit('close')
 }
 async function complete() {
   const battle = fight.value
@@ -140,8 +149,12 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
   <dialog ref="panel" class="expedition" :style="{'--field':'url('+forest+')','--clearing':'url('+clearing+')'}" aria-label="Поход" @cancel.prevent="back()">
     <div class="head">
       <button aria-label="Назад" @click="back()">‹</button>
-      <h1>{{report?'Вклад за бой':'Поход'}}</h1>
-      <button v-if="!report" class="link" @click="$emit('crew','Героини')">Коллекция</button>
+      <h1>{{report?'Вклад за бой':screen==='editor'?'Ваш отряд':screen==='map'?'Карта главы':mission?'Поход':'Тренировка'}}</h1>
+      <template v-if="!report && owned.length && screen==='overview' && mission">
+        <button class="link" @click="open()">Тренировка</button>
+        <button class="map-link" @click="show('map')">Карта</button>
+      </template>
+      <button v-else-if="!report && screen!=='map'" class="link" @click="$emit('crew','Героини')">Коллекция</button>
     </div>
     <div ref="details" class="scroll">
       <template v-if="report && fight">
@@ -172,24 +185,11 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
         <button v-if="!current.starterClaimed" class="gold" @click="$emit('notifications')">К уведомлениям</button>
         <button :class="{gold:current.starterClaimed}" @click="$emit('crew','Алтарь')">К алтарю</button>
       </div>
-      <Chapter v-else-if="mode==='map'" :cleared="cleared" @select="open" @practice="open()"/>
+      <Chapter v-else-if="screen==='map'" :cleared="cleared" :selected="stage" @select="open" @practice="open()"/>
+      <Briefing v-else-if="screen==='overview'" :slots="slots" :book="book" :mission="mission"
+        :cleared="cleared" v-model:encounter="encounter" @edit="edit"/>
       <template v-else>
         <div class="field">
-          <template v-if="mission">
-            <div class="enemy"><b>1–{{stage}} · {{mission.title}}</b><span>{{mission.kind}} · Ур. {{mission.level}}</span></div>
-            <div class="enemy-list">{{mission.enemies.map(e=>catalog[e.id][0]).join(' · ')}}</div>
-          </template>
-          <template v-else>
-          <div class="enemy">
-            <label>Противник
-              <select v-model="encounter" aria-label="Противник">
-                <option v-for="(e,i) in encounters" :key="i" :value="i">{{e.name}} · ур. {{e.level}}</option>
-              </select>
-            </label>
-            <span>{{foe.ids.length}} × ⚔</span>
-          </div>
-          <div class="enemy-list">{{foe.ids.length===1?'Один противник':foe.ids.map(i=>catalog[i][0]).join(' · ')}}</div>
-          </template>
           <div v-for="line in [[0,1],[2,3,4]]" :key="line[0]" class="rank">
             <div class="legend">{{row(line[0])}}</div>
             <div class="places">
@@ -228,18 +228,25 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
       </template>
     </div>
     <p v-if="error" role="alert">{{error}}</p>
-    <div class="bottom" v-if="owned.length && mode!=='map'">
+    <div class="bottom" v-if="owned.length && screen!=='map'">
       <template v-if="report">
         <button v-if="mission && error && fight?.outcome==='A' && !replay" @click="complete">Сохранить победу</button>
         <button v-else :disabled="saving" @click="start(true)">Повтор</button>
-        <button v-if="mission && stage<=cleared" :disabled="saving" class="gold" @click="map">К карте</button>
-        <button v-else class="gold" :disabled="saving" @click="back">К отряду</button>
+        <button :disabled="saving" class="gold" @click="back">{{mission && stage<=cleared && next!==stage?'Следующий этап':'К подготовке'}}</button>
       </template>
+      <button v-else-if="screen==='editor'" class="gold done" @click="back">Готово</button>
       <template v-else>
-        <div v-if="mission" class="label">{{stage<=cleared?'Повтор · без награды':rewardText(stage)}}</div>
-        <div v-else class="label">Тренировка · без наград и затрат</div>
-        <button @click="manual=!manual">{{manual?'Ульты вручную':'Автоульты'}}</button>
-        <button v-if="fight?.outcome==='playing'" class="gold" @click="viewing=true">Продолжить</button>
+        <div class="options">
+          <button class="auto" role="switch" aria-label="Автоульты" :aria-checked="!manual" :disabled="fight?.outcome==='playing'" @click="manual=!manual">
+            <i></i>Автоульты
+          </button>
+          <div class="pace" role="group" aria-label="Скорость боя">
+            <button v-for="rate in [1,2]" :key="rate" :aria-pressed="speed===rate" @click="speed=rate">×{{rate}}</button>
+          </div>
+        </div>
+        <span class="timer">{{filled?'До 90 секунд':'Отряд пуст'}}</span>
+        <button v-if="!filled" class="gold" @click="edit()">Собрать отряд</button>
+        <button v-else-if="fight?.outcome==='playing'" class="gold" @click="viewing=true">Продолжить</button>
         <button v-else class="gold" :disabled="!filled" @click="start()">В бой</button>
       </template>
     </div>
@@ -250,21 +257,16 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
 .expedition{width:min(100%,490px);height:100dvh;max-height:100dvh;max-width:100%;border:0;padding:0;color:#fff4da;background:#091e2b;font:14px/1.35 system-ui;container-type:inline-size}
 .expedition[open]{display:flex;flex-direction:column}
 .expedition::backdrop{background:#061420ed}
-.head,.tools,.enemy,.places,.roster button{display:flex;align-items:center;gap:8px}
+.head,.tools,.places,.roster button{display:flex;align-items:center;gap:8px}
 .head{padding:max(7px,env(safe-area-inset-top)) 14px 7px;border-bottom:1px solid #916c40;background:linear-gradient(125deg,#193840,#091927)}
 h1{flex:1;font:24px Georgia;margin:0}
-button,select,input{color:#ffe8b7;border:1px solid #897252;background:#142f3c;border-radius:12px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button,input{color:#ffe8b7;border:1px solid #897252;background:#142f3c;border-radius:12px;min-height:44px;cursor:pointer;touch-action:manipulation}
 .head button:first-child{border-radius:50%;font:30px Georgia;width:44px;padding:0}
 .link{background:none;border:0}
 .scroll{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:12px}
 .field,.summary,.empty{background:linear-gradient(#071b2afa,#08232866 46%,#091e2b),var(--clearing) center 44%/cover}
 .field,.summary{background-image:linear-gradient(#071b2af5,#08232891 46%,#091e2b),var(--field)}
 .field{padding:10px 12px 6px}
-.enemy{justify-content:space-between;font-size:13px}
-.enemy label{flex:1;display:flex;align-items:center;gap:10px}
-.enemy select{font:inherit;flex:1;min-width:0;padding:4px;background:#0d2334c9}
-.enemy span,.enemy-list{color:#f4cb8c}
-.enemy-list{text-align:center;font-size:12px;min-height:22px;padding-top:4px;text-shadow:0 1px 4px #000}
 .legend{display:flex;gap:10px;align-items:center;justify-content:center;color:#ffdd9d;font-size:10px;letter-spacing:3px;text-transform:uppercase;text-shadow:0 1px 2px #04131c}
 .legend:before,.legend:after{content:"";height:1px;width:22%;background:#dfbd778c}
 .places{justify-content:center;gap:2%;margin:4px 0}
@@ -287,8 +289,23 @@ input{width:calc(100% - 24px);margin-bottom:8px}
 .roster em{margin-left:auto;color:#ffe1a6;white-space:nowrap;font-style:normal}
 .roster b{color:#fff0ce;font-size:14px}
 i{font-style:normal}
-.bottom{display:grid;grid-template-columns:1fr 1.15fr;gap:6px 10px;border-top:1px solid #ad8d59;padding:7px 12px max(10px,env(safe-area-inset-bottom));background:#0a1929}
-.label{grid-column:1/-1;text-align:center;color:#bdcec9;font-size:12px}
+.bottom{display:grid;grid-template-columns:1fr 1.45fr;gap:6px 10px;border-top:1px solid #ad8d59;padding:7px 12px max(10px,env(safe-area-inset-bottom));background:#0a1929}
+h1{white-space:nowrap}
+.map-link{padding:0 13px;background:#163836}
+.done,.options{grid-column:1/-1}
+.options,.auto,.pace{display:flex;align-items:center}
+.options{justify-content:space-between;border-bottom:1px solid #34505c;padding-bottom:4px}
+.auto{background:none;border:0;gap:9px;padding:0;color:#f5ecd7}
+.auto i{width:36px;height:21px;border-radius:14px;background:#506477;padding:3px;box-sizing:border-box}
+.auto i:after{content:'';display:block;width:15px;height:15px;border-radius:50%;background:white}
+.auto[aria-checked=true] i{background:#2a907a}
+.auto[aria-checked=true] i:after{margin-left:auto}
+.pace{gap:4px}
+.pace button{width:46px;background:transparent;border-color:transparent;color:#b5c8ce}
+.pace button[aria-pressed=true]{color:#ffdc9f;border-color:#ac8852;background:#203944}
+.timer{align-self:center;text-align:center;font-size:13px;color:#ccdfdf}
+.bottom .gold{font-weight:700;font-size:16px}
+@media(max-height:650px){.bottom{gap:4px 8px;padding-top:2px}.options{padding-bottom:2px}}
 .gold{background:linear-gradient(#ffdfa0,#dfae68);border-color:#ffeeae;color:#182431;font-weight:bold}
 button:disabled{opacity:.53;cursor:default}
 .empty,.summary{text-align:center;padding:28px 10px}
@@ -303,7 +320,6 @@ button:disabled{opacity:.53;cursor:default}
 @media(max-height:650px){
   .field{padding-block:4px}
   .head{padding-block:3px}
-  .enemy-list{display:none}
   .legend{margin-top:3px}
   .places{margin-block:1px}
   .slot{min-height:72px;padding:2px 0}
