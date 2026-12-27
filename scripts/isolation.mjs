@@ -1,5 +1,5 @@
 import {bundle} from './apps.mjs'
-import {cpSync,mkdtempSync,rmSync,readFileSync,appendFileSync} from 'node:fs'
+import {cpSync,mkdtempSync,rmSync,readFileSync,appendFileSync,copyFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 
@@ -28,3 +28,4 @@ try{
  assert.equal(await bundle('game',root)===game,true,'Game requires lab')
  console.log('Independent game and lab verified')
 }finally{rmSync(root,{recursive:true,force:true})}
+copyFileSync('dist-sandboxes/Fellaria-Farm.html','dist/farm.html')

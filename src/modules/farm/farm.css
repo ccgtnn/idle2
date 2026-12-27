@@ -1,0 +1,28 @@
+*{box-sizing:border-box;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#092d2c;display:grid;place-items:center;height:100dvh;color:#fff6da;font:bold 16px system-ui}
+main{width:min(100vw,60dvh);height:min(100dvh,230vw);background:url(../../../art/farm/meadow.webp) center/100% 100%;position:relative;overflow:hidden;container-type:size}
+button,main>header span,small,article,#hint{background:linear-gradient(#146061,#063637);border:2px solid #efbd60;border-radius:4cqw;color:inherit;font:inherit;text-shadow:0 1px 2px #132623;box-shadow:0 3px 4px #311c1755;padding:1cqw}
+button{cursor:pointer}button:active{filter:brightness(1.3)}button:disabled{opacity:.55}
+main>header,footer{position:absolute;left:2%;width:96%;display:flex;gap:1cqw;z-index:5;font-size:4cqw}
+main>header{top:1%}main>header>*{display:flex;align-items:center;justify-content:center;flex:1;height:11cqw;white-space:nowrap}main>header button{flex:.45}
+footer{bottom:1%}footer button{flex:1;font-size:3.25cqw;line-height:1.2}footer b{display:block;color:#ffdb87;font-size:3cqw}
+i{display:inline-block;width:10cqw;aspect-ratio:1;background:url(../../../art/farm/yard.webp) no-repeat;background-size:400% 400%;vertical-align:middle;pointer-events:none}
+i.extra{background-image:url(../../../art/farm/dairy.webp);background-size:300% 300%}
+footer i{display:block;width:13cqw;margin:auto}
+.obj{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;background:none;border:0;padding:0;box-shadow:none}
+div.obj,small,#hint{pointer-events:none}
+.obj i{display:block;width:100%;filter:drop-shadow(0 4px 2px #33240c50)}
+small{position:absolute;bottom:0;left:50%;transform:translate(-50%,25%);white-space:nowrap;font-size:3cqw;padding:.3cqw 1cqw;border-radius:6cqw}
+.animal small{bottom:auto;top:-15%}
+.building{z-index:2}.building b{position:absolute;top:0;left:12%;color:#ffe67b;background:#094446;border-radius:1em;padding:0 1cqw;font-size:4cqw}
+.lv1 i{filter:drop-shadow(0 0 4px #20fcfc) saturate(1.2)}
+.lv2 i{filter:drop-shadow(0 0 6px gold) saturate(1.5);scale:1.08}
+#hint{position:absolute;bottom:16.8%;left:50%;transform:translateX(-50%);font-size:3.3cqw;max-width:98%;width:max-content;padding:1.2cqw 2cqw;text-align:center;z-index:6}
+.shade{position:absolute;inset:0;background:#06222199;backdrop-filter:blur(5px);z-index:10;display:grid;place-items:center}
+article{width:92%;max-height:94cqh;overflow:auto;padding:4cqw;font-size:3.8cqw;line-height:1.4}
+article button{width:100%;padding:2cqw;margin-top:2cqw;min-height:11cqw}h2,[role=alert]{color:#ffdc90;margin:0}
+article header,.line{display:flex;gap:2cqw;align-items:center;justify-content:space-between}
+.line div{flex:1}.line button,article header button{width:auto;min-width:11cqw}
+article>button:not(:disabled):hover{background:#99561f}
+.drop{z-index:3}.enemy{z-index:4}.drop i{animation:bob 1s infinite alternate;filter:drop-shadow(0 0 5px #fff899)}@keyframes bob{to{transform:translateY(-5%)}}
+main>header button{font:bold 5cqw sans-serif;letter-spacing:0.35cqw}

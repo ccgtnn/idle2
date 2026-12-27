@@ -1,0 +1,68 @@
+<script setup lang="ts">
+import {ref,onUnmounted,computed} from 'vue'
+import {type Site,initial,plant,collect,step,sites,buildings,stat,used,products,scare} from './index'
+import Panel from './Panel.vue'
+import Icon from './Icon.vue'
+const s=ref(initial()),tab=ref<Site|'shop'|'pause'|'win'|'road'|null>(null)
+const wheat=ref(false),message=ref(''),until=ref(0)
+let audio:AudioContext|undefined
+function note(messageText='',hz=540){
+ if(messageText){message.value=messageText;until.value=s.value.tick+22}
+ try{
+  audio??=new AudioContext()
+  const o=audio.createOscillator(),g=audio.createGain()
+  o.frequency.value=hz;g.gain.value=.045;g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.14)
+  o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.15)
+ }catch{}
+}
+const timer=setInterval(()=>{
+ if(tab.value)return
+ const before=s.value.revenue,msg=step(s.value)
+ if(msg)note(msg)
+ if(before<180&&s.value.revenue>=180)tab.value='win'
+},100)
+onUnmounted(()=>{clearInterval(timer);audio?.close()})
+const sec=(t:number)=>Math.ceil(t/10)+' с'
+const clock=computed(()=>[Math.floor(s.value.tick/600),Math.floor(s.value.tick/10)%60].map(x=>String(x).padStart(2,'0')).join(':'))
+function label(b:Site){
+ const f=s.value
+ if(b==='well')return f.refill?sec(f.refill):f.water+'/'+stat(f,b)
+ if(b==='store')return used(f)+'/'+stat(f,b)
+ if(b==='cart')return f.trip?sec(f.trip):'Рынок'
+ return f.jobs[b]?sec(f.jobs[b]!.ticks):buildings[b][0]
+}
+function pos(x:number,y:number,w:number){return {left:x+'%',top:y+'%',width:w+'%'}}
+function sow(e:PointerEvent){
+ const r=(e.currentTarget as HTMLElement).getBoundingClientRect()
+ note(plant(s.value,(e.clientX-r.left)*100/r.width,(e.clientY-r.top)*100/r.height,wheat.value))
+}
+const hint=computed(()=>{
+ const f=s.value
+ if(f.enemy)return 'Отпугни хищника! Осталось касаний · '+f.enemy.hp
+ if(until.value>f.tick)return message.value
+ if(!f.water)return f.refill?'Колодец наполняется…':'Нажми на колодец, чтобы набрать воду'
+ if(wheat.value)return 'Коснись поляны для посева пшеницы'
+ if(f.animals.some(a=>!a.food&&!a.wait)&&!f.grass.length)return 'Нужен корм · коснись поляны'
+ return f.tick<65?'Коснись поляны, чтобы вырастить траву':f.revenue>=180?'Свободная игра':'Продай товаров на 180 монет'
+})
+</script>
+<template>
+<main @pointerdown.self="sow">
+<header><span><Icon :n="14"/>{{s.money}}</span><span>{{s.revenue}}/180</span><span>{{clock}}</span><button aria-label="Пауза" @click="tab='pause'">II</button></header>
+<button v-for="b in sites" :key="b" class="obj building" :class="'lv'+s.levels[b]" :aria-label="buildings[b][0]" :style="pos(buildings[b][2],buildings[b][3],b==='store'?34:b==='cart'||b==='well'?29:23)" @click="tab=b">
+<Icon :n="buildings[b][1]"/><small>{{label(b)}}</small><b v-if="s.levels[b]">{{'★'.repeat(s.levels[b])}}</b></button>
+<div v-for="g in s.grass" class="obj" :style="pos(g.x,g.y,14)"><Icon :n="8"/></div>
+<div v-for="w in s.wheat" class="obj" :style="pos(w.x,w.y,13)"><Icon :n="22"/><small>{{sec(w.ready-s.tick)}}</small></div>
+<div v-for="a in s.animals" class="obj animal" :style="pos(a.x,a.y,a.cow?24:18)"><Icon :n="a.frame" :style="{transform:'scaleX('+a.dir+')'}"/><small v-if="a.wait">{{a.cow?'Молоко':'Яйцо'}} · {{sec(a.wait)}}</small></div>
+<button v-for="d in s.drops" :key="d.id" class="obj drop" :aria-label="products[d.item][0]" :style="pos(d.x,d.y,14)" @click="note(collect(s,d.id),820)"><Icon :n="products[d.item][2]"/><small v-if="d.expires-s.tick<50">{{sec(d.expires-s.tick)}}</small></button>
+<button v-if="s.enemy" class="obj enemy" :style="pos(56+(s.enemy.end-s.tick)/3,55,22)" @click="scare(s);note('',250)"><Icon :n="s.enemy.icon"/><small>×{{s.enemy.hp}} · {{sec(s.enemy.end-s.tick)}}</small></button>
+<div id="hint">{{hint}}</div>
+<footer>
+<button @click="wheat=!wheat"><Icon :n="wheat?22:8"/>{{wheat?'Пшеница':'Трава'}}<b>Сменить</b></button>
+<button @click="tab='shop'"><Icon :n="4"/>Животные<b>{{s.animals.length}} / 7</b></button>
+<button @click="tab='road'"><Icon :n="15"/>Развитие<b>Уровни</b></button>
+<button @click="tab='cart'"><Icon :n="2"/>Рынок<b>{{s.trip?sec(s.trip):'Продать'}}</b></button>
+</footer>
+<Panel v-if="tab" :key="tab" :tab="tab" :s="s" @road="tab='road'" @close="tab=null" @restart="s=initial();wheat=false;until=0;tab=null"/>
+</main>
+</template>
