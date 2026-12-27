@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import './vault.css'
+import {starterItems} from './starter'
 import {backpack} from '../art'
 import {computed,ref,watch,onUnmounted} from 'vue'
 import type {Progress} from './session'
@@ -11,11 +12,22 @@ import type {Hero} from '../../core/cast'
 import Inventory from './Inventory.vue'
 import Ledger from './Ledger.vue'
 import Loot from './Loot.vue'
-const props=defineProps<{progress:Progress,inside:boolean}>()
+const props=defineProps<{progress:Progress,inside:boolean,starter:boolean}>()
 const {current,reward,warning}=props.progress
 const panel=ref<HTMLDialogElement>()
 const page=ref('Предметы'),focus=ref<Item>(),historyItem=ref<Item>(),session=ref(0)
 const party=ref(false),source=ref<Source>('normal'),hero=ref<Hero>(),busy=ref(false)
+const claiming=ref(false),starterError=ref('')
+async function claim(){
+ if(busy.value||current.value?.starterClaimed)return
+ claiming.value=busy.value=true
+ starterError.value=''
+ try{
+  await props.progress.starter()
+  crew('Алтарь','ticket_normal')
+ }catch(e){starterError.value=e instanceof Error?e.message:'Не удалось получить подарок'}
+ finally{claiming.value=busy.value=false}
+}
 function crew(name:string,id?:Item){
  party.value=true
  const w=current.value?.wallet
@@ -68,8 +80,15 @@ onUnmounted(()=>clearTimeout(timer))
   <div class="vault-body">
   <p v-if="warning" role="alert">{{warning}}</p>
   <template v-if="current">
-   <Altar v-if="page==='Алтарь'" :progress="progress" :initial="source" @busy="busy=$event" @select="hero=$event;switchTo('Героини')"/>
-   <Collection :progress="progress" @busy="busy=$event" v-if="page==='Героини'" :game="current" :focus="hero" @altar="switchTo('Алтарь')"/>
+   <section v-if="starter && !current.starterClaimed && (page==='Героини'||page==='Алтарь')" class="gilt starter">
+    <h3>Стартовый подарок</h3>
+    <p>Два обычных призыва по 10 и запас для прокачки отряда</p>
+    <Loot :items="starterItems"/>
+    <button :disabled="busy" @click="claim">{{claiming?'Получаем…':'Забрать подарок'}}</button>
+    <p v-if="starterError" role="alert">{{starterError}}</p>
+   </section>
+   <Altar v-if="page==='Алтарь'" :key="source+(current.starterClaimed?1:0)" :inert="claiming" :progress="progress" :initial="source" @busy="busy=$event" @select="hero=$event;switchTo('Героини')"/>
+   <Collection :inert="claiming" :progress="progress" @busy="busy=$event" v-if="page==='Героини'" :game="current" :focus="hero" @altar="switchTo('Алтарь')"/>
    <div v-show="page==='Предметы'"><Inventory @use="crew('Алтарь',$event)" :key="session" :wallet="current.wallet" :focus="focus" @history="switchTo('История',$event)"/></div>
    <Ledger :altar="party" v-if="page==='История'" :progress="progress" :item="historyItem"/>
    <div class="gilt archive" v-show="page==='Архив'"><slot/></div>
@@ -78,6 +97,13 @@ onUnmounted(()=>clearTimeout(timer))
  </dialog>
 </template>
 <style scoped>
+.starter{text-align:center;margin-bottom:18px}
+.starter h3{font:22px Georgia;color:#ffe2a5;margin:0}
+.starter p{font-size:13px;line-height:1.35;margin:5px auto 10px;max-width:260px}
+.starter :deep(.loot){justify-content:space-evenly}
+.starter :deep(.loot div){flex-direction:column}
+.vault .starter button:not([data-item]){background:linear-gradient(#ffe3a3,#dfa955);color:#382312;border-color:#ffe7b1;font-weight:bold;width:100%;margin-top:12px}
+
 .stock{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));padding:5px 10px 10px;font-weight:650;color:#fff4d2;text-shadow:0 2px 4px black;border:0;background:radial-gradient(ellipse at 50% 85%,#09252cb8,transparent 72%)}
 .stock img{display:block;width:64px;height:64px;margin:0 auto 3px;filter:drop-shadow(0 3px 3px #031720a8)}
 .award{background:linear-gradient(155deg,#223752fa,#101b2cfa 75%);color:#fff1c6;border:1px solid #ecca85;border-radius:18px;box-shadow:0 10px 36px #00191ed9,inset 0 0 0 4px #10252a,inset 0 0 0 5px #a68b5159}

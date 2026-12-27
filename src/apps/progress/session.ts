@@ -1,3 +1,4 @@
+import {claimStarter,starterId,starterKey,type StarterReceipt} from './starter'
 import {campaignKey,type CampaignReceipt,type CampaignWin} from './campaign'
 import {completed,lastStage} from '../../core/territories'
 import {meet,meetingKey,type MeetingReceipt} from './meeting'
@@ -74,6 +75,18 @@ export function progress({name,read,now,seed,chapter,win}:Options){
     if(s.house?.level!==expected)throw Error('Уровень дома изменился')
     return manage(s,kind,at)
    })
+   current.value=outcome.state
+   return outcome.result
+  })
+  tail=job.then(()=>{},()=>{})
+  return job
+ }
+ function starter(){
+  const at=Math.floor(now())
+  const job=tail.then(async()=>{
+   if(!db||!current.value||closed)throw Error('Сохранение недоступно')
+   const op={id:starterId,signature:starterKey,revision:current.value.revision}
+   const outcome=await commit<Game,StarterReceipt>(db,read,op,s=>claimStarter(s,at))
    current.value=outcome.state
    return outcome.result
   })
@@ -216,6 +229,6 @@ export function progress({name,read,now,seed,chapter,win}:Options){
   return entries(await readOperations(db,current.value.revision))
  }
  function close(){closed=true;db?.close()}
- return {victory,defenseCopies,clearForest,current,reward,warning,load,archive,close,building,history,summon,improve,answer}
+ return {starter,victory,defenseCopies,clearForest,current,reward,warning,load,archive,close,building,history,summon,improve,answer}
 }
 export type Progress=ReturnType<typeof progress>

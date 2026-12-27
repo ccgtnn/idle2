@@ -169,7 +169,7 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
       <p v-else-if="!current">{{warning || 'Загружаем коллекцию…'}}</p>
       <div v-else-if="!owned.length" class="empty">
         <h2>Соберите отряд</h2>
-        <p>Призовите первую героиню на Алтаре. Для первого боя достаточно одной.</p>
+        <p><template v-if="!current.starterClaimed">На Алтаре вас ждёт стартовый подарок на два призыва по 10.</template><template v-else>Призовите первую героиню на Алтаре. Для первого боя достаточно одной.</template></p>
         <button class="gold" @click="$emit('crew','Алтарь')">К алтарю</button>
       </div>
       <Chapter v-else-if="mode==='map'" :cleared="cleared" @select="open" @practice="open()"/>

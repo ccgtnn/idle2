@@ -1,3 +1,4 @@
+import {claimStarter,starterId,starterKey,type StarterReceipt,type StarterState} from '../progress/starter'
 import {win} from './expedition/river'
 import {campaignKey,type CampaignReceipt} from '../progress/campaign'
 import {lastStage} from '../../core/territories'
@@ -13,7 +14,7 @@ import {credit,type Wallet} from '../../modules/inventory/wallet'
 import {validateGame,type Game,type Receipt} from '../progress/settle'
 import type {Operation} from '../progress/storage'
 
-type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:CampaignReceipt|{type:"forest"}|Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt})[]}
+type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:StarterReceipt|CampaignReceipt|{type:"forest"}|Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt})[]}
 function check(ok:unknown):asserts ok{
  if(!ok)throw Error('Копия повреждена или несовместима')
 }
@@ -38,19 +39,23 @@ function verifyHistory({current:s,operations}:Copy){
  const seen=new Set<string>(),paid:Record<string,number>={}
  let revision=s.revision-operations.length
  check(revision===0||revision===1)
- const holding:Holding&{party?:Party,meeting?:Game['meeting'],campaignStage?:number,maxReachedChapter:number}={wallet:{},maxReachedChapter:1}
+ const holding:Holding&StarterState&{party?:Party,meeting?:Game['meeting'],campaignStage?:number,maxReachedChapter:number}={wallet:{},maxReachedChapter:1}
  let forest=0
  let recent:Receipt[]=[]
  const rates:RateState={seed:1,reps:{},carry:{}}
  for(const op of [...operations].sort((a,b)=>a.revision-b.revision)){
   check(op.revision===revision++&&typeof op.id==='string'&&!seen.has(op.id))
+  seen.add(op.id)
+  if(!Array.isArray(op.result)&&op.result?.type==='starter'){
+   check(op.id===starterId&&op.signature===starterKey&&same(claimStarter(holding,op.result.at),op.result))
+   continue
+  }
   if(!Array.isArray(op.result)&&op.result?.type==='forest'){
    forest++
    check(forest<=lastStage&&op.id===(forest===1?'defense-forest-v1':'defense-stage-'+forest)&&op.signature==='defense/forest/'+forest)
    continue
   }
   check(/^[a-f0-9-]{36}$/i.test(op.id))
-  seen.add(op.id)
   if(!Array.isArray(op.result)){
    const r=op.result
    if(r?.type==='campaign'){
@@ -99,6 +104,7 @@ function verifyHistory({current:s,operations}:Copy){
   }
   recent=[...op.result,...recent].slice(0,60)
  }
+ check(holding.starterClaimed===s.starterClaimed)
  check(holding.campaignStage===s.campaignStage&&holding.maxReachedChapter===s.maxReachedChapter)
  check(forest===(s.forestStage??(s.forestCleared?1:0)))
  check(same(holding.meeting,s.meeting))
