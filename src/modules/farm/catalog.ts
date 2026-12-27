@@ -4,7 +4,7 @@ export type Basket = Partial<Record<Item,number>>
 export const products: Record<Item,[string,number,number]> = {
  egg:['Яйца',10,9], milk:['Молоко',22,19], wheat:['Пшеница',8,22],
  flour:['Мука',24,23], cheese:['Сыр',60,20], cake:['Кекс',35,10],
- bread:['Хлеб',46,3], pie:['Сырный пирог',128,10],
+ bread:['Хлеб',46,63], pie:['Сырный пирог',128,64],
  fox:['Лиса',32,43], bear:['Медведь',55,44]
 }
 export const buildings = {
@@ -12,7 +12,7 @@ export const buildings = {
  store:['Склад',1,50,15,'Мест',12,18,26],
  cart:['Повозка',2,84,15,'Груз',4,7,10],
  oven:['Пекарня',3,12,36,'Скорость, %',100,150,200],
- mill:['Мельница',24,88,36,'Скорость, %',100,150,200],
+ mill:['Мельница',61,88,36,'Скорость, %',100,150,200],
  dairy:['Сыроварня',21,12,59,'Скорость, %',100,150,200]
 } as const
 export type Site=keyof typeof buildings

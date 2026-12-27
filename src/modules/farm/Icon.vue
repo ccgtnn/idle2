@@ -1,9 +1,18 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 const props=defineProps<{n:number}>()
+const sheets=[
+ {start:61,columns:2,name:'workArt'},
+ {start:45,columns:4,name:'petArt'},
+ {start:41,columns:2,name:'cages'},
+ {start:25,columns:4,name:'herd'},
+ {start:16,columns:3,name:'extra'},
+ {start:0,columns:4,name:''}
+]
+const sheet=computed(()=>sheets.find(a=>props.n>=a.start)!)
 const pos=computed(()=>{
- const n=props.n>=45?props.n-45:props.n>=41?props.n-41:props.n>=25?props.n-25:props.n>=16?props.n-16:props.n,k=props.n>=45?4:props.n>=41?2:props.n>=16&&props.n<25?3:4
- return (n%k)*100/(k-1)+'% '+Math.floor(n/k)*(k===2?84:100)/(k-1)+'%'
+ const {start,columns:k}=sheet.value,n=props.n-start
+ return (n%k)*100/(k-1)+'% '+Math.floor(n/k)*(start===41?84:100)/(k-1)+'%'
 })
 </script>
-<template><i :class="{extra:n>=16&&n<25,herd:n>=25&&n<41,cages:n>=41&&n<45,petArt:n>=45}" :style="{backgroundPosition:pos}"/></template>
+<template><i :class="sheet.name" :style="{backgroundPosition:pos}"/></template>

@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import {ref,onUnmounted,computed} from 'vue'
 import {kinds,helpers,type Site,initial,plant,collect,step,sites,buildings,stat,used,products,arm,baitPrice,catchTap,storeCage,space,cycle,starvation,predator} from './index'
+import Effects from './Effects.vue'
+import Workshop from './Workshop.vue'
+import './motion.css'
 import Panel from './Panel.vue'
 import Icon from './Icon.vue'
 const s=ref(initial()),tab=ref<Site|'shop'|'pause'|'win'|'road'|null>(null)
+const effects=ref<InstanceType<typeof Effects>|null>(null)
+const session=ref(0)
+function perform(fn:()=>string){return effects.value?effects.value.perform(fn):fn()}
 function restart(campaign=false){
- s.value=initial(campaign);wheat.value=false;until.value=0;tab.value=null
+ session.value++;s.value=initial(campaign);wheat.value=false;until.value=0;tab.value=null
 }
 const dock=ref(false)
 const wheat=ref(false),message=ref(''),until=ref(0)
@@ -21,7 +27,7 @@ function note(messageText='',hz=540){
 }
 const timer=setInterval(()=>{
  if(tab.value)return
- const before=s.value.revenue,msg=step(s.value)
+ const before=s.value.revenue,msg=perform(()=>step(s.value))
  if(msg)note(msg)
  if(before<180&&s.value.revenue>=180)tab.value='win'
 },100)
@@ -38,7 +44,10 @@ function label(b:Site){
 function pos(x:number,y:number,w:number){return {left:x+'%',top:y+'%',width:w+'%'}}
 function sow(e:PointerEvent){
  const r=(e.currentTarget as HTMLElement).getBoundingClientRect()
- note(plant(s.value,(e.clientX-r.left)*100/r.width,(e.clientY-r.top)*100/r.height,wheat.value))
+ const x=(e.clientX-r.left)*100/r.width,y=(e.clientY-r.top)*100/r.height
+ const error=plant(s.value,x,y,wheat.value)
+ if(!error)effects.value?.add({kind:'water',icon:13,x,y})
+ note(error)
 }
 const hint=computed(()=>{
  const f=s.value
@@ -56,12 +65,13 @@ const hint=computed(()=>{
 })
 </script>
 <template>
-<main @pointerdown.self="sow">
+<main @pointerdown.self="sow" :class="{paused:!!tab}">
+<Effects ref="effects" :key="session" :farm="s"/>
 <header><span><Icon :n="14"/>{{s.money}}</span><span>{{s.revenue}}/180</span><span>{{clock}}</span><button aria-label="Пауза" @click="tab='pause'">II</button></header>
 <button v-for="b in sites" :key="b" class="obj building" :class="'lv'+s.levels[b]" :aria-label="buildings[b][0]" :style="pos(buildings[b][2],buildings[b][3],b==='store'?34:b==='cart'||b==='well'?29:23)" @click="dock=false;tab=b">
-<Icon :n="buildings[b][1]"/><small>{{label(b)}}</small><b v-if="s.levels[b]">{{'★'.repeat(s.levels[b])}}</b></button>
-<div v-for="g in s.grass" class="obj" :style="pos(g.x,g.y,14)"><Icon :n="8"/></div>
-<div v-for="w in s.wheat" class="obj" :style="pos(w.x,w.y,13)"><Icon :n="22"/><small>{{sec(w.ready-s.tick)}}</small></div>
+<Workshop :site="b" :farm="s"/><small>{{label(b)}}</small><b v-if="s.levels[b]">{{'★'.repeat(s.levels[b])}}</b></button>
+<div v-for="g in s.grass" :key="g.id" class="obj sprout" :style="pos(g.x,g.y,14)"><Icon :n="8"/></div>
+<div v-for="w in s.wheat" :key="w.id" class="obj crop" :style="pos(w.x,w.y,13)"><Icon :n="22"/><small>{{sec(w.ready-s.tick)}}</small></div>
 <div v-for="a in s.animals" :key="'animal'+a.id" class="obj animal" :class="a.mood" :style="pos(a.x,a.y,a.cow?24:18)">
  <Icon :n="a.frame" :style="{transform:'scaleX('+a.dir+')'}"/>
  <small v-if="a.mood==='flee'" class="alarm">!</small>
@@ -79,12 +89,12 @@ const hint=computed(()=>{
   <small v-if="s.pets[k]!.badge!=null">+<Icon :n="s.pets[k]!.badge!"/></small>
  </div>
 </template>
-<button v-for="d in s.drops" :key="d.id" class="obj drop" :aria-label="products[d.item][0]" :style="pos(d.x,d.y,14)" @click="note(collect(s,d.id),820)"><Icon :n="products[d.item][2]"/><small v-if="d.expires-s.tick<50">{{sec(d.expires-s.tick)}}</small></button>
+<button v-for="d in s.drops" :key="d.id" class="obj drop" :aria-label="products[d.item][0]" :style="pos(d.x,d.y,14)" @click="note(perform(()=>collect(s,d.id)),820)"><Icon :n="products[d.item][2]"/><small v-if="d.expires-s.tick<50">{{sec(d.expires-s.tick)}}</small></button>
 <button v-if="s.enemy" class="obj enemy" :style="pos(predator(s)!.x,55,22)" aria-label="Поймать зверя" @click="note(catchTap(s),250)"><Icon :n="s.enemy.icon"/><small>×{{s.enemy.hp}} · {{sec(s.enemy.end-s.tick)}}</small></button>
 <button class="obj trap" aria-label="Поставить ловушку" :disabled="s.armed||!!s.enemy" :style="pos(88,69,19)" @click="note(arm(s))">
  <Icon :n="s.armed?42:41"/><small>{{s.armed?'Готова':'Ловушка · '+baitPrice}}</small>
 </button>
-<button v-if="s.cage" class="obj cage" aria-label="Забрать клетку" :style="pos(s.cage.x,s.cage.y,21)" @click="note(storeCage(s),760)">
+<button v-if="s.cage" class="obj cage" aria-label="Забрать клетку" :style="pos(s.cage.x,s.cage.y,21)" @click="note(perform(()=>storeCage(s)),760)">
  <Icon :n="products[s.cage.kind][2]"/><small>{{sec(s.cage.end-s.tick)}}</small>
 </button>
 <div id="hint">{{hint}}</div>

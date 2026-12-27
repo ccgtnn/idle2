@@ -7,7 +7,7 @@ const emit=defineEmits<{close:[],restart:[campaign:boolean],road:[]}>()
 const error=ref(''),load=ref<Basket>({})
 function act(message:string){error.value=message;if(!message)emit('close')}
 function adjust(k:Item,d:number){load.value[k]=(load.value[k]??0)+d}
-const labels={pause:'Ферма · V0.3.3',win:'Заказ выполнен!',shop:'Животные',road:'Развитие'}
+const labels={pause:'Ферма · V0.3.4',win:'Заказ выполнен!',shop:'Животные',road:'Развитие'}
 </script>
 <template>
 <div class="shade" :class="{compact:tab in buildings||tab==='shop'}" @click.self="emit('close')">
@@ -24,10 +24,10 @@ const labels={pause:'Ферма · V0.3.3',win:'Заказ выполнен!',sh
 <button @click="emit('restart',true)">Проба кампании · начать заново</button>
 </template>
 <template v-else-if="tab==='road'">
-<p>V0.1 · Полив, куры, хищники и торговля.<br>V0.2 · Переработка, доставка и улучшения.<br>V0.3.1 · Сытость, отдых, побег от хищников и пробная миссия.<br>V0.3.2 · Ловушки, клетки и продажа хищников.<br>V0.3.3 · Кошка подбирает яйца, молоко и пшеницу по очереди. Собака задерживает хищника до конца отсчёта. Успей поймать его, иначе он уйдёт без добычи.</p>
+<p>V0.1 · Полив, куры, хищники и торговля.<br>V0.2 · Переработка, доставка и улучшения.<br>V0.3.1 · Сытость, отдых, побег от хищников и пробная миссия.<br>V0.3.2 · Ловушки, клетки и продажа хищников.<br>V0.3.3 · Кошка подбирает яйца, молоко и пшеницу по очереди. Собака задерживает хищника до конца отсчёта. Успей поймать его, иначе он уйдёт без добычи.<br>V0.3.4 · Полив, рост растений, сбор, работа зданий и поездка на рынок.</p>
 <div v-for="b in sites" :key="b" class="line"><Icon :n="buildings[b][1]"/><div>{{buildings[b][0]}} · {{s.levels[b]+1}}<br>{{buildings[b][4]}} {{buildings[b].slice(5).join(' → ')}}</div>
 <button :disabled="s.levels[b]===2" @click="act(upgrade(s,b))">{{upgrades[s.levels[b]]??'★'}}</button></div>
-<p>В планах · V0.3 анимации и погода, V0.4 сохранения, кампания и контракты.</p>
+<p>В планах · V0.3 погода, V0.4 сохранения, кампания и контракты.</p>
 </template>
 <template v-else-if="tab==='shop'">
 <div class="animals"><button @click="act(buy(s,false))"><Icon :n="4"/> Курица · 40</button>
