@@ -59,3 +59,11 @@ main>header button{font:bold 5cqw sans-serif;letter-spacing:0.35cqw}
 .compact [role=alert]{font-size:13px}
 .compact .stock{scrollbar-width:thin}
 main:has(.compact) #hint{visibility:hidden}
+i.herd{background-image:url(../../../art/farm/herd.webp)}
+.animal{transition:left .1s linear,top .1s linear}
+.animal small{top:-21%;display:flex;gap:2px;align-items:center;padding:0 5px;font-size:clamp(11px,3cqw,15px);overflow:hidden}
+.animal small i{width:19px;filter:none}
+.animal .fed{padding-bottom:3px}
+.animal em{position:absolute;left:0;bottom:0;height:3px;background:#96ed6b}
+.animal .hungry{padding:1px 3px}
+.animal .alarm{background:#a13726;color:white;font-size:14px}

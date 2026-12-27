@@ -23,4 +23,11 @@ export default async function({page,click}){
  await page.locator('footer button').nth(1).click()
  await page.getByText('Корова · 60').click()
  await page.getByText('3 / 7',{exact:true}).waitFor()
+ await button('Пауза').click()
+ await button('Проба кампании · начать заново').click()
+ await page.locator('.animal .fed').first().waitFor()
+ assert.equal(await page.locator('.animal').count(),2)
+ await button('Пауза').click()
+ await button('Заново · свободная игра').click()
+ assert.equal(await page.locator('.alarm').count(),0)
 }

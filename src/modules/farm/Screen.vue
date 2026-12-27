@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import {ref,onUnmounted,computed} from 'vue'
-import {type Site,initial,plant,collect,step,sites,buildings,stat,used,products,scare} from './index'
+import {type Site,initial,plant,collect,step,sites,buildings,stat,used,products,scare,cycle,starvation,predator} from './index'
 import Panel from './Panel.vue'
 import Icon from './Icon.vue'
 const s=ref(initial()),tab=ref<Site|'shop'|'pause'|'win'|'road'|null>(null)
+function restart(campaign=false){
+ s.value=initial(campaign);wheat.value=false;until.value=0;tab.value=null
+}
 const dock=ref(false)
 const wheat=ref(false),message=ref(''),until=ref(0)
 let audio:AudioContext|undefined
@@ -41,9 +44,12 @@ const hint=computed(()=>{
  const f=s.value
  if(f.enemy)return 'Отпугни хищника! Осталось касаний · '+f.enemy.hp
  if(until.value>f.tick)return message.value
+ if(f.campaign&&!f.animals.length)return 'Купи животное или выращивай пшеницу'
+ if(f.campaign&&f.animals.some(a=>a.hunger>=starvation-150))return 'Срочно вырасти траву! Животные голодают'
  if(!f.water)return f.refill?'Колодец наполняется…':'Нажми на колодец, чтобы набрать воду'
  if(wheat.value)return 'Коснись поляны для посева пшеницы'
- if(f.animals.some(a=>!a.food&&!a.wait)&&!f.grass.length)return 'Нужен корм · коснись поляны'
+ if(f.animals.some(a=>!a.food&&!a.satiety)&&!f.grass.length)return 'Нужен корм · коснись поляны'
+ if(f.campaign)return 'Проба кампании · корми животных вовремя'
  return f.tick<65?'Коснись поляны, чтобы вырастить траву':f.revenue>=180?'Свободная игра':'Продай товаров на 180 монет'
 })
 </script>
@@ -54,9 +60,19 @@ const hint=computed(()=>{
 <Icon :n="buildings[b][1]"/><small>{{label(b)}}</small><b v-if="s.levels[b]">{{'★'.repeat(s.levels[b])}}</b></button>
 <div v-for="g in s.grass" class="obj" :style="pos(g.x,g.y,14)"><Icon :n="8"/></div>
 <div v-for="w in s.wheat" class="obj" :style="pos(w.x,w.y,13)"><Icon :n="22"/><small>{{sec(w.ready-s.tick)}}</small></div>
-<div v-for="a in s.animals" class="obj animal" :style="pos(a.x,a.y,a.cow?24:18)"><Icon :n="a.frame" :style="{transform:'scaleX('+a.dir+')'}"/><small v-if="a.wait">{{a.cow?'Молоко':'Яйцо'}} · {{sec(a.wait)}}</small></div>
+<div v-for="a in s.animals" :key="'animal'+a.id" class="obj animal" :class="a.mood" :style="pos(a.x,a.y,a.cow?24:18)">
+ <Icon :n="a.frame" :style="{transform:'scaleX('+a.dir+')'}"/>
+ <small v-if="a.mood==='flee'" class="alarm">!</small>
+ <small v-else-if="a.satiety" class="fed">
+  <Icon :n="a.cow?19:9"/>{{sec((a.satiety-1)%cycle(a.cow)+1)}}
+  <em :style="{width:(a.satiety*50/cycle(a.cow))+'%'}"/>
+ </small>
+ <small v-else-if="!a.food||s.campaign" class="hungry" :class="{alarm:s.campaign&&a.hunger>=starvation-150}">
+  <Icon :n="8"/>{{s.campaign?sec(starvation-a.hunger):''}}
+ </small>
+</div>
 <button v-for="d in s.drops" :key="d.id" class="obj drop" :aria-label="products[d.item][0]" :style="pos(d.x,d.y,14)" @click="note(collect(s,d.id),820)"><Icon :n="products[d.item][2]"/><small v-if="d.expires-s.tick<50">{{sec(d.expires-s.tick)}}</small></button>
-<button v-if="s.enemy" class="obj enemy" :style="pos(56+(s.enemy.end-s.tick)/3,55,22)" @click="scare(s);note('',250)"><Icon :n="s.enemy.icon"/><small>×{{s.enemy.hp}} · {{sec(s.enemy.end-s.tick)}}</small></button>
+<button v-if="s.enemy" class="obj enemy" :style="pos(predator(s)!.x,55,22)" @click="scare(s);note('',250)"><Icon :n="s.enemy.icon"/><small>×{{s.enemy.hp}} · {{sec(s.enemy.end-s.tick)}}</small></button>
 <div id="hint">{{hint}}</div>
 <footer>
 <button @click="wheat=!wheat"><Icon :n="wheat?22:8"/>{{wheat?'Пшеница':'Трава'}}<b>Сменить</b></button>
@@ -64,6 +80,6 @@ const hint=computed(()=>{
 <button @click="tab='road'"><Icon :n="15"/>Развитие<b>Уровни</b></button>
 <button @click="dock=true;tab='cart'"><Icon :n="2"/>Рынок<b>{{s.trip?sec(s.trip):'Продать'}}</b></button>
 </footer>
-<Panel v-if="tab" :key="tab" :dock="dock && tab==='cart'" :tab="tab" :s="s" @road="tab='road'" @close="tab=null" @restart="s=initial();wheat=false;until=0;tab=null"/>
+<Panel v-if="tab" :key="tab" :dock="dock && tab==='cart'" :tab="tab" :s="s" @road="tab='road'" @close="tab=null" @restart="restart"/>
 </main>
 </template>
