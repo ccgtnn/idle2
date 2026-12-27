@@ -24,8 +24,19 @@ export function initialGame(rows:Diary,seed:number):Game{
  return {version:2,migrated:true,revision:0,frozen:false,rows,limits,maxReachedChapter:balance.startChapter,
   rates:{seed,carry:{},reps:{}},wallet:{},recent:[]}
 }
+export function newRun(previous:Game,seed:number):Game{
+ const next=initialGame([],seed)
+ next.rows=previous.rows
+ // Keep identities and high-water marks, even for deleted or edited entries.
+ const {paid,baseline,...ids}=previous.limits
+ const carried={...baseline}
+ for(const [key,n] of Object.entries(paid))carried[key]=Math.max(carried[key]??0,n)
+ next.limits={...ids,baseline:carried,paid:{}}
+ return next
+}
 export function validateGame(s:Game,today:string){
  decode(encode(s.rows),today)
+ if(s.generation!==undefined&&(typeof s.generation!=='string'||!/^[a-f0-9-]{36}$/i.test(s.generation)))throw Error('Повреждён идентификатор игры')
  if(s.starterClaimed!==undefined&&s.starterClaimed!==true)throw Error('Повреждена запись стартового подарка')
  if(s.forestCleared!==undefined&&s.forestCleared!==true)throw Error('Повреждён прогресс обороны')
  if(s.forestStage!==undefined&&(!s.forestCleared||!Number.isInteger(s.forestStage)||s.forestStage<1||s.forestStage>lastStage))

@@ -3,6 +3,7 @@ import { example, validate, version, type Input, type Team } from '../../../modu
 import { roster } from '../../../modules/heroes'
 import type { Party } from '../../progress/recruit'
 
+export const formationKey='idle2.game.formation.v1'
 export type Book = Party['book']
 export type Formation = (Hero|null)[]
 const empty = (): Formation => [null,null,null,null,null]

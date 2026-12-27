@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import Expedition from './expedition/Expedition.vue'
 import ForestDefense from './defense/ForestDefense.vue'
+import Notifications from './Notifications.vue'
+import Reset from './Reset.vue'
 import Install from './Install.vue'
 import {ref,computed,onUnmounted} from 'vue'
 import {terminal,backpack} from '../art'
@@ -38,9 +40,9 @@ const available=computed(()=>{
 const emit=defineEmits<{open:[],crew:[name:'Алтарь'|'Героини'],stock:[item?:typeof resources[number]]}>()
 const resources=['gold','xp','essence','crystals'] as const
 const tabs=[[house,'Поселение'],[heroes,'Героини'],[planet,'Поход'],[map,'Окрестности'],[backpack,'Инвентарь']]
-const tools=[[events,'События'],[mail,'Почта'],[quests,'Задания'],[settings,'Настройки']]
+const tools=[[events,'События'],[mail,'Уведомления'],[quests,'Задания'],[settings,'Настройки']]
 const buildings=[[house,'Главный дом'],[research,'Исследования'],[tavern,'Таверна'],[backpack,'Склад'],[summon,'Алтарь'],[map,'Огород']]
-const notes:Record<string,string>={'Таверна':'Место для встреч с героинями.','Исследования':'Исследования поселения.','Огород':'Здесь можно будет выращивать урожай.','Почта':'Новых писем нет.','Настройки':'Полный архив игры доступен в запасах.','События':'Сейчас нет активных событий.','Задания':'Запиши дело в Pip-Boy, чтобы получить награду.'}
+const notes:Record<string,string>={'Таверна':'Место для встреч с героинями.','Исследования':'Исследования поселения.','Огород':'Здесь можно будет выращивать урожай.','Настройки':'Полный архив игры доступен в запасах.','События':'Сейчас нет активных событий.','Задания':'Запиши дело в Pip-Boy, чтобы получить награду.'}
 const page=ref(''),visible=ref(true)
 function go(n:string){
  if(n==='Героини'||n==='Алтарь')return emit('crew',n)
@@ -54,7 +56,7 @@ function go(n:string){
  <div id="hud" v-show="visible">
  <header><button id="profile" @click="go('Настройки')" aria-label="Настройки профиля"><span class="portrait" aria-hidden="true"></span><small>Ур. 1</small></button>
  <div id="funds"><button v-for="k of resources" :key="k" :aria-label="catalog[k][0]+' '+(wallet?.[k]??0)" @click="emit('stock',k)"><i :style="icon(k)"/>{{wallet?compact(wallet[k]??0):'—'}}</button></div></header>
- <aside id="tools"><button v-for="[src,n] of tools" :key="n" @click="go(n)"><img :src="src" alt="">{{n}}</button></aside>
+ <aside id="tools"><button v-for="[src,n] of tools" :key="n" @click="go(n)"><img :src="src" alt="">{{n}}<b v-if="n==='Уведомления'&&progress.current.value&&!progress.current.value.starterClaimed" class="unread" aria-hidden="true">1</b></button></aside>
  <button id="talk" v-if="progress.current.value" aria-label="Поговорить с Селестией" @click="talking=true">
   <img :src="portrait('cel')??cel" style="object-position:50% 0" alt=""><span>Селестия</span>
  </button>
@@ -72,15 +74,17 @@ function go(n:string){
  <div class="bar"><button aria-label="Назад" @click="page=buildings.some(a=>a[1]===page)?'Поселение':''">‹</button>{{page}}</div>
  <div id="content">
  <template v-if="page==='Поселение'"><button class="line" v-for="[src,n] of buildings" :key="n" @click="go(n)"><img :src="src" alt="">{{n}}<small v-if="n===buildings[0][1]">{{progress.current.value?.house?'Ур. '+progress.current.value.house.level:'Построить'}}</small></button></template>
+ <Notifications v-else-if="page==='Уведомления'" :progress="progress" @altar="emit('crew','Алтарь')"/>
  <House v-else-if="page===buildings[0][1]" :progress="progress" :now="now" :image="house" :away="away"/>
  <template v-else><p>{{notes[page]}}</p>
  <Install v-if="page==='Настройки'"/>
  <button v-if="page==='Настройки'" @click="emit('stock')">Запасы и архив</button>
+ <Reset v-if="page==='Настройки'" :progress="progress"/>
  <button v-if="page==='Задания'" @click="emit('open')">Pip-Boy</button></template>
  </div></template>
  </section>
 </main>
-<Expedition v-if="page==='Поход'" :progress="progress" @close="page=''" @crew="emit('crew',$event)"/>
+<Expedition v-if="page==='Поход'" :progress="progress" @close="page=''" @notifications="go('Уведомления')" @crew="emit('crew',$event)"/>
 <Meeting v-if="talking" :progress="progress" @close="talking=false"/>
 </template>
 <style scoped src="./home.css"></style>

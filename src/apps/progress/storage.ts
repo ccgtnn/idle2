@@ -26,7 +26,7 @@ function transact<T>(db:IDBDatabase,keys:string[],work:(store:IDBObjectStore,val
   tx.onabort=()=>reject(reason??tx.error??Error('Запись прервана'))
  })
 }
-export type Snapshot={version:2,migrated:true,revision:number,frozen:boolean}
+export type Snapshot={generation?:string,version:2,migrated:true,revision:number,frozen:boolean}
 type Source=()=>string|null
 export const conflict='Старая версия изменила дневник. Сохраните обе копии для сверки.'
 function check(s:Snapshot){
@@ -62,7 +62,7 @@ export function readCurrent<S extends Snapshot>(db:IDBDatabase,read:Source){
   return current as S
  },false,'readonly')
 }
-export type Operation={id:string,revision:number,signature:string}
+export type Operation={generation?:string,id:string,revision:number,signature:string}
 export function commit<S extends Snapshot,R>(db:IDBDatabase,read:Source,op:Operation,apply:(s:S)=>R){
  if(!op.id)throw Error('Нет ID операции')
  return transact(db,['backup','current','op/'+op.id],(store,[backup,state,previous])=>{
@@ -70,6 +70,7 @@ export function commit<S extends Snapshot,R>(db:IDBDatabase,read:Source,op:Opera
   check(s)
   if(!backup?.completed||read()!==backup.source)throw Error(conflict)
   if(s.frozen)throw Error('Запись остановлена для отката')
+  if(s.generation!==op.generation)throw Error('Игра начата заново. Обновите страницу.')
   if(previous){
    if(previous.signature!==op.signature)throw Error('Другие данные для того же ID операции')
    return {state:s,result:previous.result as R,replay:true}
@@ -83,6 +84,23 @@ export function commit<S extends Snapshot,R>(db:IDBDatabase,read:Source,op:Opera
   return {state:s,result,replay:false}
  })
 }
+// Keep the original diary backup. Retire only the game journal, atomically with the new state.
+export function restart<S extends Snapshot>(db:IDBDatabase,read:Source,expected:S,create:(s:S)=>S){
+ return transact(db,['backup','current'],(store,[backup,state])=>{
+  const s:S=state
+  check(s)
+  if(!backup?.completed||read()!==backup.source)throw Error(conflict)
+  if(s.frozen||s.revision!==expected.revision||s.generation!==expected.generation)
+   throw Error('Прогресс изменился. Обновите страницу перед сбросом.')
+  const next=create(s)
+  next.generation=crypto.randomUUID()
+  store.delete(IDBKeyRange.bound('op/','op/\uffff'))
+  store.put(next,'current')
+  if(read()!==backup.source)throw Error(conflict)
+  return next
+ })
+}
+
 export function snapshot<S extends Snapshot>(db:IDBDatabase,freeze=false){
  return transact(db,['backup','current'],(store,[backup,current,operations])=>{
   check(current)
@@ -102,6 +120,7 @@ export function install<S extends Snapshot>(db:IDBDatabase,read:Source,empty:(st
   if(!backup?.completed||backup.source!==null||read()!==null||ops.length||!empty(local))
    throw Error('В профиле уже есть данные. Выберите пустой профиль.')
   const incoming={...copy.current,revision:Math.max(copy.current.revision,1)}
+  if(local.generation)incoming.generation=crypto.randomUUID()
   for(const op of copy.operations)store.add(op,'op/'+op.id)
   store.put({...backup,importSource:copy.backup.importSource??copy.backup.source},'backup')
   store.put(incoming,'current')
@@ -111,13 +130,13 @@ export function install<S extends Snapshot>(db:IDBDatabase,read:Source,empty:(st
 
 
 // Read only receipts. Do not return personal rows or the migration backup.
-export function readOperations<T>(db:IDBDatabase,revision:number){
+export function readOperations<T>(db:IDBDatabase,revision:number,generation?:string){
  return new Promise<T[]>((resolve,reject)=>{
   const tx=db.transaction('records','readonly')
   const store=tx.objectStore('records')
   const state=store.get('current')
   const ops=store.getAll(IDBKeyRange.bound('op/','op/\uffff'))
-  tx.oncomplete=()=>state.result?.revision===revision?resolve(ops.result):
+  tx.oncomplete=()=>state.result?.revision===revision&&state.result.generation===generation?resolve(ops.result):
    reject(Error('Обновите игру, чтобы увидеть изменения другой вкладки.'))
   tx.onabort=()=>reject(Error('Не удалось прочитать историю.'))
  })

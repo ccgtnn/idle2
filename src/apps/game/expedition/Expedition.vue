@@ -8,13 +8,13 @@ import { roster, starLabel, starColor } from '../../../modules/heroes'
 import { Fight, catalog } from '../../../modules/battle'
 import Player from '../../../modules/battle/Player.vue'
 import type { Progress } from '../../progress/session'
-import { arrange, encounters, place, restore, teamOf, training, type Book, type Formation } from './formation'
+import { arrange, encounters, formationKey, place, restore, teamOf, training, type Book, type Formation } from './formation'
 
 import Chapter from './Chapter.vue'
 import { challenge, ending, point, rewardText, route } from './river'
 
 const props = defineProps<{progress:Progress}>()
-const emit = defineEmits<{close:[]; crew:[name:'Героини'|'Алтарь']}>()
+const emit = defineEmits<{close:[]; notifications:[]; crew:[name:'Героини'|'Алтарь']}>()
 const panel = ref<HTMLDialogElement>()
 const { current, warning } = props.progress
 const book = computed<Book>(()=>current.value?.party?.book ?? {})
@@ -22,7 +22,6 @@ const owned = computed(()=>castIds.filter(id=>book.value[id]))
 const query = ref('')
 const choices = computed(()=>owned.value.filter(id=>
   [roster[id].name,roster[id].combatRole,roster[id].rarity].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())))
-const preference = 'idle2.game.formation.v1'
 const storageError = ref(false)
 const slots = ref<Formation>([null,null,null,null,null])
 const selected = ref(-1)
@@ -80,7 +79,7 @@ onMounted(()=>panel.value?.showModal())
 watch(owned, ids=>{
   if (!ids.length) return
   let saved:unknown
-  try { saved = JSON.parse(localStorage.getItem(preference) ?? 'null') }
+  try { saved = JSON.parse(localStorage.getItem(formationKey) ?? 'null') }
   catch { saved = null }
   const loaded = restore(book.value,saved)
   slots.value = loaded.some(Boolean) || (Array.isArray(saved) && saved.length===5 && saved.every(v=>v===null))
@@ -95,7 +94,7 @@ function update(next:Formation) {
   error.value = ''
   fight.value = undefined
   try {
-    localStorage.setItem(preference,JSON.stringify(next))
+    localStorage.setItem(formationKey,JSON.stringify(next))
     storageError.value = false
   } catch { storageError.value = true }
 }
@@ -169,8 +168,9 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
       <p v-else-if="!current">{{warning || 'Загружаем коллекцию…'}}</p>
       <div v-else-if="!owned.length" class="empty">
         <h2>Соберите отряд</h2>
-        <p><template v-if="!current.starterClaimed">На Алтаре вас ждёт стартовый подарок на два призыва по 10.</template><template v-else>Призовите первую героиню на Алтаре. Для первого боя достаточно одной.</template></p>
-        <button class="gold" @click="$emit('crew','Алтарь')">К алтарю</button>
+        <p><template v-if="!current.starterClaimed">В уведомлениях вас ждёт стартовый подарок на два призыва по 10.</template><template v-else>Призовите первую героиню на Алтаре. Для первого боя достаточно одной.</template></p>
+        <button v-if="!current.starterClaimed" class="gold" @click="$emit('notifications')">К уведомлениям</button>
+        <button :class="{gold:current.starterClaimed}" @click="$emit('crew','Алтарь')">К алтарю</button>
       </div>
       <Chapter v-else-if="mode==='map'" :cleared="cleared" @select="open" @practice="open()"/>
       <template v-else>
@@ -294,7 +294,7 @@ button:disabled{opacity:.53;cursor:default}
 .empty,.summary{text-align:center;padding:28px 10px}
 .empty{min-height:100%;padding-top:25dvh;text-shadow:0 2px 4px #000}
 .empty p{background:#061f2ad9;padding:16px;border-radius:14px;color:#fff4da}
-.empty button{width:60%}
+.empty button{width:68%;margin-bottom:10px}
 .results{margin:16px 12px}
 .results h3{font:18px Georgia;margin:0 0 10px;color:#ffda98}
 .columns{display:grid;grid-template-columns:1.4fr repeat(3,1fr);padding:7px 0;border-bottom:1px solid #28424b;font-size:clamp(11px,3.5cqw,14px);text-align:right;gap:3px;overflow-wrap:anywhere}
