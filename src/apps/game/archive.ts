@@ -1,3 +1,5 @@
+import {completed,lastStage} from '../../core/territories'
+import {validateMastery,type Mastery} from '../../core/forest-mastery'
 import {meet,meetingKey,type MeetingReceipt} from '../progress/meeting'
 import {train,trainingKey,type Training} from '../progress/training'
 import {recruit,signature,type Party,type Recruitment} from '../progress/recruit'
@@ -10,7 +12,7 @@ import {credit,type Wallet} from '../../modules/inventory/wallet'
 import {validateGame,type Game,type Receipt} from '../progress/settle'
 import type {Operation} from '../progress/storage'
 
-type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt})[]}
+type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt|{type:'forest'}|{type:'forestMastery',data:Mastery}})[]}
 function check(ok:unknown):asserts ok{
  if(!ok)throw Error('Копия повреждена или несовместима')
 }
@@ -37,12 +39,26 @@ function verifyHistory({current:s,operations}:Copy){
  check(revision===0||revision===1)
  const holding:Holding&{party?:Party,meeting?:Game['meeting']}={wallet:{}}
  let recent:Receipt[]=[]
+ let forestStage=0,mastery:Mastery|undefined
  const rates:RateState={seed:1,reps:{},carry:{}}
  for(const op of [...operations].sort((a,b)=>a.revision-b.revision)){
-  check(op.revision===revision++&&typeof op.id==='string'&&/^[a-f0-9-]{36}$/i.test(op.id)&&!seen.has(op.id))
+  const forest=!Array.isArray(op.result)&&op.result?.type==='forest'
+  check(op.revision===revision++&&typeof op.id==='string'&&(forest||/^[a-f0-9-]{36}$/i.test(op.id))&&!seen.has(op.id))
   seen.add(op.id)
   if(!Array.isArray(op.result)){
    const r=op.result
+   if(r?.type==='forest'){
+    const stage=forestStage+1
+    check(stage<=lastStage&&op.id===(stage===1?'defense-forest-v1':'defense-stage-'+stage)&&op.signature==='defense/forest/'+stage)
+    forestStage=stage
+    continue
+   }
+   if(r?.type==='forestMastery'){
+    const data=validateMastery(r.data)
+    check(op.signature==='defense/mastery/'+JSON.stringify(data)&&(!mastery||mastery.best.every((n,i)=>n<=data.best[i])))
+    mastery=data
+    continue
+   }
    if(r?.type==='meeting'){
     check(op.signature===meetingKey(r.answer,r.at))
     check(same(meet(holding,r.answer,r.at),r))
@@ -83,6 +99,7 @@ function verifyHistory({current:s,operations}:Copy){
   }
   recent=[...op.result,...recent].slice(0,60)
  }
+ check(forestStage===completed(s)&&same(mastery,s.forestMastery))
  check(same(holding.meeting,s.meeting))
  check(same(holding.party,s.party)&&same(holding.house,s.house)&&same(holding.wallet,s.wallet)&&same(recent,s.recent)&&same(paid,s.limits.paid))
  check(same(rates.reps,s.rates.reps)&&same(rates.carry,s.rates.carry))

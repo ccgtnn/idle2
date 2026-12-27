@@ -1,3 +1,4 @@
+import {validateMastery,type Mastery} from '../../core/forest-mastery'
 import {lastStage} from '../../core/territories'
 import type {Encounter} from '../../modules/bonds'
 import {validateMeeting} from './meeting'
@@ -15,7 +16,7 @@ export type Receipt=Fact&ReturnType<typeof quote>&{
  from:number,at:number,day:string,chapter:number,rate:string,operation:string,revision:number
 }
 export type Game=Snapshot&{
- forestCleared?:true,forestStage?:number,meeting?:Encounter,party?:Party,house?:Building,rows:Diary,limits:Limits,maxReachedChapter:number,rates:RateState,wallet:Wallet,recent:Receipt[]
+ forestCleared?:true,forestStage?:number,forestMastery?:Mastery,meeting?:Encounter,party?:Party,house?:Building,rows:Diary,limits:Limits,maxReachedChapter:number,rates:RateState,wallet:Wallet,recent:Receipt[]
 }
 export function initialGame(rows:Diary,seed:number):Game{
  const limits=emptyLimits()
@@ -28,6 +29,7 @@ export function validateGame(s:Game,today:string){
  if(s.forestCleared!==undefined&&s.forestCleared!==true)throw Error('Повреждён прогресс обороны')
  if(s.forestStage!==undefined&&(!s.forestCleared||!Number.isInteger(s.forestStage)||s.forestStage<1||s.forestStage>lastStage))
   throw Error('Повреждён этап обороны')
+ if(s.forestMastery!==undefined)validateMastery(s.forestMastery)
  validateParty(s.party)
  validateMeeting(s)
  validateHouse(s.house)

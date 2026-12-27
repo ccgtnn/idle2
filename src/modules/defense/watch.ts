@@ -1,52 +1,60 @@
 import {start,pads,type Battle,type Hero} from './classic'
 import {defenders} from './roster'
+import {packGraph,unpackGraph,validBattle,validStage} from './checkpoint'
 import {orders,copyLimit,passive,createWorld,placeUnit,sellUnit,buyRank,rankPrice,canRank,radius,startWave,advance} from './engine'
 export {defenders,passive}
 export const watchWaves=orders.map(row=>Array.from(row,Number))
-export type Mastery={best:number[],ranks:number[]}
-export const points=(p:Mastery)=>Math.floor(p.best[0]/2)+Math.floor(p.best[1]/10)
-export const spare=(p:Mastery)=>points(p)-p.ranks.reduce((x,y)=>x+y,0)
-export const available=(p:Mastery,i:number)=>i%3===0||p.ranks[i-1]>=2
-export function readMastery(raw?:Partial<Mastery>|null):Mastery{
- const p={best:[0,0],ranks:Array<number>(9).fill(0)}
- if(!Array.isArray(raw?.best)||raw.best.length!==2||!raw.best.every(n=>Number.isInteger(n)&&n>=0&&n<=30))return p
- p.best=raw.best.slice()
- if(Array.isArray(raw.ranks)&&raw.ranks.length===9){
-  const q={best:p.best,ranks:raw.ranks.slice()}
-  if(q.ranks.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=3&&(!n||available(q,i)))&&spare(q)>=0)return q
- }
- return p
-}
-export function learn(p:Mastery,i:number){
- if(!available(p,i)||spare(p)<=0||!(p.ranks[i]<3))return false
- p.ranks[i]++
- return true
-}
+import {readMastery,type Mastery} from '../../core/forest-mastery'
+export {readMastery,validateMastery,available,spare,points,learn,type Mastery} from '../../core/forest-mastery'
 export function record(p:Mastery,run:Watch){
- const cleared=run.view.phase==='won'?30:run.view.phase==='ready'?run.view.wave:0
+ const cleared=run.view.phase==='won'?30:run.view.phase==='ready'?run.view.wave:Math.max(0,run.view.wave-1)
  if(run.test||cleared<=p.best[run.mode])return false
  p.best[run.mode]=cleared
  return true
 }
 export type Recruit=Hero&{i:number}
 type Post={i:number,l:number[],paid:number,last:number,shots:number,acid:number,wait:number,damage:number}
-type World=Omit<ReturnType<typeof createWorld>,'units'|'enemies'|'fx'|'phase'|'traps'|'lines'>&{
+type World=Omit<ReturnType<typeof createWorld>,'units'|'enemies'|'fx'|'phase'|'traps'|'lines'|'zones'>&{
  units:(Post|null)[],enemies:Battle['enemies'],fx:Battle['fx'],phase:Battle['phase'],
- traps:{x:number,y:number}[],lines:{x:number,y:number,tx?:number,ty?:number,age:number,color:string,r?:number}[]
+ traps:{x:number,y:number}[],zones:{d:number,r:number,kind:string}[],lines:{x:number,y:number,tx?:number,ty?:number,age:number,color:string,r?:number}[]
 }
 // Use a separate render state so Vue and sprite timers never mutate simulation entities.
 export class Watch{
  declare readonly team:Recruit[]
  declare readonly test:boolean
  declare readonly mode:0|1
+ declare readonly stage:number
  declare readonly view:Battle
  declare readonly world:World
- constructor(team:Recruit[],progress:Mastery,mode:0|1=0,test=false,wave=1){
-  this.team=team;this.mode=mode;this.test=test
-  if(!Number.isInteger(wave)||wave<1||wave>30||(!test&&wave!==1))throw Error('Недоступная волна')
-  this.world=createWorld(team.map(h=>h.i),test,wave,readMastery(progress).ranks,mode)
-  this.view=start(team)
+ constructor(team:Recruit[],progress:Mastery,mode:0|1=0,test=false,wave=1,stage=1,restored?:World){
+  this.team=team;this.mode=mode;this.test=test;this.stage=stage
+  if(!validStage(stage)||!Number.isInteger(wave)||wave<1||wave>30||(!test&&wave!==1))throw Error('Недоступная волна')
+  this.world=restored??createWorld(team.map(h=>h.i),test,wave,readMastery(progress).ranks,mode,stage)
+  this.world.team=team.map(h=>h.i)
+  this.view=start(team,stage)
   this.sync()
+ }
+ checkpoint(){
+  if(this.test)throw Error('Тестовый бой не сохраняется')
+  return packGraph({version:1,stage:this.stage,mode:this.mode,world:this.world})
+ }
+ static resume(raw:string,team:Recruit[],stage:number){
+  const {version,stage:s,mode,world:w}=unpackGraph(raw) as any
+  if(version!==1||s!==stage||w?.stage!==stage||w.test!==false||w.level!==mode||(mode!==0&&mode!==1)||
+   !validBattle(w,30)||w.wave<1||!Number.isSafeInteger(w.t)||w.t<0||!Number.isSafeInteger(w.clock)||w.clock<0||
+   !Array.isArray(w.skill)||w.skill.length!==9||w.skill.some((n:any)=>!Number.isInteger(n)||n<0||n>3)||
+   !Array.isArray(w.traps)||!Array.isArray(w.lines)||!Array.isArray(w.zones))throw Error('Некорректный снимок дозора')
+  const counts=new Map<number,number>()
+  for(const p of w.units){
+   if(p===null)continue
+   const h=team.find(h=>h.i===p.i)
+   if(!h||!Array.isArray(p.l)||p.l.length!==2||p.l.some((n:any)=>!Number.isInteger(n)||n<0||n>5)||Math.min(...p.l)>2)
+    throw Error('Изменилась коллекция или ветки')
+   const count=(counts.get(p.i)??0)+1
+   if(count>Math.min(h.copies,copyLimit(h.i)))throw Error('Изменилась коллекция')
+   counts.set(p.i,count)
+  }
+  return new Watch(team,readMastery(),mode,false,1,stage,w)
  }
  free(h:Recruit){
   return Math.min(h.copies,copyLimit(h.i))-this.world.units.filter(p=>p?.i===h.i).length

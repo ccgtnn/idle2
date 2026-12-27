@@ -7,9 +7,9 @@ const rankPrice = (e: any, A: any) => Math.round(u[e.i].cost * (e.i === 8 && A =
 const radius = (e: any) => u[e.i].r * (1 + .02 * (e.skill?.[8] || 0)) * (1 + (e.ext || 0)) * (1 + (e.scope || 0)) * (e.i === 30 && e.l[1] ? (e.l[1] >= 3 ? 1.25 : 1.10) : 1) * (e.i === 10 && e.l[0] >= 3 ? 1.25 : e.i === 1 && e.l[0] >= 5 ? 5 : e.i === 1 && e.l[0] >= 3 ? 1.35 : e.i === 7 && e.l[0] >= 3 ? 1.3 : e.i === 0 && e.l[0] ? 1.12 : 1)
 const copyLimit = (e: any) => [7, 8, 9, 16, 17, 18, 19, 27, 28, 29, 36, 37, 38, 39, 44, 45, 46, 47, 48, 49, 51, 54, 55, 56, 58, 59, 60, 61, 64, 65, 66, 67, 68].includes(e) ? 1 : 2
 const canRank = (e: any, A: any) => e.l[A] < 5 && (e.l[A] < 2 || e.l[1 - A] < 3);
-function createWorld(e: any, A = false, t = 1, ranks: number[] = [], level = 0) {
+function createWorld(e: any, A = false, t = 1, ranks: number[] = [], level = 0, stage = 1) {
     const skill = Array.from({ length: 9 }, (_: any, i: any) => ranks[i] || 0);
-    return { team: [...e], skill, level, shield: skill[6], test: A, wave: t, phase: "ready" as const, gold: A ? 3e3 : 200 + 10 * skill[0], lives: 20, t: 0, clock: 0, spawn: 0, units: Array(10).fill(null), enemies: [], traps: [], zones: [], fx: [], lines: [], kills: 0, bonus: 0, seq: 0, combos: 0, breach: false, report: "", id: 0 };
+    return { team: [...e], skill, level, stage, shield: skill[6], test: A, wave: t, phase: "ready" as const, gold: A ? 3e3 : 200 + 10 * skill[0], lives: 20, t: 0, clock: 0, spawn: 0, units: Array(10).fill(null), enemies: [], traps: [], zones: [], fx: [], lines: [], kills: 0, bonus: 0, seq: 0, combos: 0, breach: false, report: "", id: 0 };
 }
 function placeUnit(e: any, A: any, t: any) {
     return !O[A] || e.units[A] || !e.team.includes(t) || e.gold < u[t].cost || e.units.filter((f: any) => f?.i === t).length >= copyLimit(t) ? false : (e.gold -= u[t].cost, e.units[A] = { ...O[A], skill: e.skill, low: !u[t].key.startsWith("SSR"), p: A, i: t, l: [0, 0], paid: u[t].cost, shots: 0, wait: 0, acid: 0, echo: 0, streak: 0, full: e.phase === "ready", credit: 0, damage: 0, target: 0, focus: 0, last: -1e6 }, true);
@@ -68,7 +68,7 @@ function startWave(e: any) {
     return true;
 }
 function spawnBug(e: any, A: any, t = 0) {
-    let f = Math.round(IA[A] * (1 + Math.max(0, e.wave - 6) * .014 + e.level * (.09 + .009 * e.wave)) * (A === 6 ? (e.wave === 10 ? .24 : e.wave === 20 ? .48 : .82) : 1 + Math.max(0, e.wave - 17) * .025) * (1 + (e.wave - 1) * 0.22)), c: any = { ...Z(t), d: t, k: A, id: ++e.id, max: f, hp: f, stop: 0, slow: 0, ice: 0, fire: 0, venom: 0, dose: 0, acid: 0, guard: 0, dead: false, shield: A === 2 ? Math.round(f * 0.16) : 0, brood: A === 6 ? { rage: false, clock: 0 } : null };
+    let f = Math.round(IA[A] * (1 + (e.stage - 1) * .0015 + (e.stage % 12 === 0 ? .04 : 0)) * (1 + Math.max(0,e.wave-20)*.022) * (A===6 && e.wave===30 ? 1.35 : 1) * (1 + Math.max(0, e.wave - 6) * .014 + e.level * (.09 + .009 * e.wave)) * (A === 6 ? (e.wave === 10 ? .24 : e.wave === 20 ? .48 : .82) : 1 + Math.max(0, e.wave - 17) * .025) * (1 + (e.wave - 1) * 0.22)), c: any = { ...Z(t), d: t, k: A, id: ++e.id, max: f, hp: f, stop: 0, slow: 0, ice: 0, fire: 0, venom: 0, dose: 0, acid: 0, guard: 0, dead: false, shield: A === 2 ? Math.round(f * 0.16) : 0, brood: A === 6 ? { rage: false, clock: 0 } : null };
     if (c.brood && e.wave === 10) {
         c.elite = 3;
         c.shield = Math.round(f * .16);

@@ -2,7 +2,7 @@
 import Mastery from './Mastery.vue'
 import WatchPost from './WatchPost.vue'
 import {collection} from './collection'
-import {Watch,watchWaves,record,readMastery,type Recruit} from '../../../modules/defense'
+import {Watch,watchWaves,record,readMastery,saveClassic,resumeClassic,type Mastery as MasteryData,type Recruit} from '../../../modules/defense'
 import {markRaw,triggerRef,shallowRef,toRaw,ref,computed,onMounted,onUnmounted} from 'vue'
 import {type Hero,queenAction,queenKind,onRoad,roadLine,pads,skills,bugs,waves as classicWaves,start,step,place,sell,launch,upgrade,free,power,range,price} from '../../../modules/defense'
 import {loadRanger,rangerMotion} from './ranger'
@@ -15,28 +15,38 @@ import ruins from './ruins.webp'
 import Stars from './Stars.vue'
 import {art} from './art'
 import {swarmLayer} from './swarm'
-const props=defineProps<{direct?:boolean,stage?:number,team:Hero[],mage?:string,artillery?:string,bomber?:string,fairy?:string,ranger?:string,atlas?:string,trial?:boolean,save?:()=>Promise<void>}>()
+const props=defineProps<{direct?:boolean,stage?:number,team:Hero[],mastery?:MasteryData,saveMastery?:(data:MasteryData)=>Promise<void>,mage?:string,artillery?:string,bomber?:string,fairy?:string,ranger?:string,atlas?:string,trial?:boolean,preview?:boolean,save?:()=>Promise<void>}>()
 const emit=defineEmits<{close:[]}>()
 const b=ref(start(props.team,props.stage)),selected=ref(-1),pause=ref(false),speed=ref(1),numbers=ref(true)
 const run=shallowRef<Watch>()
 const waves=computed(()=>run.value?watchWaves:classicWaves)
-const roster=computed(()=>collection(props.team,!!props.trial))
+const roster=computed(()=>collection(props.team,!!(props.trial||props.preview)))
 const preferred=ref<Recruit>()
-const planning=ref(props.stage===1),warning=ref(false)
-const key='idle2.forest30.v1.'+(props.trial?'preview':'game')
-const mastery=ref(readMastery())
-try{mastery.value=readMastery(JSON.parse(localStorage.getItem(key)??'null'))}catch{warning.value=true}
+const planning=ref(true),warning=ref(false)
+const stageNumber=props.stage??1
+const storageScope=props.trial?'lab':props.preview?'preview':'game'
+const key='idle2.forest30.v1.'+storageScope
+const battleKey='idle2.forestBattle.v1.'+storageScope+'.'+stageNumber
+const mastery=ref(readMastery(props.mastery))
+if(props.trial||props.preview)try{mastery.value=readMastery(JSON.parse(localStorage.getItem(key)??'null'))}catch{warning.value=true}
+let saveVersion=0
 function persist(){
- try{localStorage.setItem(key,JSON.stringify(mastery.value));warning.value=false}catch{warning.value=true}
+ const data=readMastery(mastery.value),version=++saveVersion
+ if(props.saveMastery){
+  void props.saveMastery(data).then(()=>{if(version===saveVersion)warning.value=false}).catch(()=>{if(version===saveVersion)warning.value=true})
+ }else try{localStorage.setItem(key,JSON.stringify(data));warning.value=false}catch{warning.value=true}
 }
 function begin(mode:0|1,wave:number,hero?:Recruit){
- reset()
+ if(wave)checkpoint()
+ reset(!wave)
  preferred.value=hero
- run.value=new Watch(roster.value,mastery.value,mode,wave>0,wave||1)
+ run.value=new Watch(roster.value,mastery.value,mode,wave>0,wave||1,stageNumber)
  b.value=markRaw(run.value.view)
  planning.value=false
+ activeCheckpoint=!wave
+ checkpoint()
 }
-function changed(){triggerRef(b);animator?.place(selected.value)}
+function changed(){triggerRef(b);animator?.place(selected.value);activeCheckpoint=true;checkpoint()}
 function finishPost(){if(b.value.units[selected.value])preferred.value=undefined;changed();selected.value=-1}
 function previewPick(h?:Recruit){candidate.value=h}
 const ready=ref(false),sprites=ref<string[]>([]),status=ref('')
@@ -134,6 +144,7 @@ function trial(){
 }
 function demo(){
  if(!trialAvailable.value||!ready.value)return
+ activeCheckpoint=true
  place(b.value,0,props.team[0].id)
  place(b.value,1,props.team[1].id)
  place(b.value,2,props.team[1].id)
@@ -147,13 +158,13 @@ const entrance=xy(onRoad(0))
 function choose(id:string){
  const i=selected.value
  place(b.value,i,id)
- if(b.value.units[i])animator?.place(i)
+ if(b.value.units[i]){animator?.place(i);activeCheckpoint=true;checkpoint()}
  selected.value=-1
 }
 function improve(){
  const i=selected.value
  upgrade(b.value,i)
- animator?.place(i)
+ animator?.place(i);checkpoint()
 }
 const funded=ref(false)
 function fund(){
@@ -162,7 +173,7 @@ function fund(){
  let total=0
  for(let level=u.level;level<u.hero.stars;level++)total+=price({...u,level})
  b.value.gold+=total
- funded.value=true
+ funded.value=true;checkpoint()
 }
 const breakMs=10000
 const remaining=ref(0)
@@ -170,19 +181,66 @@ function nextWave(){
  if(!ready.value||!b.value.units.some(Boolean)||b.value.phase!=='ready')return
  remaining.value=0
  if(run.value){run.value.launch();triggerRef(b)}else launch(b.value)
+ activeCheckpoint=true;checkpoint()
 }
 // Sample real frame intervals, independent of the selected combat speed.
 let sampleMs=0,frames=0,peak=0,fps=0,sampledPeak=0
-function reset(){preferred.value=undefined;run.value=undefined;sampleMs=frames=peak=fps=sampledPeak=0;remaining.value=0;funded.value=false;carry=0;animator?.reset();swarm?.reset();b.value=start(props.team,props.stage);pause.value=false;selected.value=-1;status.value=''}
-function hide(){if(document.hidden&&(b.value.phase==='fight'||remaining.value>0))pause.value=true}
+const checkpointNotice=ref('')
+let activeCheckpoint=false,checkpointMs=0
+function clearCheckpoint(){
+ activeCheckpoint=false
+ try{localStorage.removeItem(battleKey)}catch{/* inaccessible storage */}
+}
+function checkpoint(){
+ if(!activeCheckpoint||run.value?.test)return
+ try{
+  const data=run.value?run.value.checkpoint():saveClassic(toRaw(b.value),stageNumber)
+  const saved=JSON.stringify({kind:run.value?'watch':'classic',data,remaining:remaining.value,speed:speed.value,numbers:numbers.value,funded:funded.value})
+  if(saved.length>2_000_000)throw Error('Снимок боя слишком большой')
+  localStorage.setItem(battleKey,saved)
+  checkpointNotice.value=''
+ }catch{checkpointNotice.value='Не удалось сохранить бой. Не закрывай страницу.'}
+}
+function restoreCheckpoint(){
+ try{
+  const raw=localStorage.getItem(battleKey)
+  if(!raw)return
+  const saved=JSON.parse(raw)
+  if(typeof saved.data!=='string')throw Error('Некорректный снимок')
+  if(saved.kind==='watch'){
+   const resumed=Watch.resume(saved.data,roster.value,stageNumber)
+   run.value=resumed;b.value=markRaw(resumed.view)
+   if(record(mastery.value,resumed))persist()
+  }else if(saved.kind==='classic')b.value=resumeClassic(saved.data,props.team,stageNumber)
+  else throw Error('Некорректный снимок')
+  activeCheckpoint=true;planning.value=false;pause.value=true
+  remaining.value=Number.isFinite(saved.remaining)?Math.max(0,Math.min(breakMs,saved.remaining)):0
+  speed.value=[1,2,3].includes(saved.speed)?saved.speed:1
+  numbers.value=saved.numbers!==false
+  funded.value=saved.funded===true
+  if(b.value.phase==='won')status.value='Повторить сохранение'
+ }catch{checkpointNotice.value='Не удалось восстановить прежний бой. Можно начать новый.'}
+}
+function reset(discard=true){
+ if(discard)clearCheckpoint()
+ else activeCheckpoint=false
+ preferred.value=undefined;run.value=undefined;sampleMs=frames=peak=fps=sampledPeak=0;remaining.value=0;funded.value=false;carry=0;animator?.reset();swarm?.reset();b.value=start(props.team,stageNumber);pause.value=false;selected.value=-1;status.value='';checkpointMs=0
+}
+function classicBattle(){reset();planning.value=false}
+function closeMastery(){if(!run.value&&!b.value.units.some(Boolean)&&!b.value.wave){emit('close')}else planning.value=false}
+function pauseBattle(){pause.value=true;checkpoint()}
+function hide(){if(document.hidden&&(b.value.phase==='fight'||remaining.value>0))pauseBattle();else if(document.hidden)checkpoint()}
 let timer=0,last=0,carry=0
 async function save(){
- if(!props.save)return
+ if(run.value?.test)return
+ if(!props.save){clearCheckpoint();return}
  status.value='Сохранение…'
- try{await props.save();status.value='Территория освобождена'}catch{status.value='Повторить сохранение'}
+ try{await props.save();status.value='Территория освобождена';clearCheckpoint()}catch{status.value='Повторить сохранение';checkpoint()}
 }
 onMounted(async()=>{
+ restoreCheckpoint()
  document.addEventListener('visibilitychange',hide)
+ window.addEventListener('pagehide',checkpoint)
  animator=effects(canvas.value!,s=>trapper.origin(s)??caster.origin(s)??catapult.origin(s)??thrower.origin(s)??flight.origin(s)??motion.origin(s),i=>mages.value[i])
  let elapsed=0
  function frame(now:number){
@@ -230,10 +288,12 @@ onMounted(async()=>{
     if(bombs.value)thrower.update(b.value)
     animator?.tick(b.value)
    }
-   if(String(b.value.phase)==='ready')remaining.value=breakMs
-   if(String(b.value.phase)==='won'&&!run.value?.test)void save()
+   if(String(b.value.phase)==='ready'){remaining.value=breakMs;checkpoint()}
+   if(String(b.value.phase)==='won'&&!run.value?.test){checkpoint();void save()}
+   if(String(b.value.phase)==='lost'&&!run.value?.test)clearCheckpoint()
   }
   if(b.value.phase!=='fight')carry=0
+  if(activeCheckpoint&&(fight||remaining.value)){checkpointMs+=realMs;if(checkpointMs>=5000){checkpointMs=0;checkpoint()}}
   animator?.draw(dt*(fight?speed.value:1),b.value,carry/50,numbers.value,swarm?.draw,run.value?.world)
  }
  timer=requestAnimationFrame(frame)
@@ -247,7 +307,7 @@ onMounted(async()=>{
   swarm=swarmLayer(a);icons.value=swarm.icons;ready.value=true;sprites.value=d
  }catch{status.value='Ошибка загрузки графики'}
 })
-onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visibilitychange',hide)})
+onUnmounted(()=>{checkpoint();cancelAnimationFrame(timer);document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',checkpoint)})
 </script>
 <template>
 <div class="td-shell">
@@ -263,7 +323,7 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
    <span :key="'gold'+b.gold" :aria-label="'Золото '+b.gold"><i class="coin"/>{{b.gold}}</span>
    <div class="wave">Волна {{run?.world.wave??b.wave}}/{{waves.length}}<div><i :style="{width:100*(b.phase==='fight'?b.wave-1+b.spawn/waves[b.wave-1].length:b.wave)/waves.length+'%'}"/></div></div>
   </div>
-  <button @click="speed=speed%3+1">×{{speed}}</button><button aria-label="Пауза" @click="pause=true"><i class="pauseIcon"/></button>
+  <button @click="speed=speed%3+1">×{{speed}}</button><button aria-label="Пауза" @click="pauseBattle"><i class="pauseIcon"/></button>
  </div>
  <div v-if="b.phase==='fight'&&b.wave<waves.length&&b.tick<38" class="salute" :key="b.wave">Волна {{b.wave}}</div>
  <div v-if="finalReady&&selected<0" class="royal alertTD">
@@ -317,8 +377,8 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
  <canvas ref="canvas" aria-hidden="true"/>
  <div v-if="selected<0&&!b.wave&&!b.units.some(Boolean)&&!run" class="hint">{{team.length?'Выбери место для защитницы':'Сначала призови героиню на Алтаре'}}</div>
  <div v-if="run&&!run.canStart()&&selected<0" class="hint">{{preferred?preferred.name+' · нажми на пост':b.units.some(Boolean)?'Нужна атакующая героиня':'Нажми на пост и выбери героиню'}}</div>
- <button v-if="stage===1&&!run&&selected<0&&!b.wave&&!b.units.some(Boolean)&&!pause" class="trial enterWatch" :disabled="!ready" @click="planning=true">Лесной дозор · 30 волн</button>
- <Mastery v-if="planning" :direct="direct&&!run" :team="roster" :trial="props.trial" :data="mastery" :warning="warning" @save="persist" @play="begin" @close="direct&&!run?emit('close'):planning=false" />
+ <button v-if="!run&&selected<0&&!b.wave&&!b.units.some(Boolean)&&!pause" class="trial enterWatch" :disabled="!ready" @click="planning=true">Лесной дозор · 30 волн</button>
+ <Mastery v-if="planning" :direct="!run&&!b.units.some(Boolean)&&!b.wave" :classic="!run" :team="roster" :trial="props.trial" :stage="stageNumber" :data="mastery" :warning="warning" :notice="checkpointNotice" @save="persist" @play="begin" @classic="classicBattle" @close="closeMastery" />
  <button v-if="trialAvailable" :disabled="!ready" class="trial demo" @click="demo">Быстрый бой</button>
  <button v-if="trialAvailable" class="trial" @click="trial">Проба босса · волна 15</button>
   <div v-if="remaining" class="countdown" role="timer" :class="{urgent:remaining<=3000}"
@@ -345,10 +405,10 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
      <span>Урон<b>{{power(unit)}} <em v-if="unit.level<unit.hero.stars">→ {{power({...unit,level:unit.level+1})}}</em></b></span>
      <span>Радиус<b>{{range(unit)}} <em v-if="unit.level<unit.hero.stars">→ {{range({...unit,level:unit.level+1})}}</em></b></span>
     </div>
-    <button class="aim" @click="unit.priority=(unit.priority+1)%5">◎ Цель · {{['Первая','Сильная','Быстрая','Слабая','Матка'][unit.priority]}} ↻</button>
+    <button class="aim" @click="unit.priority=(unit.priority+1)%5;checkpoint()">◎ Цель · {{['Первая','Сильная','Быстрая','Слабая','Матка'][unit.priority]}} ↻</button>
     <button v-if="props.trial&&!funded&&unit.hero.skill===0&&unit.level<18&&unit.hero.stars===18" class="fund" @click="fund">Золото до ×8</button>
     <div class="trade">
-     <button @click="sell(b,selected);selected=-1">Продать · +{{Math.floor(unit.spent*.75)}} <i class="coin"/></button>
+     <button @click="sell(b,selected);selected=-1;checkpoint()">Продать · +{{Math.floor(unit.spent*.75)}} <i class="coin"/></button>
      <button class="go" v-if="unit.level<unit.hero.stars" :disabled="price(unit)>b.gold" @click="improve()">Улучшить · {{price(unit)}} <i class="coin"/></button>
      <span v-else>Предел звёзд</span>
     </div>
@@ -375,28 +435,55 @@ onUnmounted(()=>{cancelAnimationFrame(timer);document.removeEventListener('visib
  </div>
  <div v-else-if="pause||['lost','won'].includes(b.phase)||status.startsWith('Ошибка')" class="veil center">
   <div class="panel endpanel" :class="{victory:b.phase==='won'}">
-   <div class="crest" aria-hidden="true">{{b.phase==='won'?'♛':b.phase==='lost'?'✕':'Ⅱ'}}</div>
-   <h2>{{b.phase==='won'?'Поляна свободна':b.phase==='lost'?'Рой прорвался':'Лесная поляна'}}</h2>
+   <div v-if="b.phase==='won'||b.phase==='lost'" class="crest" aria-hidden="true">{{b.phase==='won'?'♛':'✕'}}</div>
+   <h2>{{b.phase==='won'?'Территория освобождена':b.phase==='lost'?'Рой прорвался':'Бой на паузе'}}</h2>
+   <small class="end-location">Этап {{stageNumber}} · {{run?(run.mode?'Натиск':'Дозор'):'Обычный бой'}}</small>
    <p v-if="b.phase==='won'">Матка повержена. Дорога в поселение снова открыта.</p>
    <div v-if="!run&&b.phase==='won'&&atlas" class="parade"><img v-for="(h,n) in team.filter(h=>free(b,h)<h.copies)" :key="h.id" :src="sprites[h.skill]" :style="{animationDelay:(.3+n*.14)+'s'}" :alt="h.name"></div>
-   <div class="result">Волна {{b.wave}} / {{waves.length}}  ·  Здоровье {{b.lives}} / 20</div>
+   <div class="end-stats">
+    <div><small>Волна</small><b>{{b.wave}} / {{waves.length}}</b></div>
+    <div><small>Здоровье</small><b>{{b.lives}} / 20</b></div>
+    <div v-if="run&&!run.test"><small>Рекорд</small><b>{{mastery.best[run.mode]}} / 30</b></div>
+   </div>
    <small v-if="pause&&props.trial&&fps">За последнюю секунду · {{fps}} FPS · до {{sampledPeak}} жуков</small>
-   <p v-if="run">{{run.test?'Тест · без сохранения':(run.mode?'Натиск':'Дозор')+' · рекорд '+mastery.best[run.mode]+'/30'}} {{warning?'· только на сеанс':''}}</p>
-   <button v-if="run" :disabled="status==='Сохранение…'" @click="planning=true">Древо и новый бой</button>
-   <button v-if="run" @click="begin(run.mode,run.test?run.world.wave:0)" :disabled="status==='Сохранение…'">Повторить дозор</button>
-   <p v-if="status">{{status}}</p>
+   <p v-if="run?.test">Тест · без сохранения</p>
+   <p v-if="status&&status!=='Территория освобождена'">{{status}}</p>
+   <p v-if="checkpointNotice">{{checkpointNotice}}</p><small v-else-if="pause&&activeCheckpoint&&!run?.test" class="saved-note">✓ Бой сохранён на этом устройстве</small>
+   <button v-if="warning" @click="persist">Повторить запись мастерства</button>
    <button v-if="status.startsWith('Повторить')" @click="save">Сохранить</button>
-   <template v-if="pause"><button class="go" @click="pause=false">Продолжить</button><button @click="numbers=!numbers">Числа урона · {{numbers?'да':'нет'}}</button></template>
-   <button :disabled="status==='Сохранение…'" @click="reset">{{run?'К обычному бою':'Начать заново'}}</button>
-   <button v-if="stage" :disabled="status==='Сохранение…'" @click="emit('close')">К карте</button>
+   <div class="end-actions">
+    <button v-if="pause&&!['won','lost'].includes(b.phase)" class="go" @click="pause=false">Продолжить</button>
+    <button v-if="stage" :class="{go:!pause||['won','lost'].includes(b.phase)}" :disabled="status==='Сохранение…'" @click="checkpoint();emit('close')">К карте</button>
+    <button v-if="pause&&!['won','lost'].includes(b.phase)" class="option" role="switch" :aria-checked="numbers" @click="numbers=!numbers"><span>Числа урона</span><i :class="{on:numbers}"/></button>
+    <div class="end-secondary">
+     <button v-if="run" :disabled="status==='Сохранение…'" @click="planning=true">Древо и новый бой</button>
+     <button v-if="run" @click="begin(run.mode,run.test?run.world.wave:0)" :disabled="status==='Сохранение…'">Повторить дозор</button>
+     <button :disabled="status==='Сохранение…'" @click="reset()">{{run?'К обычному бою':'Начать заново'}}</button>
+    </div>
+   </div>
   </div>
  </div>
 </div>
 </div>
 </template>
+<style scoped src="./battle.css"></style><style scoped src="./jewel.css"></style>
 <style scoped>
 .field .trial.enterWatch{top:16%;bottom:auto;background:#194e49;color:#ffdf94}
-.field .panel.watchPost{max-height:72%}
+.field .panel.watchPost{max-height:82%;padding:3.4cqw;scrollbar-width:thin;overscroll-behavior:contain}
+.field .panel.watchPost>.close{position:absolute;right:3.2cqw;top:3cqw;width:10cqw;min-height:10cqw;z-index:1}
+.field .endpanel{width:91%;padding:5cqw 4cqw;max-height:90%;overflow:auto}
+.endpanel .end-location{display:block;color:#a9c8d3;font:400 3.4cqw system-ui}
+.endpanel .end-stats{display:flex;gap:1.6cqw;margin:4cqw 0;background:#0d1e30ad;padding:3cqw 1cqw;border:1px solid #b79c6455;border-radius:2cqw}
+.end-stats>div{flex:1;min-width:0;border-right:1px solid #d5bb7233}.end-stats>div:last-child{border:0}
+.end-stats small{display:block;color:#b0c5cb;font:400 3cqw system-ui}.end-stats b{display:block;color:#ffe6ad;font:600 4.6cqw Georgia;margin-top:1cqw}
+.endpanel .saved-note{color:#9dd0ba;font-size:3.2cqw}
+.endpanel .end-actions{display:grid;gap:2cqw;margin-top:4cqw}
+.field .endpanel .end-actions button{width:100%;margin:0;min-height:11cqw;font-size:3.7cqw}
+.end-secondary{display:grid;grid-template-columns:1fr 1fr;gap:1.4cqw;border-top:1px solid #d4ba6544;padding-top:2.5cqw}
+.end-secondary button:last-child{grid-column:1/-1}
+.field .endpanel .end-secondary button{font-size:3.2cqw;min-height:10cqw}
+.endpanel .option{display:flex;justify-content:space-between;align-items:center;text-align:left;padding-inline:3cqw}
+.option i{display:inline-block;width:10cqw;height:5.6cqw;border-radius:5cqw;background:#283745;border:1px solid #71828e;position:relative}
+.option i:after{content:'';position:absolute;top:.5cqw;left:.5cqw;width:4.2cqw;aspect-ratio:1;border-radius:50%;background:#c0d1cf;transition:translate .2s}
+.option i.on{background:#296f63;border-color:#a2cdb4}.option i.on:after{translate:4.2cqw 0;background:#ffe4a7}
 </style>
-<style scoped src="./battle.css"></style>
-<style scoped src="./jewel.css"></style>

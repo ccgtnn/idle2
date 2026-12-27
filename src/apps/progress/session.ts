@@ -1,3 +1,4 @@
+import {validateMastery,type Mastery} from '../../core/forest-mastery'
 import {completed,lastStage} from '../../core/territories'
 import {meet,meetingKey,type MeetingReceipt} from './meeting'
 import type {Answer} from '../../modules/bonds'
@@ -186,6 +187,23 @@ export function progress({name,read,now,seed,chapter}:Options){
   tail=job.then(()=>{},()=>{})
   return job
  }
+ function saveForestMastery(next:Mastery){
+  const data=validateMastery(next)
+  const job=tail.then(async()=>{
+   if(!db||!current.value||closed)throw Error('Сохранение недоступно')
+   const old=current.value.forestMastery
+   if(old?.best.some((n,i)=>n>data.best[i]))throw Error('Рекорд изменился. Откройте дозор заново.')
+   if(old&&JSON.stringify(old)===JSON.stringify(data))return
+   const op={id:crypto.randomUUID(),revision:current.value.revision,signature:'defense/mastery/'+JSON.stringify(data)}
+   const outcome=await commit<Game,{type:'forestMastery',data:Mastery}>(db,read,op,s=>{
+    s.forestMastery=data
+    return {type:'forestMastery',data}
+   })
+   current.value=outcome.state
+  })
+  tail=job.then(()=>{},()=>{})
+  return job
+ }
  async function archive(){
   await tail
   const copy=await snapshot<Game>(db!)
@@ -202,6 +220,6 @@ export function progress({name,read,now,seed,chapter}:Options){
   return entries(await readOperations(db,current.value.revision))
  }
  function close(){closed=true;db?.close()}
- return {defenseCopies,clearForest,current,reward,warning,load,archive,close,building,history,summon,improve,answer}
+ return {defenseCopies,clearForest,saveForestMastery,current,reward,warning,load,archive,close,building,history,summon,improve,answer}
 }
 export type Progress=ReturnType<typeof progress>

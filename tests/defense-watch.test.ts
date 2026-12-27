@@ -63,18 +63,51 @@ it('cycles every defender on each boss wave with both specializations',()=>{
   expect(w.world.units[2]?.damage).toBeGreaterThanOrEqual(0)
  }
 },90000)
-it('clears 30 without SSR with a developed tree',()=>{
- const w=new Watch(full.filter(h=>!defenders[h.i].key.startsWith('SSR')),readMastery({best:[22,0],ranks:[3,0,0,3,2,3,0,0,0]}))
- const ids=[10,40,20,14,21,26,10,20,14,40],pads=[0,2,1,3,4,5,6,7,8,9]
- for(let i=1;i<=30;i++){
-  for(const p of pads)w.place(p,ids[p])
-  if(i>=3)for(const p of pads){
-   const h=w.world.units[p]
-   if(h&&h.l[0]<5)w.improve(p,0)
-   else if(h&&i>=10&&h.l[1]<2)w.improve(p,1)
+it('gives a mixed roster a real advantage against the final boss',()=>{
+ const m=readMastery({best:[22,0],ranks:[3,0,0,3,2,3,0,0,0]})
+ function play(ids:number[]){
+  const w=new Watch(full,m)
+  const pads=[0,2,1,3,4,5,6,7,8,9]
+  for(let i=1;i<=30;i++){
+   for(const p of pads)w.place(p,ids[p])
+   if(i>=3)for(const p of pads){
+    const h=w.world.units[p]
+    if(h&&h.l[0]<5)w.improve(p,0)
+    else if(h&&i>=10&&h.l[1]<2)w.improve(p,1)
+   }
+   expect(w.launch()).toBe(true)
+   for(let t=0;t<6500&&w.view.phase==='fight';t++)w.step()
+   if(w.view.phase==='lost')break
   }
-  expect(w.launch()).toBe(true)
-  for(let t=0;t<3500&&w.view.phase==='fight';t++)w.step()
+  return w
  }
- expect(w.view.phase).toBe('won')
-},20000)
+ const low=play([10,40,20,14,21,26,10,20,14,40])
+ expect(low.view.wave).toBe(30)
+ expect(low.view.phase).toBe('lost')
+ const mixed=play([10,40,5,14,21,26,9,20,1,40])
+ expect(mixed.view.phase).toBe('won')
+ expect(mixed.view.lives).toBeGreaterThan(0)
+},30000)
+it('scales health by campaign stage but preserves starting budget and 30 waves',()=>{
+ const first=new Watch(full,readMastery())
+ const last=new Watch(full,readMastery(),0,false,1,96)
+ expect(last.view.gold).toBe(first.view.gold)
+ for(const w of [first,last]){expect(w.place(0,0)).toBe(true);expect(w.launch()).toBe(true);w.step()}
+ expect(last.view.enemies[0].max).toBeGreaterThan(first.view.enemies[0].max)
+})
+it('resumes graph references and deterministic combat on the same tick',()=>{
+ const w=new Watch(full,readMastery(),1,false,1,96)
+ w.world.gold=1500
+ for(const [p,i] of [2,3,6,27,5,39,7,40].entries())expect(w.place(p,i)).toBe(true)
+ expect(w.launch()).toBe(true)
+ for(let t=0;t<120;t++)w.step()
+ const saved=w.checkpoint(),r=Watch.resume(saved,full,96)
+ expect(r.view.tick).toBe(w.view.tick)
+ expect(r.view.gold).toBe(w.view.gold)
+ expect(r.checkpoint()).toBe(saved)
+ for(let t=0;t<400;t++){w.step();r.step()}
+ expect(r.checkpoint()).toBe(w.checkpoint())
+ expect(()=>Watch.resume(saved,full,1)).toThrow()
+ expect(()=>Watch.resume(saved,[],96)).toThrow()
+ expect(()=>new Watch(full,readMastery(),0,true,10).checkpoint()).toThrow()
+})

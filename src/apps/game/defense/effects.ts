@@ -1,5 +1,5 @@
 import {toRaw} from 'vue'
-import {pads,type Watch,type Battle,type Point} from '../../../modules/defense'
+import {pads,onRoad,end,type Watch,type Battle,type Point} from '../../../modules/defense'
 
 const palette=['#47eaff','#bfecff','#ffca58','#ff6c1b','#ffd498','#35ffdf']
 const {sin,cos,PI}=Math,turn=2*PI
@@ -215,7 +215,7 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
   for(const f of b.fx)if(f.ticks===10)add(f,f.k,f.value,f.kill)
   for(const s of b.shots)if(s.total===s.ticks)add(origin(s),7+s.k)
  }
- function draw(dt:number,b:Battle,fraction:number,show:boolean,swarm?:(g:CanvasRenderingContext2D,dt:number,b:Battle,fraction:number)=>void,world?:Watch['world']){
+ function draw(dt:number,b:Battle,fraction:number,show:boolean,swarm?:(g:CanvasRenderingContext2D,dt:number,b:Battle,fraction:number,clock?:number)=>void,world?:Watch['world']){
   time+=dt
   g.clearRect(0,0,1152,2048)
   const t=time/1000
@@ -235,6 +235,14 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
   g.restore()
   if(world){
    g.save()
+   for(const z of world.zones){
+    g.strokeStyle=z.kind==='fire'?'#ff9d3540':z.kind==='ice'?'#79dfff40':'#75d64d40'
+    g.lineWidth=48;g.lineCap='round';g.beginPath()
+    const lo=Math.max(0,z.d-z.r),hi=Math.min(end,z.d+z.r)
+    const first=onRoad(lo);g.moveTo(first.x,first.y)
+    for(let d=lo+35;d<hi;d+=35){const p=onRoad(d);g.lineTo(p.x,p.y)}
+    const last=onRoad(hi);g.lineTo(last.x,last.y);g.stroke()
+   }
    for(const p of world.traps){
     g.fillStyle='#342330';g.beginPath();g.arc(p.x,p.y,16,0,2*PI);g.fill()
     g.fillStyle='#ffcf7e';g.beginPath();g.arc(p.x,p.y,8,0,2*PI);g.fill()
@@ -248,7 +256,7 @@ export function effects(canvas:HTMLCanvasElement,origin:(s:Shot)=>Point=s=>s.fro
    }
    g.restore()
   }
-  swarm?.(g,dt,toRaw(b),fraction)
+  swarm?.(g,dt,toRaw(b),fraction,world?.clock)
   b.units.forEach((u,i)=>{
    if(!u)return
    const {x,y}=pads[i]

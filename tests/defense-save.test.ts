@@ -42,3 +42,24 @@ it('retains a legacy forest victory',()=>{
  expect(completed({forestCleared:true})).toBe(1)
  expect(completed({})).toBe(0)
 })
+
+import {pack,unpack} from '../src/apps/game/archive'
+import {readMastery,learn} from '../src/modules/defense'
+it('archives and restores mastery and forest receipts without economy changes',async()=>{
+ const now=1800000000000,options={name:'forest-mastery-test',read:()=>null,seed:()=>43,now:()=>now}
+ const p=progress(options);await p.load()
+ const before=p.current.value!
+ const m=readMastery({best:[10,0],ranks:Array(9).fill(0)})
+ expect(learn(m,0)).toBe(true)
+ await p.saveForestMastery(m);await p.saveForestMastery(m)
+ await p.clearForest(1);await p.clearForest(2)
+ expect(p.current.value!.revision).toBe(before.revision+3)
+ expect(await p.history()).toEqual([])
+ const file=await pack(await p.archive()),{copy}=await unpack(file,now)
+ expect(copy.current.forestMastery).toEqual(m)
+ expect(copy.current.forestStage).toBe(2)
+ expect(copy.current.wallet).toEqual(before.wallet)
+ await expect(p.saveForestMastery(readMastery())).rejects.toThrow()
+ p.close();const q=progress(options);await q.load()
+ expect(q.current.value!.forestMastery).toEqual(m);q.close()
+})

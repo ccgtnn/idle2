@@ -93,3 +93,26 @@ it('quick battle shows nonfatal hits and clears the starting wave',()=>{
   expect(b.lives).toBe(20)
  }
 })
+
+import {saveClassic,resumeClassic} from '../src/modules/defense'
+it('restores the classic battle without embedding heroine art',()=>{
+ const hero={id:'a',name:'Мира',stars:3,copies:1,skill:0,image:'opaque-portrait'}
+ const b=start([hero],12)
+ place(b,0,hero.id);launch(b)
+ for(let i=0;i<80;i++)step(b)
+ const raw=saveClassic(b,12)
+ expect(raw).not.toContain(hero.image)
+ const r=resumeClassic(raw,[hero],12)
+ expect(r).toEqual(b)
+ for(let i=0;i<90;i++){step(b);step(r)}
+ expect(r).toEqual(b)
+ expect(()=>resumeClassic(raw,[],12)).toThrow()
+})
+
+import {statusColors} from '../src/apps/game/defense/swarm'
+it('distinguishes simultaneous statuses and expired cold on the canvas',()=>{
+ const b=start([]);const bug={...onRoad(0),k:0,id:1,hp:20,max:20,d:0,slow:0,stop:0,venom:20,fire:15,frostEnd:500,curse:10}
+ expect(new Set(statusColors(bug,499)).size).toBe(4)
+ expect(statusColors({...bug,venom:0,fire:0,curse:0},500)).toEqual([])
+ expect(b.enemies).toEqual([])
+})
