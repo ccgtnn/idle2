@@ -6,7 +6,7 @@ defineEmits<{claim:[]}>()
 </script>
 <template>
 <template v-if="sky.active">
- <div class="sky" :class="sky.active" aria-hidden="true">
+ <div v-memo="[sky.active]" class="sky" :class="sky.active" aria-hidden="true">
   <span v-for="n in sky.active==='rain'?52:12" :key="n"
    :style="{'--x':(n*73)%109+'%','--y':(n*43)%91+'%','--lag':-(n*137%1000)/170+'s','--speed':(.7+(n%7)/11)+'s'}"/>
  </div>

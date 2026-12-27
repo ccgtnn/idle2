@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 export default async function({page,click}){
  const button=name=>page.getByRole('button',{name,exact:true})
+ await page.evaluate(()=>{
+  Object.defineProperty(document,'hidden',{configurable:true,value:true})
+  try{document.dispatchEvent(new Event('visibilitychange'))}finally{delete document.hidden}
+ })
+ await button('Продолжить').click()
  await button('Яйца').click()
  await button('Повозка').click()
  await button('+').click()
@@ -28,10 +33,14 @@ export default async function({page,click}){
  await page.getByText('3 / 7',{exact:true}).waitFor()
  await button('Пауза').click()
  await button('Проба кампании · начать заново').click()
+ await button('Начать новую партию').click()
  await page.locator('.animal .fed').first().waitFor()
  assert.equal(await page.locator('.animal').count(),2)
  await button('Пауза').click()
  await button('Заново · свободная игра').click()
+ await button('Отмена').click()
+ await button('Заново · свободная игра').click()
+ await button('Начать новую партию').click()
  assert.equal(await page.locator('.alarm').count(),0)
  assert.equal(await page.locator('.wagon').count(),0)
  await page.mouse.click(180,400)

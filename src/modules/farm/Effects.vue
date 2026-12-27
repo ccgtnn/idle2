@@ -1,23 +1,18 @@
 <script setup lang="ts">
 import {ref} from 'vue'
-import {changes,snapshot,type Effect} from './motion'
-import type {Farm} from './pasture'
+import {type Effect} from './motion'
+
 import Icon from './Icon.vue'
-const props=defineProps<{farm:Farm}>()
+
 let key=0
 const effects=ref<(Effect & {key:number,end:number})[]>([])
-function add(effect:Effect){
- effects.value.push({...effect,key:key++,end:props.farm.tick+11})
+function add(effect:Effect,tick:number){
+ effects.value.push({...effect,key:key++,end:tick+11})
 }
-function perform(action:()=>string){
- const s=props.farm
- const before=snapshot(s)
- const result=action()
- if(effects.value.length)effects.value=effects.value.filter(f=>f.end>s.tick)
- for(const effect of changes(before,s))add(effect)
- return result
+function expire(tick:number){
+ if(effects.value.length&&effects.value[0].end<=tick)effects.value=effects.value.filter(f=>f.end>tick)
 }
-defineExpose({perform,add})
+defineExpose({expire,add})
 </script>
 <template>
 <div class="effects" aria-hidden="true">

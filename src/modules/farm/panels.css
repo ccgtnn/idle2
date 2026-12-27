@@ -1,0 +1,58 @@
+.shade{position:absolute;inset:0;background:#06222199;backdrop-filter:blur(5px);z-index:10;display:grid;place-items:center}
+article{width:92%;max-height:94cqh;overflow:auto;padding:4cqw;font-size:3.8cqw;line-height:1.4}
+article button{width:100%;padding:2cqw;margin-top:2cqw;min-height:11cqw}h2,[role=alert]{color:#ffdc90;margin:0}
+article header,.line{display:flex;gap:2cqw;align-items:center;justify-content:space-between}
+.line div{flex:1}.line button,article header button{width:auto;min-width:11cqw}
+article>button:not(:disabled):hover{background:#99561f}
+.shade.compact{background:#09292219;backdrop-filter:none}
+.compact article{position:absolute;display:flex;flex-direction:column;gap:5px;width:min(78%,300px);max-height:51cqh;padding:5px 9px 9px;font-size:14px;line-height:1.18;box-shadow:0 5px 18px #18241560;top:25%;overflow:hidden}
+.compact .well{left:3%;width:min(70%,262px)}
+.compact .cart{right:3%;width:min(88%,314px)}
+.compact .oven,.compact .dairy{right:2%;width:min(74%,286px)}
+.compact .mill{left:2%;width:min(74%,286px);top:29%}
+.compact .dairy{top:48%}
+.compact .dock{top:auto;bottom:16%;right:3%}
+.compact .shop{left:3%;width:min(75%,266px)}
+.compact header{padding-left:5px}
+.compact h2{font-size:17px}
+.compact button{border:1px solid #dcae5e;border-radius:11px;margin:0;min-height:44px;padding:4px 6px;font-size:14px}
+.compact header button,.compact .line button{width:44px;min-width:44px;font-size:22px}
+.compact header button{background:transparent;border:0;box-shadow:none}
+.compact p{margin:2px 4px}
+.compact i{width:34px;flex:none}
+.stock,.recipes{overflow:auto;min-height:0;overscroll-behavior:contain}
+.stock:empty{display:none}
+.stock .line{gap:5px;padding:3px 0;border-top:1px solid #ffffff28}
+.stock .line div{font-size:13px}
+.compact .upgrade,.recipes button{display:flex;justify-content:space-between;align-items:center;text-align:left;font-size:13px}
+.compact .upgrade{color:#ffe7ac;border-color:#efbd6070;background:#062e31;gap:4px}
+.upgrade strong{white-space:nowrap}
+.recipes button{justify-content:flex-start;gap:4px;min-height:49px}
+.recipes button+button{margin-top:5px}
+.recipes span{font-size:12px;color:#bcecdc}
+.animals{gap:5px}
+.animals i{display:block;width:52px;margin:auto}
+.compact .send:not(:disabled){background:#9a521e}
+.recipes span{display:inline-block;margin-right:6px;white-space:nowrap}
+.compact [role=alert]{font-size:13px}
+.compact .stock{scrollbar-width:thin}
+main:has(.compact) #hint{visibility:hidden}
+.animals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.animals span{display:block;font-size:12px;color:#bcecdc}
+.compact .shop{max-height:66cqh;overflow-y:auto}
+@container (height < 660px){.animals i{width:42px}}
+article:is(.win,.pause,.road){width:min(90%,390px);padding:3.6cqw;font-size:clamp(14px,3.7cqw,17px);box-shadow:0 12px 36px #05221f70}
+article:is(.win,.pause,.road) button{min-height:44px;border-width:1px}
+article:is(.win,.pause,.road) header button,.road .line button{min-width:44px}
+article:is(.win,.pause,.road) header button{margin:0;font-size:22px}
+article .continue{background:linear-gradient(#f8d578,#e1a445);color:#38220a;text-shadow:none;font-size:1.1em}
+.pauseTools{display:flex;gap:6px;font-size:.93em}
+article .reset{background:#963f24}
+.modeNote{font-size:.93em;font-weight:500;color:#bde4df;margin-bottom:0}
+article summary{padding:12px 0;cursor:pointer;color:#ffe89d}
+article details{margin-top:9px;border-block:1px solid #ffce772e}
+article details p{font-weight:500}
+.road .line{padding:6px 0;border-bottom:1px solid #ffffff26}
+.road .line button{color:#ffe89d;margin-top:0}
+.compact article{overflow-y:auto}
+.compact .line button{font-size:20px}

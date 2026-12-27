@@ -1,20 +1,40 @@
 <script setup lang="ts">
-import {ref,onUnmounted,computed} from 'vue'
-import {claimEgg,kinds,helpers,type Site,initial,plant,collect,step,sites,buildings,stat,used,products,arm,baitPrice,catchTap,storeCage,space,cycle,starvation,predator} from './index'
+import {ref,watch,onMounted,onBeforeUnmount,computed,shallowReactive} from 'vue'
+import {claimEgg,type Site,initial,plant,collect,step,products,arm,baitPrice,catchTap,storeCage,space,starvation,predator} from './index'
 import Effects from './Effects.vue'
-import Workshop from './Workshop.vue'
+import Buildings from './Buildings.vue'
+import Animals from './Animals.vue'
+import Crops from './Crops.vue'
+import {sec,pos} from './layout'
+import {project} from './motion'
+import type {FarmEvent} from './events'
 import './motion.css'
 import Sound from './Sound.vue'
 import Weather from './Weather.vue'
 import Panel from './Panel.vue'
 import Icon from './Icon.vue'
-const s=ref(initial()),tab=ref<Site|'shop'|'pause'|'win'|'road'|null>(null)
+// The herd has one visual update per tick. Observe membership, not every steering adjustment.
+function newFarm(campaign=false){
+ const farm=initial(campaign)
+ farm.animals=shallowReactive(farm.animals)
+ return farm
+}
+const s=ref(newFarm()),tab=ref<Site|'shop'|'pause'|'win'|'road'|null>(null)
 const effects=ref<InstanceType<typeof Effects>|null>(null)
 const session=ref(0)
-function perform(fn:()=>string){return effects.value?effects.value.perform(fn):fn()}
+const events:FarmEvent[]=[]
+function publish(){
+ for(const event of events)effects.value?.add(project(event),s.value.tick)
+ events.length=0
+}
+function pickup(id?:number){
+ const msg=id===undefined?storeCage(s.value,events):collect(s.value,id,events)
+ publish()
+ note(msg,id===undefined?760:820)
+}
 function restart(campaign=false){
  const seed=s.value.season.seed
- session.value++;s.value=initial(campaign);s.value.season.seed=seed*16807%2147483647;wheat.value=false;until.value=0;tab.value=null
+ session.value++;s.value=newFarm(campaign);s.value.season.seed=seed*16807%2147483647;wheat.value=false;until.value=0;tab.value=null
 }
 const dock=ref(false)
 const wheat=ref(false),message=ref(''),until=ref(0)
@@ -31,28 +51,36 @@ function note(messageText='',hz=540){
 function bonus(){
  if(claimEgg(s.value))note('Золотое яйцо · +15 монет',820)
 }
-const timer=setInterval(()=>{
+const field=ref<HTMLElement>()
+function background(){
+ if(field.value?.ownerDocument.hidden&&!tab.value)tab.value='pause'
+}
+onMounted(()=>{
+ field.value?.ownerDocument.addEventListener('visibilitychange',background)
+ background()
+})
+function tick(){
  if(tab.value)return
- const before=s.value.revenue,msg=perform(()=>step(s.value))
+ const before=s.value.revenue,msg=step(s.value,events)
+ effects.value?.expire(s.value.tick)
+ publish()
  if(msg)note(msg,640)
  if(before<180&&s.value.revenue>=180)tab.value='win'
-},100)
-onUnmounted(()=>{clearInterval(timer)})
-const sec=(t:number)=>Math.ceil(t/10)+' с'
-const clock=computed(()=>[Math.floor(s.value.tick/600),Math.floor(s.value.tick/10)%60].map(x=>String(x).padStart(2,'0')).join(':'))
-function label(b:Site){
- const f=s.value
- if(b==='well')return f.refill?sec(f.refill):f.water+'/'+stat(f,b)
- if(b==='store')return used(f)+'/'+stat(f,b)
- if(b==='cart')return f.trip?sec(f.trip):'Рынок'
- return f.jobs[b]?sec(f.jobs[b]!.ticks):buildings[b][0]
 }
-function pos(x:number,y:number,w:number){return {left:x+'%',top:y+'%',width:w+'%'}}
+watch(tab,(panel,_,cleanup)=>{
+ if(panel)return
+ const timer=setInterval(tick,100)
+ cleanup(()=>clearInterval(timer))
+},{immediate:true})
+onBeforeUnmount(()=>{
+ field.value?.ownerDocument.removeEventListener('visibilitychange',background)
+})
+const clock=computed(()=>[Math.floor(s.value.tick/600),Math.floor(s.value.tick/10)%60].map(x=>String(x).padStart(2,'0')).join(':'))
 function sow(e:PointerEvent){
  const r=(e.currentTarget as HTMLElement).getBoundingClientRect()
  const x=(e.clientX-r.left)*100/r.width,y=(e.clientY-r.top)*100/r.height
  const error=plant(s.value,x,y,wheat.value)
- if(!error)effects.value?.add({kind:'water',icon:13,x,y})
+ if(!error)effects.value?.add({kind:'water',icon:13,x,y},s.value.tick)
  note(error)
 }
 const hint=computed(()=>{
@@ -71,43 +99,25 @@ const hint=computed(()=>{
 })
 </script>
 <template>
-<main @pointerdown.capture="unlock" @pointerdown.self="sow" :class="{paused:!!tab}">
+<main ref="field" @pointerdown.capture="unlock" @pointerdown.self="sow" :class="{paused:!!tab}">
 <Sound ref="sound" :farm="s" :quiet="muted||!!tab"/>
 <Weather :sky="s.season" :tick="s.tick" @claim="bonus"/>
-<Effects ref="effects" :key="session" :farm="s"/>
-<header><span><Icon :n="14"/>{{s.money}}</span><span>{{s.revenue}}/180</span><span>{{clock}}</span><button aria-label="Пауза" @click="tab='pause'">II</button></header>
-<button v-for="b in sites" :key="b" class="obj building" :class="'lv'+s.levels[b]" :aria-label="buildings[b][0]" :style="pos(buildings[b][2],buildings[b][3],b==='store'?34:b==='cart'||b==='well'?29:23)" @click="dock=false;tab=b">
-<Workshop :site="b" :farm="s"/><small>{{label(b)}}</small><b v-if="s.levels[b]">{{'★'.repeat(s.levels[b])}}</b></button>
-<div v-for="g in s.grass" :key="g.id" class="obj sprout" :style="pos(g.x,g.y,14)"><Icon :n="8"/></div>
-<div v-for="w in s.wheat" :key="w.id" class="obj crop" :style="pos(w.x,w.y,13)"><Icon :n="22" :style="{animationDuration:w.grow/10+'s'}"/><small>{{sec(w.ready-s.tick)}}</small></div>
-<div v-for="a in s.animals" :key="'animal'+a.id" class="obj animal" :class="a.mood" :style="pos(a.x,a.y,a.cow?24:18)">
- <Icon :n="a.frame" :style="{transform:'scaleX('+a.dir+')'}"/>
- <small v-if="a.mood==='flee'" class="alarm">!</small>
- <small v-else-if="a.satiety" class="fed">
-  <Icon :n="a.cow?19:9"/>{{sec((a.satiety-1)%cycle(a.cow)+1)}}
-  <em :style="{width:(a.satiety*50/cycle(a.cow))+'%'}"/>
- </small>
- <small v-else-if="!a.food||s.campaign" class="hungry" :class="{alarm:s.campaign&&a.hunger>=starvation-150}">
-  <Icon :n="8"/>{{s.campaign?sec(starvation-a.hunger):''}}
- </small>
-</div>
-<template v-for="k in kinds" :key="k">
- <div v-if="s.pets[k]" class="obj pet" :class="k" :aria-label="helpers[k].name" role="img" :style="pos(s.pets[k]!.x,s.pets[k]!.y,k==='cat'?16:18)">
-  <Icon :n="s.pets[k]!.frame" :style="{transform:'scaleX('+s.pets[k]!.dir+')'}"/>
-  <small v-if="s.pets[k]!.badge!=null">+<Icon :n="s.pets[k]!.badge!"/></small>
- </div>
-</template>
-<button v-for="d in s.drops" :key="d.id" class="obj drop" :aria-label="products[d.item][0]" :style="pos(d.x,d.y,14)" @click="note(perform(()=>collect(s,d.id)),820)"><Icon :n="products[d.item][2]"/><small v-if="d.expires-s.tick<50">{{sec(d.expires-s.tick)}}</small></button>
+<Effects ref="effects" :key="session"/>
+<header><span><Icon :n="14"/>{{s.money}}</span><span class="target" aria-label="Выручка">{{s.revenue}}/180<em :style="{width:Math.min(100,s.revenue/1.8)+'%'}"></em></span><span>{{clock}}</span><button aria-label="Пауза" @click="tab='pause'">II</button></header>
+<Buildings :s="s" @open="b=>{dock=false;tab=b}"/>
+<Crops :s="s"/>
+<Animals :s="s" :tick="s.tick"/>
+<button v-for="d in s.drops" v-memo="[d.id, Math.min(6,Math.ceil((d.expires-s.tick)/10))]" :key="d.id" class="obj drop" :aria-label="products[d.item][0]" :style="pos(d.x,d.y,14)" @click="pickup(d.id)"><Icon :n="products[d.item][2]"/><small v-if="d.expires-s.tick<=50">{{sec(d.expires-s.tick)}}</small></button>
 <button v-if="s.enemy" class="obj enemy" :style="pos(predator(s)!.x,55,22)" aria-label="Поймать зверя" @click="note(catchTap(s),250)"><Icon :n="s.enemy.icon"/><small>×{{s.enemy.hp}} · {{sec(s.enemy.end-s.tick)}}</small></button>
 <button class="obj trap" aria-label="Поставить ловушку" :disabled="s.armed||!!s.enemy" :style="pos(88,69,19)" @click="note(arm(s))">
  <Icon :n="s.armed?42:41"/><small>{{s.armed?'Готова':'Ловушка · '+baitPrice}}</small>
 </button>
-<button v-if="s.cage" class="obj cage" aria-label="Забрать клетку" :style="pos(s.cage.x,s.cage.y,21)" @click="note(perform(()=>storeCage(s)),760)">
+<button v-if="s.cage" class="obj cage" aria-label="Забрать клетку" :style="pos(s.cage.x,s.cage.y,21)" @click="pickup()">
  <Icon :n="products[s.cage.kind][2]"/><small>{{sec(s.cage.end-s.tick)}}</small>
 </button>
 <div id="hint">{{hint}}</div>
 <footer>
-<button @click="wheat=!wheat"><Icon :n="wheat?22:8"/>{{wheat?'Пшеница':'Трава'}}<b>Сменить</b></button>
+<button :class="{selected:wheat}" :aria-pressed="wheat" @click="wheat=!wheat"><Icon :n="wheat?22:8"/>{{wheat?'Пшеница':'Трава'}}<b>Сменить</b></button>
 <button @click="tab='shop'"><Icon :n="4"/>Животные<b>{{s.animals.length}} / 7</b></button>
 <button @click="tab='road'"><Icon :n="15"/>Развитие<b>Уровни</b></button>
 <button @click="dock=true;tab='cart'"><Icon :n="2"/>Рынок<b>{{s.trip?sec(s.trip):'Продать'}}</b></button>

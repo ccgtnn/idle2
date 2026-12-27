@@ -1,3 +1,4 @@
+import type {FarmEvent} from './events'
 import {forecast} from './season'
 import {pets,work} from './helpers'
 import {type Item} from './catalog'
@@ -28,31 +29,33 @@ export function plant(s:Farm,x:number,y:number,wheat:boolean){
  else s.grass.push({id:++s.id,x,y})
  return ''
 }
-export function collect(s:Farm,id:number){
+export function collect(s:Farm,id:number,events?:FarmEvent[]){
  const i=s.drops.findIndex(o=>o.id===id)
  if(i<0)return ''
  if(used(s)>=stat(s,'store'))return 'Склад заполнен'
- const k=s.drops.splice(i,1)[0].item
+ const {item:k,x,y}=s.drops.splice(i,1)[0]
+ events?.push({kind:'pickup',item:k,x,y})
  s.stock[k]=(s.stock[k]??0)+1
  return ''
 }
 function drop(s:Farm,p:Point,item:Item){
  s.drops.push({x:p.x,y:p.y,id:++s.id,item,expires:s.tick+220})
 }
-export function step(s:Farm){
+export function step(s:Farm,events?:FarmEvent[]){
  s.tick++
  forecast(s.season,s.tick)
- const sum=advance(s)
- s.drops=s.drops.filter(o=>o.expires>s.tick)
+ const sum=advance(s,events)
+ if(s.drops.length&&s.drops[0].expires<=s.tick)s.drops=s.drops.filter(o=>o.expires>s.tick)
  for(const p of s.wheat)if(p.ready===s.tick)drop(s,p,'wheat')
- s.wheat=s.wheat.filter(p=>p.ready>s.tick)
+ if(s.wheat.some(p=>p.ready<=s.tick))s.wheat=s.wheat.filter(p=>p.ready>s.tick)
  const event=visit(s)
  if(s.revenue>=180)s.campaign=false
  graze(s.animals,s.grass,s.tick,s.enemy?.blockedX?undefined:predator(s),()=>roll(s),a=>drop(s,a,a.cow?'milk':'egg'))
- work(s,id=>collect(s,id))
+ work(s,id=>collect(s,id,events))
  let lost=false
  if(s.campaign&&s.animals.some(a=>a.hunger>=starvation)){
-  s.animals=s.animals.filter(a=>a.hunger<starvation);lost=true
+  for(let i=s.animals.length-1;i>=0;i--)if(s.animals[i].hunger>=starvation)s.animals.splice(i,1)
+  lost=true
  }
  return lost?'Животное погибло от голода':event?event:sum?'+'+sum+' монет':''
 }

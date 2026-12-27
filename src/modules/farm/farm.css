@@ -18,47 +18,8 @@ small{position:absolute;bottom:0;left:50%;transform:translate(-50%,25%);white-sp
 .lv1 i{filter:drop-shadow(0 0 4px #20fcfc) saturate(1.2)}
 .lv2 i{filter:drop-shadow(0 0 6px gold) saturate(1.5);scale:1.08}
 #hint{position:absolute;bottom:16.8%;left:50%;transform:translateX(-50%);font-size:3.3cqw;max-width:98%;width:max-content;padding:1.2cqw 2cqw;text-align:center;z-index:6}
-.shade{position:absolute;inset:0;background:#06222199;backdrop-filter:blur(5px);z-index:10;display:grid;place-items:center}
-article{width:92%;max-height:94cqh;overflow:auto;padding:4cqw;font-size:3.8cqw;line-height:1.4}
-article button{width:100%;padding:2cqw;margin-top:2cqw;min-height:11cqw}h2,[role=alert]{color:#ffdc90;margin:0}
-article header,.line{display:flex;gap:2cqw;align-items:center;justify-content:space-between}
-.line div{flex:1}.line button,article header button{width:auto;min-width:11cqw}
-article>button:not(:disabled):hover{background:#99561f}
 .drop{z-index:3}.enemy{z-index:4}.drop i{animation:bob 1s infinite alternate;filter:drop-shadow(0 0 5px #fff899)}@keyframes bob{to{transform:translateY(-5%)}}
 main>header button{font:bold 5cqw sans-serif;letter-spacing:0.35cqw}
-.shade.compact{background:#09292219;backdrop-filter:none}
-.compact article{position:absolute;display:flex;flex-direction:column;gap:5px;width:min(78%,300px);max-height:51cqh;padding:5px 9px 9px;font-size:14px;line-height:1.18;box-shadow:0 5px 18px #18241560;top:25%;overflow:hidden}
-.compact .well{left:3%;width:min(70%,262px)}
-.compact .cart{right:3%;width:min(88%,314px)}
-.compact .oven,.compact .dairy{right:2%;width:min(74%,286px)}
-.compact .mill{left:2%;width:min(74%,286px);top:29%}
-.compact .dairy{top:48%}
-.compact .dock{top:auto;bottom:16%;right:3%}
-.compact .shop{left:3%;width:min(75%,266px)}
-.compact header{padding-left:5px}
-.compact h2{font-size:17px}
-.compact button{border:1px solid #dcae5e;border-radius:11px;margin:0;min-height:44px;padding:4px 6px;font-size:14px}
-.compact header button,.compact .line button{width:44px;min-width:44px;font-size:22px}
-.compact header button{background:transparent;border:0;box-shadow:none}
-.compact p{margin:2px 4px}
-.compact i{width:34px;flex:none}
-.stock,.recipes{overflow:auto;min-height:0;overscroll-behavior:contain}
-.stock:empty{display:none}
-.stock .line{gap:5px;padding:3px 0;border-top:1px solid #ffffff28}
-.stock .line div{font-size:13px}
-.compact .upgrade,.recipes button{display:flex;justify-content:space-between;align-items:center;text-align:left;font-size:13px}
-.compact .upgrade{color:#ffe7ac;border-color:#efbd6070;background:#062e31;gap:4px}
-.upgrade strong{white-space:nowrap}
-.recipes button{justify-content:flex-start;gap:4px;min-height:49px}
-.recipes button+button{margin-top:5px}
-.recipes span{font-size:12px;color:#bcecdc}
-.animals{gap:5px}
-.animals i{display:block;width:52px;margin:auto}
-.compact .send:not(:disabled){background:#9a521e}
-.recipes span{display:inline-block;margin-right:6px;white-space:nowrap}
-.compact [role=alert]{font-size:13px}
-.compact .stock{scrollbar-width:thin}
-main:has(.compact) #hint{visibility:hidden}
 i.herd{background-image:url(../../../art/farm/herd.webp)}
 .animal{transition:left .1s linear,top .1s linear}
 .animal small{top:-21%;display:flex;gap:2px;align-items:center;padding:0 5px;font-size:clamp(11px,3cqw,15px);overflow:hidden}
@@ -77,7 +38,10 @@ i.petArt{background-image:url(../../../art/farm/pets.webp)}
 .pet{transition:left .1s linear,top .1s linear;z-index:1}
 .pet small{display:flex;align-items:center;top:-20%;bottom:auto;color:#ffdc90}
 .pet small i{width:5cqw}
-.animals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.animals span{display:block;font-size:12px;color:#bcecdc}
-.compact .shop{max-height:66cqh;overflow-y:auto}
-@container (height < 660px){.animals i{width:42px}}
+main>header .target{position:relative;overflow:hidden;font-variant-numeric:tabular-nums}
+.target em{position:absolute;bottom:0;left:0;height:4px;background:#89efc8;box-shadow:0 -1px 5px #3ce887;transition:width .24s}
+main>header button{min-height:44px;min-width:44px}
+main>header{align-items:center}
+footer .selected{border-color:#fff4a7;background:linear-gradient(#33816d,#064547)}
+footer button:active{translate:0 1px}
+.obj.drop{min-width:44px}

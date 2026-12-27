@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest'
-import {initial,step,collect,plant,buy,ship,upgrade,craft,used,stat,catchTap,sites,products,value} from '../src/modules/farm'
+import {initial,refill,step,collect,plant,buy,ship,upgrade,craft,used,stat,catchTap,sites,products,value} from '../src/modules/farm'
 function run(s:ReturnType<typeof initial>,ticks:number){
  for(let i=0;i<ticks;i++)step(s)
 }
@@ -55,4 +55,14 @@ it('supports two upgrades per building and deterministic runs',()=>{
   expect(stat(s,b)).toBeGreaterThan(n);expect(upgrade(s,b)).toBeTruthy()
  }
  const a=initial(),b=initial();run(a,1200);run(b,1200);expect(a).toEqual(b)
+})
+
+it('stops overlapping well refills and preserves the timer',()=>{
+ const s=initial()
+ expect(refill(s)).toBe('')
+ run(s,12)
+ expect(refill(s)).toBeTruthy()
+ expect(s.refill).toBe(28)
+ run(s,28)
+ expect(refill(s)).toBeTruthy()
 })

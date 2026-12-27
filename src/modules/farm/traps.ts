@@ -1,3 +1,4 @@
+import type {FarmEvent} from './events'
 import {goods,products,space} from './catalog'
 import {type economy,stat,used} from './economy'
 
@@ -28,13 +29,14 @@ export function catchTap(s:Yard){
  if(--s.enemy.hp)return ''
  return catchBeast(s,s.enemy.kind,p.x)
 }
-export function storeCage(s:Yard){
+export function storeCage(s:Yard,events?:FarmEvent[]){
  const c=s.cage
  if(!c)return ''
  const free=stat(s,'store')-used(s)
  if(free<space(c.kind))return 'На складе свободно '+free+' из нужных '+space(c.kind)
  s.stock[c.kind]=(s.stock[c.kind]??0)+1
  s.cage=null
+ events?.push({kind:'pickup',item:c.kind,x:c.x,y:c.y})
  return products[c.kind][0]+' на складе · продай на рынке'
 }
 export function visit(s:Yard){

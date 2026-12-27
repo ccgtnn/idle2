@@ -1,3 +1,4 @@
+import type {FarmEvent} from './events'
 import {season,quote} from './season'
 import {goods,buildings,recipes,slots,upgrades,type Basket,type Site,type Item} from './catalog'
 export function economy(){
@@ -40,16 +41,23 @@ export function craft(e:E,key:string){
  e.jobs[r.site]={output:r.output,ticks,duration:ticks}
  return ''
 }
-export function advance(e:E){
+export function advance(e:E,events?:FarmEvent[]){
  if(e.refill&&!--e.refill)e.water=stat(e,'well')
  for(const b of Object.keys(e.jobs) as Site[]){
   const job=e.jobs[b]!
-  if(!--job.ticks){e.stock[job.output]=(e.stock[job.output]??0)+1;delete e.jobs[b]}
+  if(!--job.ticks){e.stock[job.output]=(e.stock[job.output]??0)+1;delete e.jobs[b];events?.push({kind:'crafted',site:b,item:job.output})}
  }
  if(e.trip&&!--e.trip){
   const sum=e.payment;e.payment=0
   e.money+=sum;e.revenue+=sum;e.cargo={}
+  events?.push({kind:'sale',amount:sum})
   return sum
  }
  return 0
+}
+
+export function refill(e:E){
+ if(e.refill||e.water>=stat(e,'well'))return 'Колодец уже полон или наполняется'
+ e.refill=40
+ return ''
 }
