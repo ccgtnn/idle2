@@ -63,7 +63,7 @@ const column = (i:number)=>Math.floor((i-1)/5)%2 ? 5-(i-1)%5 : (i-1)%5+1
       <button v-if="n!==next" class="resume" @click="n=next">{{cleared===last?'К финалу':'К текущему этапу'}}</button>
       <p v-else-if="cleared===last">Глава пройдена. Продолжение в разработке.</p>
     </article>
-    <dialog ref="journal" aria-label="Журнал главы">
+    <dialog class="journal" ref="journal" aria-label="Журнал главы">
       <div class="top">
         <div>Глава {{stage.chapter}} · {{completed}}/{{chapterSize}}<h2>{{stage.chapterName}}</h2></div>
         <button aria-label="Закрыть журнал" @click="journal?.close()">×</button>
@@ -87,8 +87,8 @@ button{border:1px solid #b39056;border-radius:12px;background:#0b2434dc;font:inh
 button:disabled{opacity:.65;cursor:default}
 dialog{width:min(94%,450px);max-height:90dvh;padding:0;background:#0d2432;color:#ffdf9d;border:1px solid #9e8054;border-radius:16px;overscroll-behavior:contain}
 dialog::backdrop{background:#03101eca}
-dialog .top{padding:12px 16px;background:linear-gradient(120deg,#1b4245,#10283a);position:sticky;top:0;border-bottom:1px solid #8f7755}
-dialog button{font-size:23px;width:44px}
+.journal .top{padding:12px 16px;background:linear-gradient(120deg,#1b4245,#10283a);position:sticky;top:0;border-bottom:1px solid #8f7755}
+.journal button{font-size:23px;width:44px}
 .passage{margin:0 16px;padding:13px 0 4px;border-bottom:1px solid #365051}
 h3{margin:0;font:18px Georgia}
 .track{position:relative;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(4,clamp(46px,7dvh,62px));margin:10px auto}

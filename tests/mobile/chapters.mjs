@@ -28,6 +28,7 @@ export async function chaptersFlow(browser,base){
   await tap('Карта')
   assert.ok(await button('Глава 2 · закрыта').isDisabled())
   assert.ok(await button('Журнал').isDisabled())
+  assert.ok(await fit())
   await tap('Назад')
   for(let i=0;i<5;i++){
    await panel.locator('.unit').nth(i).tap()
@@ -49,6 +50,10 @@ export async function chaptersFlow(browser,base){
     await tap('Карта')
     assert.ok(await button('Этап 2').isDisabled())
     assert.ok(await button('Журнал').isDisabled())
+    for(const [width,height] of [[360,707],[390,844],[480,890],[320,568]]){
+     await page.setViewportSize({width,height})
+     assert.ok(await fit())
+    }
     await tap('Глава 1')
     await tap('Журнал')
     assert.equal(await panel.locator('dialog[open] .passage').count(),20)
