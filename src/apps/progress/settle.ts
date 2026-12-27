@@ -1,3 +1,4 @@
+import type {StarterState} from './starter'
 import {lastStage} from '../../core/territories'
 import type {Encounter} from '../../modules/bonds'
 import {validateMeeting} from './meeting'
@@ -6,7 +7,7 @@ import {validateHouse,type Building} from "./house"
 import {identify,identities,type Diary,type Fact} from '../../modules/special'
 import {decode,encode} from '../../modules/special/ui'
 import {balance,quote,type RateState} from '../../modules/economy/earned'
-import {credit,type Wallet} from '../../modules/inventory/wallet'
+import {credit} from '../../modules/inventory/wallet'
 import {day} from '../../core/time'
 import {advance,emptyLimits,type Limits} from './limits'
 import type {Snapshot} from './storage'
@@ -14,8 +15,8 @@ import type {Snapshot} from './storage'
 export type Receipt=Fact&ReturnType<typeof quote>&{
  from:number,at:number,day:string,chapter:number,rate:string,operation:string,revision:number
 }
-export type Game=Snapshot&{
- forestCleared?:true,forestStage?:number,meeting?:Encounter,party?:Party,house?:Building,rows:Diary,limits:Limits,maxReachedChapter:number,rates:RateState,wallet:Wallet,recent:Receipt[]
+export type Game=Snapshot&StarterState&{
+ campaignStage?:number,forestCleared?:true,forestStage?:number,meeting?:Encounter,party?:Party,house?:Building,rows:Diary,limits:Limits,maxReachedChapter:number,rates:RateState,recent:Receipt[]
 }
 export function initialGame(rows:Diary,seed:number):Game{
  const limits=emptyLimits()
@@ -23,11 +24,25 @@ export function initialGame(rows:Diary,seed:number):Game{
  return {version:2,migrated:true,revision:0,frozen:false,rows,limits,maxReachedChapter:balance.startChapter,
   rates:{seed,carry:{},reps:{}},wallet:{},recent:[]}
 }
+export function newRun(previous:Game,seed:number):Game{
+ const next=initialGame([],seed)
+ next.rows=previous.rows
+ // Keep identities and high-water marks, even for deleted or edited entries.
+ const {paid,baseline,...ids}=previous.limits
+ const carried={...baseline}
+ for(const [key,n] of Object.entries(paid))carried[key]=Math.max(carried[key]??0,n)
+ next.limits={...ids,baseline:carried,paid:{}}
+ return next
+}
 export function validateGame(s:Game,today:string){
  decode(encode(s.rows),today)
+ if(s.generation!==undefined&&(typeof s.generation!=='string'||!/^[a-f0-9-]{36}$/i.test(s.generation)))throw Error('Повреждён идентификатор игры')
+ if(s.starterClaimed!==undefined&&s.starterClaimed!==true)throw Error('Повреждена запись стартового подарка')
  if(s.forestCleared!==undefined&&s.forestCleared!==true)throw Error('Повреждён прогресс обороны')
  if(s.forestStage!==undefined&&(!s.forestCleared||!Number.isInteger(s.forestStage)||s.forestStage<1||s.forestStage>lastStage))
   throw Error('Повреждён этап обороны')
+ if(s.campaignStage!==undefined&&(!Number.isInteger(s.campaignStage)||s.campaignStage<1||s.campaignStage>20||
+    !s.party||(s.campaignStage===20&&s.maxReachedChapter<2)))throw Error('Повреждён прогресс похода')
  validateParty(s.party)
  validateMeeting(s)
  validateHouse(s.house)

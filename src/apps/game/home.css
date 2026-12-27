@@ -59,3 +59,5 @@
 #hub #talk{position:absolute;top:calc(133px + env(safe-area-inset-top));left:5px;display:grid;justify-items:center;gap:2px;font:600 11px system-ui;text-shadow:0 1px 3px #000,0 1px 5px #000}
 #hub #talk img{width:44px;height:44px;border:1px solid #e6c181;border-radius:50%;object-fit:cover}
 @media(max-height:385px){#hub #talk{left:62px;top:calc(74px + env(safe-area-inset-top))}}
+#hub #tools button{position:relative}
+.unread{position:absolute;left:calc(50% + 7px);top:-2px;display:grid;place-items:center;width:18px;height:18px;font:700 12px system-ui;color:white;border:1px solid #ffe3a7;border-radius:50%;background:#c73539;box-shadow:0 2px 5px #071622}

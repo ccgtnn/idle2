@@ -1,3 +1,5 @@
+import {claimStarter,starterId,starterKey,type StarterReceipt} from './starter'
+import {campaignKey,type CampaignReceipt,type CampaignWin} from './campaign'
 import {completed,lastStage} from '../../core/territories'
 import {meet,meetingKey,type MeetingReceipt} from './meeting'
 import type {Answer} from '../../modules/bonds'
@@ -10,18 +12,19 @@ import {shallowRef} from 'vue'
 import {calendarDate} from '../../core/time'
 import {decode,encode,journal,type Session} from '../../modules/special/ui'
 import type {Diary} from '../../modules/special'
-import {readOperations,commit,migrate,openProgress,readCurrent,snapshot} from './storage'
-import {initialGame,settle,validateGame,type Game,type Receipt} from './settle'
+import {restart,readOperations,commit,migrate,openProgress,readCurrent,snapshot} from './storage'
+import {initialGame,newRun,settle,validateGame,type Game,type Receipt} from './settle'
 import {balance} from '../../modules/economy/earned'
 
-type Options={name:string,read:()=>string|null,now:()=>number,seed:()=>number,chapter?:()=>number}
-export function progress({name,read,now,seed,chapter}:Options){
+type Options={win?:CampaignWin,name:string,read:()=>string|null,now:()=>number,seed:()=>number,chapter?:()=>number}
+export function progress({name,read,now,seed,chapter,win}:Options){
  const current=shallowRef<Game>()
  const reward=shallowRef<Receipt[]>([])
  const warning=shallowRef('')
  let db:IDBDatabase|undefined
  let tail=Promise.resolve()
  let closed=false
+ const stamp=(s:Game)=>s.generation?{generation:s.generation,revision:s.revision}:{revision:s.revision}
  const today=()=>calendarDate(now())
  const message=(e:unknown)=>e instanceof Error&&!(e instanceof DOMException)?e.message:'Ошибка хранилища. Скачайте копию в истории.'
  async function start(replacement?:Diary){
@@ -42,7 +45,7 @@ export function progress({name,read,now,seed,chapter}:Options){
   // Bind operation keys to the whole request without copying personal text into the log.
   const bytes=new TextEncoder().encode(JSON.stringify([rows,restore,at,level]))
   const signature=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).join('.')
-  const committed=await commit<Game,Receipt[]>(db!,read,{id,revision:s.revision,signature},
+  const committed=await commit<Game,Receipt[]>(db!,read,{id,...stamp(s),signature},
    state=>settle(state,{rows,restore,at,id,chapter:level}))
   current.value=committed.state
   if(!committed.replay&&committed.result.length)reward.value=committed.result
@@ -69,10 +72,38 @@ export function progress({name,read,now,seed,chapter}:Options){
   const job=tail.then(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
    const signature='house/1/'+kind+'/'+at
-   const outcome=await commit<Game,HouseReceipt>(db,read,{id,revision:current.value.revision,signature},s=>{
+   const outcome=await commit<Game,HouseReceipt>(db,read,{id,...stamp(current.value),signature},s=>{
     if(s.house?.level!==expected)throw Error('Уровень дома изменился')
     return manage(s,kind,at)
    })
+   current.value=outcome.state
+   return outcome.result
+  })
+  tail=job.then(()=>{},()=>{})
+  return job
+ }
+ function reset(){
+  const expected=current.value
+  const job=tail.then(async()=>{
+   if(!db||!expected||closed)throw Error('Сохранение недоступно')
+   current.value=await restart(db,read,expected,s=>{
+    validateGame(s,today())
+    const next=newRun(s,seed())
+    validateGame(next,today())
+    return next
+   })
+   reward.value=[]
+   warning.value=''
+  })
+  tail=job.then(()=>{},()=>{})
+  return job
+ }
+ function starter(){
+  const at=Math.floor(now())
+  const job=tail.then(async()=>{
+   if(!db||!current.value||closed)throw Error('Сохранение недоступно')
+   const op={id:starterId,signature:starterKey,...stamp(current.value)}
+   const outcome=await commit<Game,StarterReceipt>(db,read,op,s=>claimStarter(s,at))
    current.value=outcome.state
    return outcome.result
   })
@@ -83,7 +114,7 @@ export function progress({name,read,now,seed,chapter}:Options){
   const at=Math.floor(now()),id=crypto.randomUUID()
   const job=tail.then(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
-   const op={id,revision:current.value.revision,signature:signature(source,count,at)}
+   const op={id,...stamp(current.value),signature:signature(source,count,at)}
    const outcome=await commit<Game,Recruitment>(db,read,op,s=>recruit(s,source,count,at,s.rates.seed))
    current.value=outcome.state
    return outcome.result
@@ -97,7 +128,7 @@ export function progress({name,read,now,seed,chapter}:Options){
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
    if(revision!==current.value.revision)throw Error('Прогресс изменился. Проверьте цену.')
    const chapter=current.value.maxReachedChapter
-   const op={id,revision,signature:trainingKey(hero,chapter,at)}
+   const op={id,...stamp(current.value),signature:trainingKey(hero,chapter,at)}
    const outcome=await commit<Game,Training>(db,read,op,s=>train(s,hero,s.maxReachedChapter,at))
    current.value=outcome.state
    return outcome.result
@@ -109,7 +140,7 @@ export function progress({name,read,now,seed,chapter}:Options){
   const at=Math.floor(now()),id=crypto.randomUUID()
   const job=tail.then(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
-   const op={id,revision:current.value.revision,signature:meetingKey(choice,at)}
+   const op={id,...stamp(current.value),signature:meetingKey(choice,at)}
    const result=await commit<Game,MeetingReceipt>(db,read,op,s=>meet(s,choice,at))
    current.value=result.state
   })
@@ -163,18 +194,31 @@ export function progress({name,read,now,seed,chapter}:Options){
   await tail
   if(!db||!current.value)throw Error('Коллекция недоступна')
   const counts:Partial<Record<Id,number>>={}
-  const ops=await readOperations<{result?:Recruitment}>(db,current.value.revision)
+  const ops=await readOperations<{result?:Recruitment}>(db,current.value.revision,current.value.generation)
   for(const {result} of ops)if(result?.type==='recruit'){
    for(const hit of result.results)counts[hit.id]=(counts[hit.id]??0)+1
   }
   return counts
+ }
+ function victory(stage:number,input:CampaignReceipt['input']){
+  const copy=structuredClone(input),at=Math.floor(now()),id=crypto.randomUUID()
+  const job=tail.then(async()=>{
+   if(!db||!current.value||closed||!win)throw Error('Сохранение недоступно')
+   if(stage<=(current.value.campaignStage??0))return
+   const op={id,signature:campaignKey(stage),...stamp(current.value)}
+   const outcome=await commit<Game,CampaignReceipt>(db,read,op,s=>win(s,stage,copy,at))
+   current.value=outcome.state
+   return outcome.result
+  })
+  tail=job.then(()=>{},()=>{})
+  return job
  }
  function clearForest(stage=1){
   const job=tail.then(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
    if(!Number.isInteger(stage)||stage<1||stage>lastStage)throw Error('Неизвестный этап')
    if(stage<=completed(current.value))return
-   const op={id:stage===1?'defense-forest-v1':'defense-stage-'+stage,revision:current.value.revision,signature:'defense/forest/'+stage}
+   const op={id:stage===1?'defense-forest-v1':'defense-stage-'+stage,...stamp(current.value),signature:'defense/forest/'+stage}
    const outcome=await commit<Game,{type:'forest'}>(db,read,op,s=>{
     if(stage!==completed(s)+1)throw Error('Этап закрыт')
     s.forestCleared=true
@@ -199,9 +243,9 @@ export function progress({name,read,now,seed,chapter}:Options){
  async function history(){
   await tail
   if(!db||!current.value)throw Error("Хранилище недоступно")
-  return entries(await readOperations(db,current.value.revision))
+  return entries(await readOperations(db,current.value.revision,current.value.generation))
  }
  function close(){closed=true;db?.close()}
- return {defenseCopies,clearForest,current,reward,warning,load,archive,close,building,history,summon,improve,answer}
+ return {reset,starter,victory,defenseCopies,clearForest,current,reward,warning,load,archive,close,building,history,summon,improve,answer}
 }
 export type Progress=ReturnType<typeof progress>

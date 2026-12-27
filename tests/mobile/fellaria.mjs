@@ -1,3 +1,4 @@
+import {starterFlow} from './starter.mjs'
 import {albumFlow} from './album.mjs'
 import {meetingFlow} from './meeting.mjs'
 import {recruitFlow} from './recruit.mjs'
@@ -16,6 +17,7 @@ try{
   servers.push(await preview({configFile:false,build:{outDir},preview:{host:'127.0.0.1',strictPort:true,port}}))
  }
  await transfer(browser,base)
+ await starterFlow(browser,base)
  await recruitFlow(browser,base)
  await meetingFlow(browser,base)
  await albumFlow(browser,base)

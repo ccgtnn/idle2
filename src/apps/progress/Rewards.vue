@@ -60,7 +60,7 @@ onUnmounted(()=>clearTimeout(timer))
    <div v-if="prizes" class="bonus">{{prizes}}</div>
   </div>
  </Transition>
- <dialog class="vault" ref="panel" :aria-label="party?'Героини':'Инвентарь'" @cancel="busy&&$event.preventDefault()">
+ <dialog class="vault" ref="panel" @close="page='Предметы'" :aria-label="party?'Героини':'Инвентарь'" @cancel="busy&&$event.preventDefault()">
   <header><div><h2>{{party?'Героини':'Инвентарь'}}</h2><button :disabled="busy" @click="panel?.close()" aria-label="Закрыть">✕</button></div>
    <nav><button  :disabled="busy" v-for="n of (party?['Героини','Алтарь','История']:$slots.default?['Предметы','История','Архив']:['Предметы','История'])" :key="n"
     :aria-pressed="page===n" @click="switchTo(n)">{{n}}</button></nav>
