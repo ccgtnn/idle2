@@ -21,11 +21,11 @@ small{position:absolute;bottom:0;left:50%;transform:translate(-50%,25%);white-sp
 .drop{z-index:3}.enemy{z-index:4}.drop i{animation:bob 1s infinite alternate;filter:drop-shadow(0 0 5px #fff899)}@keyframes bob{to{transform:translateY(-5%)}}
 main>header button{font:bold 5cqw sans-serif;letter-spacing:0.35cqw}
 i.herd{background-image:url(../../../art/farm/herd.webp)}
-.animal{transition:left .1s linear,top .1s linear}
+.animal,.pet,.enemy{left:0;top:0;transition:transform .1s linear}
 .animal small{top:-21%;display:flex;gap:2px;align-items:center;padding:0 5px;font-size:clamp(11px,3cqw,15px);overflow:hidden}
 .animal small i{width:19px;filter:none}
 .animal .fed{padding-bottom:3px}
-.animal em{position:absolute;left:0;bottom:0;height:3px;background:#96ed6b}
+.animal em{width:100%;transform-origin:left;position:absolute;left:0;bottom:0;height:3px;background:#96ed6b}
 .animal .hungry{padding:1px 3px}
 .animal .alarm{background:#a13726;color:white;font-size:14px}
 i.cages{background-image:url(../../../art/farm/traps.webp);background-size:200% 222%}
@@ -35,7 +35,7 @@ i.cages{background-image:url(../../../art/farm/traps.webp);background-size:200% 
 .cage{z-index:4}
 .cage small{background:#884018}
 i.petArt{background-image:url(../../../art/farm/pets.webp)}
-.pet{transition:left .1s linear,top .1s linear;z-index:1}
+.pet{z-index:1}
 .pet small{display:flex;align-items:center;top:-20%;bottom:auto;color:#ffdc90}
 .pet small i{width:5cqw}
 main>header .target{position:relative;overflow:hidden;font-variant-numeric:tabular-nums}

@@ -22,4 +22,4 @@ main:has(.glade.wind) .sprout{animation-duration:.72s}
  90%,100%{transform:translate(var(--dx),var(--dy)) rotate(360deg);scale:1}
  100%{opacity:0}
 }
-@media(prefers-reduced-motion:reduce){.animal,.pet,.glade{transition:none}}
+@media(prefers-reduced-motion:reduce){.animal,.pet,.enemy,.glade{transition:none}}

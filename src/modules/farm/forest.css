@@ -39,6 +39,6 @@ main .site-well small{width:65%;isolation:isolate;overflow:hidden;text-shadow:0 
 .animal small{top:-9%}
 .animal small.fed{top:0;left:73%;font-size:2.8cqw;padding:0 3px 2px}
 main .animal small i{width:4.2cqw}
-main .animal>i{filter:drop-shadow(0 2px 1px #64470c40)}
+main .animal>i,main .pet>i{filter:none}
 main .drop i.forestArt{filter:drop-shadow(0 0 4px #fff69b)}
 .flock{position:absolute;inset:0;pointer-events:none;z-index:1}

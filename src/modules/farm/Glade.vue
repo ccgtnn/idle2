@@ -8,9 +8,11 @@ defineProps<{weather:EventKind|null}>()
  <div class="canopy"><span v-for="n in 5" :key="n"></span></div>
  <div class="butterfly"><span></span></div>
  <div class="butterfly blue"><span></span></div>
- <svg class="swallows" viewBox="0 0 112 52" fill="#173831" xmlns="http://www.w3.org/2000/svg">
-  <path v-for="n in 3" :key="n" :transform="['translate(0 0)','translate(36 27) scale(.8)','translate(75 9) scale(.85)'][n-1]" d="M0 1 Q13 0 18 10 Q24 1 36 1 Q24 6 19 16 L20 21 L17 19 L14 21 L16 16 Q12 6 0 1"/>
- </svg>
+ <div class="swallows">
+  <svg v-for="n in 3" :key="n" viewBox="0 0 36 22" fill="#173831" xmlns="http://www.w3.org/2000/svg">
+   <path d="M0 1 Q13 0 18 10 Q24 1 36 1 Q24 6 19 16 L20 21 L17 19 L14 21 L16 16 Q12 6 0 1"/>
+  </svg>
+ </div>
 </div>
 </template>
 <style>
@@ -36,10 +38,13 @@ defineProps<{weather:EventKind|null}>()
 @keyframes flutter{to{transform:scaleX(.18) rotate(12deg)}}
 @keyframes hovering{to{transform:translateY(-2cqw) rotate(-40deg)}}
 @keyframes meander{0%,100%{transform:translate(0,0)}24%{transform:translate(32cqw,-18cqh)}42%{transform:translate(65cqw,-4cqh)}68%{transform:translate(46cqw,12cqh)}85%{transform:translate(8cqw,8cqh)}}
-.swallows{position:absolute;width:21cqw;left:-25%;top:30%;opacity:.68;animation:passage 29s linear infinite 5s}
-.swallows path{transform-box:fill-box;transform-origin:center;animation:beat .45s infinite alternate}
-@keyframes beat{to{scale:1 .38}}
-@keyframes passage{22%,100%{transform:translate(130cqw,-23cqh)}}
-.rain .butterfly,.rain .shafts,.rain .swallows{opacity:0;visibility:hidden}
+.swallows{position:absolute;width:21cqw;aspect-ratio:112/52;left:-25%;top:30%;opacity:.68;animation:passage 29s linear infinite 5s}
+/* Move the outer image. Animating SVG path geometry forces layout even offscreen. */
+.swallows svg{position:absolute;width:32%;animation:beat .45s infinite alternate}
+.swallows svg:nth-child(2){left:32%;top:52%;width:26%;animation-delay:-.3s}
+.swallows svg:nth-child(3){left:67%;top:17%;width:27%;animation-delay:-.15s}
+@keyframes beat{to{transform:scaleY(.38)}}
+@keyframes passage{0%{visibility:visible}22%{transform:translate(130cqw,-23cqh);visibility:visible}22.1%,100%{transform:translate(130cqw,-23cqh);visibility:hidden}}
+.rain .butterfly,.rain .shafts,.rain .swallows{display:none}
 @media(prefers-reduced-motion:reduce){.butterfly,.swallows,.canopy{display:none}}
 </style>

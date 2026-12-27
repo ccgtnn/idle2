@@ -7,7 +7,7 @@ import Effects from './Effects.vue'
 import Buildings from './Buildings.vue'
 import Animals from './Animals.vue'
 import Crops from './Crops.vue'
-import {sec,pos} from './layout'
+import {sec,pos,moving} from './layout'
 import {project} from './motion'
 import type {FarmEvent} from './events'
 import './motion.css'
@@ -106,14 +106,14 @@ const hint=computed(()=>{
 <main ref="field" @pointerdown.capture="unlock" @pointerdown="!tab&&sweep.begin($event)" @pointermove="sweep.move" @pointerup="sweep.end" @pointercancel="sweep.cancel" @lostpointercapture.self="sweep.cancel" :class="{paused:!!tab}">
 <Sound ref="sound" :farm="s" :quiet="muted||!!tab"/>
 <Glade :weather="s.season.active"/>
-<Weather :sky="s.season" :tick="s.tick" @claim="bonus"/>
+<Weather :sky="s.season" :seconds="Math.ceil((s.season.until-s.tick)/10)" @claim="bonus"/>
 <Effects ref="effects" :key="session"/>
 <header><span><Icon :n="69"/>{{s.money}}</span><span class="target" aria-label="Выручка"><Icon :n="9"/>{{s.revenue}}/180<em :style="{width:Math.min(100,s.revenue/1.8)+'%'}"></em></span><span><Icon :n="71"/>{{clock}}</span><button aria-label="Пауза" @click="tab='pause'"><em></em></button></header>
 <Buildings :s="s" @open="b=>{dock=false;tab=b}"/>
 <Crops :s="s"/>
 <div class="flock"><Animals :s="s" :tick="s.tick"/></div>
 <button v-for="d in s.drops" v-memo="[d.id, Math.min(6,Math.ceil((d.expires-s.tick)/10))]" :key="d.id" class="obj drop" :aria-label="products[d.item][0]" :style="pos(d.x,d.y,17)" :data-drop="d.id" @click="!$event.detail&&pickup(d.id)"><Icon :n="d.item==='egg'?70:products[d.item][2]"/><small v-if="d.expires-s.tick<=50">{{sec(d.expires-s.tick)}}</small></button>
-<button v-if="s.enemy" class="obj enemy" :style="pos(predator(s)!.x,55,22)" aria-label="Поймать зверя" @click="note(catchTap(s),250)"><Icon :n="s.enemy.icon"/><small>×{{s.enemy.hp}} · {{sec(s.enemy.end-s.tick)}}</small></button>
+<button v-if="s.enemy" class="obj enemy" :style="moving(predator(s)!.x,55,22)" aria-label="Поймать зверя" @click="note(catchTap(s),250)"><Icon :n="s.enemy.icon"/><small>×{{s.enemy.hp}} · {{sec(s.enemy.end-s.tick)}}</small></button>
 <button class="obj trap" aria-label="Поставить ловушку" :disabled="s.armed||!!s.enemy" :style="pos(88,69,19)" @click="note(arm(s))">
  <Icon :n="s.armed?42:41"/><small>{{s.armed?'Готова':'Ловушка · '+baitPrice}}</small>
 </button>

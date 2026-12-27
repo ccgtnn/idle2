@@ -69,5 +69,16 @@ export default async function({page,click}){
  await page.locator('footer button').nth(1).click()
  await page.getByText('Кошка · 35').click()
  await page.locator('.pet.cat').waitFor()
+ // Container-relative movement must keep sprites on the pasture at any aspect ratio.
+ const actors=await page.locator('.animal,.pet').evaluateAll(nodes=>nodes.map(el=>{
+  const rect=el.getBoundingClientRect()
+  return {x:rect.x+rect.width/2,y:rect.y+rect.height/2,transition:getComputedStyle(el).transitionProperty}
+ }))
+ assert.equal(actors.length,3)
+ for(const actor of actors){
+  assert(actor.x>field.x&&actor.x<field.x+field.width)
+  assert(actor.y>field.y+field.height*.2&&actor.y<field.y+field.height*.82)
+  assert(!/left|top/.test(actor.transition))
+ }
  assert.equal(await page.locator('main>header span').first().innerText(),'17')
 }

@@ -16,7 +16,7 @@ function act(message:string,success=''){
  emit('close')
  emit('feedback',success)
 }
-const labels={pause:'Ферма · V0.3.11',win:'Заказ выполнен!',shop:'Животные',road:'Развитие'}
+const labels={pause:'Ферма · V0.3.12',win:'Заказ выполнен!',shop:'Животные',road:'Развитие'}
 </script>
 <template>
 <div class="shade" :class="{compact:tab in buildings||tab==='shop'}" @click.self="emit('close')">
