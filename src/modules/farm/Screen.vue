@@ -80,7 +80,7 @@ function sow(e:PointerEvent){
  const r=(e.currentTarget as HTMLElement).getBoundingClientRect()
  const x=(e.clientX-r.left)*100/r.width,y=(e.clientY-r.top)*100/r.height
  const error=plant(s.value,x,y,wheat.value)
- if(!error)effects.value?.add({kind:'water',icon:13,x,y},s.value.tick)
+ if(!error)effects.value?.add({kind:'water',icon:65,x,y},s.value.tick)
  note(error)
 }
 const hint=computed(()=>{
@@ -96,7 +96,7 @@ const hint=computed(()=>{
  if(wheat.value)return 'Коснись поляны для посева пшеницы'
  if(f.animals.some(a=>!a.food&&!a.satiety)&&!f.grass.length)return 'Нужен корм · коснись поляны'
  if(f.campaign)return 'Проба кампании · корми животных вовремя'
- return f.tick<65?'Коснись поляны, чтобы вырастить траву':f.revenue>=180?'Свободная игра':'Продай товаров на 180 монет'
+ return f.tick>=35&&f.tick<76?'Полив · коснись поляны для роста травы':''
 })
 </script>
 <template>
@@ -104,11 +104,11 @@ const hint=computed(()=>{
 <Sound ref="sound" :farm="s" :quiet="muted||!!tab"/>
 <Weather :sky="s.season" :tick="s.tick" @claim="bonus"/>
 <Effects ref="effects" :key="session"/>
-<header><span><Icon :n="14"/>{{s.money}}</span><span class="target" aria-label="Выручка">{{s.revenue}}/180<em :style="{width:Math.min(100,s.revenue/1.8)+'%'}"></em></span><span>{{clock}}</span><button aria-label="Пауза" @click="tab='pause'">II</button></header>
+<header><span><Icon :n="69"/>{{s.money}}</span><span class="target" aria-label="Выручка"><Icon :n="9"/>{{s.revenue}}/180<em :style="{width:Math.min(100,s.revenue/1.8)+'%'}"></em></span><span><Icon :n="71"/>{{clock}}</span><button aria-label="Пауза" @click="tab='pause'"><em></em></button></header>
 <Buildings :s="s" @open="b=>{dock=false;tab=b}"/>
 <Crops :s="s"/>
-<Animals :s="s" :tick="s.tick"/>
-<button v-for="d in s.drops" v-memo="[d.id, Math.min(6,Math.ceil((d.expires-s.tick)/10))]" :key="d.id" class="obj drop" :aria-label="products[d.item][0]" :style="pos(d.x,d.y,14)" @click="pickup(d.id)"><Icon :n="products[d.item][2]"/><small v-if="d.expires-s.tick<=50">{{sec(d.expires-s.tick)}}</small></button>
+<div class="flock"><Animals :s="s" :tick="s.tick"/></div>
+<button v-for="d in s.drops" v-memo="[d.id, Math.min(6,Math.ceil((d.expires-s.tick)/10))]" :key="d.id" class="obj drop" :aria-label="products[d.item][0]" :style="pos(d.x,d.y,17)" @click="pickup(d.id)"><Icon :n="d.item==='egg'?70:products[d.item][2]"/><small v-if="d.expires-s.tick<=50">{{sec(d.expires-s.tick)}}</small></button>
 <button v-if="s.enemy" class="obj enemy" :style="pos(predator(s)!.x,55,22)" aria-label="Поймать зверя" @click="note(catchTap(s),250)"><Icon :n="s.enemy.icon"/><small>×{{s.enemy.hp}} · {{sec(s.enemy.end-s.tick)}}</small></button>
 <button class="obj trap" aria-label="Поставить ловушку" :disabled="s.armed||!!s.enemy" :style="pos(88,69,19)" @click="note(arm(s))">
  <Icon :n="s.armed?42:41"/><small>{{s.armed?'Готова':'Ловушка · '+baitPrice}}</small>
@@ -116,12 +116,12 @@ const hint=computed(()=>{
 <button v-if="s.cage" class="obj cage" aria-label="Забрать клетку" :style="pos(s.cage.x,s.cage.y,21)" @click="pickup()">
  <Icon :n="products[s.cage.kind][2]"/><small>{{sec(s.cage.end-s.tick)}}</small>
 </button>
-<div id="hint">{{hint}}</div>
-<footer>
-<button :class="{selected:wheat}" :aria-pressed="wheat" @click="wheat=!wheat"><Icon :n="wheat?22:8"/>{{wheat?'Пшеница':'Трава'}}<b>Сменить</b></button>
-<button @click="tab='shop'"><Icon :n="4"/>Животные<b>{{s.animals.length}} / 7</b></button>
-<button @click="tab='road'"><Icon :n="15"/>Развитие<b>Уровни</b></button>
-<button @click="dock=true;tab='cart'"><Icon :n="2"/>Рынок<b>{{s.trip?sec(s.trip):'Продать'}}</b></button>
+<div v-if="hint" id="hint">{{hint}}</div>
+<footer :inert="!!tab">
+<button :class="{selected:wheat}" :aria-pressed="wheat" @click="wheat=!wheat;note(wheat?'Пшеница · коснись поляны для посева':'Полив · вырастает трава')" ><Icon :n="wheat?22:65"/>{{wheat?'Пшеница':'Полив'}}</button>
+<button @click="tab='shop'"><Icon :n="66"/>Купить<b>{{s.animals.length}} / 7</b></button>
+<button aria-label="Развитие фермы" @click="tab='road'"><Icon :n="67"/>Развитие</button>
+<button @click="dock=true;tab='cart'"><Icon :n="68"/>Рынок<b v-if="s.trip">{{sec(s.trip)}}</b></button>
 </footer>
 <Panel v-if="tab" @feedback="note($event,820)" :muted="muted" @sound="muted=!muted" :key="tab" :dock="dock && tab==='cart'" :tab="tab" :s="s" @road="tab='road'" @close="tab=null" @restart="restart"/>
 </main>

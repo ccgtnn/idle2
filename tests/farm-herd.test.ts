@@ -45,3 +45,13 @@ it('seven animals stay apart during a crowded feeding and attacks',()=>{
  }
  expect(min).toBeGreaterThan(-.25)
 })
+
+it('leaves room for the larger sprites in a small herd while grazing',()=>{
+ const s=initial()
+ buy(s,true)
+ for(let t=0;t<200;t++){
+  step(s)
+  for(const [i,a] of s.animals.entries())for(const b of s.animals.slice(i+1))
+   expect(distance(a,b)).toBeGreaterThan((a.cow?9:6.5)+(b.cow?9:6.5)+5.8)
+ }
+})

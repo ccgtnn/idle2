@@ -22,6 +22,6 @@ function label(b:Site){
 
 </script>
 <template>
-<button v-for="b in sites" :key="b" class="obj building" :class="['lv'+s.levels[b],{ready:ready(b),warning:b==='well'||b==='store'}]" :aria-label="buildings[b][0]" :style="pos(buildings[b][2],buildings[b][3],b==='store'?34:b==='cart'||b==='well'?29:23)" @click="emit('open',b)">
-<Workshop :site="b" :farm="s"/><small>{{label(b)}}</small><b v-if="s.levels[b]">{{'★'.repeat(s.levels[b])}}</b></button>
+<button v-for="b in sites" :key="b" class="obj building" :class="['site-'+b,'lv'+s.levels[b],{ready:ready(b),warning:b==='well'||b==='store'}]" :aria-label="buildings[b][0]" :style="pos(buildings[b][2],buildings[b][3],b==='store'?34:b==='cart'||b==='well'?29:b==='oven'?24:23)" @click="emit('open',b)">
+<Workshop :site="b" :farm="s"/><small v-if="b!=='cart'||s.trip"><em v-if="b==='well'" :style="{width:100*s.water/stat(s,b)+'%'}"></em>{{label(b)}}</small><b v-if="s.levels[b]">{{'★'.repeat(s.levels[b])}}</b></button>
 </template>

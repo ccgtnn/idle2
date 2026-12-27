@@ -21,11 +21,13 @@ function constrain(a:Animal){
  a.y=clamp(a.y,27,76)
 }
 function separate(herd:Animal[]){
+ // Extra clearance for large sprites in small herds. Reach for food stays unchanged.
+ const clearance=Math.max(0,7-herd.length)*1.5
  // Resolve body contact in pasture units, with extra passes at field edges.
  for(let pass=0;pass<10;pass++){
   let moved=false
   for(let i=0;i<herd.length;i++)for(let j=0;j<i;j++){
-   const a=herd[i],b=herd[j],d=distance(a,b),gap=radius(a)+radius(b)-d
+   const a=herd[i],b=herd[j],d=distance(a,b),gap=radius(a)+radius(b)+clearance-d
    if(gap<=.001)continue
    const push=(gap+.02)/2,dx=d?(a.x-b.x)*push/d:push,dy=d?(a.y-b.y)*push/d:0
    a.x+=dx;a.y+=dy;b.x-=dx;b.y-=dy

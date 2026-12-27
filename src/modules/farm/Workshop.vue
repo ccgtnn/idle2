@@ -9,9 +9,9 @@ defineProps<{site:Site,farm:Farm}>()
 <div class="workshop" :class="[site,{working:activity(farm,site)>0}]" aria-hidden="true">
  <template v-if="site==='cart'&&farm.trip">
   <div class="route"><Icon :n="14"/></div>
-  <div class="wagon"><Icon :n="2"/></div>
+  <div class="wagon"><Icon :n="14"/></div>
  </template>
- <Icon v-else :n="buildings[site][1]"/>
+ <Icon v-else-if="site==='mill'||site==='dairy'" :n="buildings[site][1]"/>
  <div v-if="site==='mill'" class="rotor" :style="{animationDuration:farm.jobs.mill?.duration && farm.jobs.mill.duration<40?'1.2s':'2.3s'}"><Icon :n="62"/></div>
  <template v-if="activity(farm,site)">
   <div v-if="site==='oven'" class="fire"/>

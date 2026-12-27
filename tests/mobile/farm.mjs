@@ -6,6 +6,10 @@ export default async function({page,click}){
   try{document.dispatchEvent(new Event('visibilitychange'))}finally{delete document.hidden}
  })
  await button('Продолжить').click()
+ await button('Полив').click()
+ await button('Пшеница').click()
+ await button('Склад').click()
+ await button('Закрыть').click()
  await button('Яйца').click()
  await button('Повозка').click()
  await button('Макс. 10').click()
