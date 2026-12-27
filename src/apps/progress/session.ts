@@ -3,7 +3,7 @@ import {campaignKey,type CampaignReceipt,type CampaignWin} from './campaign'
 import {completed,lastStage} from '../../core/territories'
 import {meet,meetingKey,type MeetingReceipt} from './meeting'
 import type {Answer} from '../../modules/bonds'
-import {train,trainingKey,type Training} from './training'
+import {train,trainingKey,type Quantity,type Training} from './training'
 import type {Id} from '../../modules/heroes'
 import {recruit,signature,type Source,type Recruitment} from './recruit'
 import {entries} from "./history"
@@ -122,14 +122,14 @@ export function progress({name,read,now,seed,chapter,win}:Options){
   tail=job.then(()=>{},()=>{})
   return job
  }
- function improve(hero:Id){
+ function improve(hero:Id,quantity:Quantity=1){
   const at=Math.floor(now()),id=crypto.randomUUID(),revision=current.value?.revision
   const job=tail.then(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
    if(revision!==current.value.revision)throw Error('Прогресс изменился. Проверьте цену.')
    const chapter=current.value.maxReachedChapter
-   const op={id,...stamp(current.value),signature:trainingKey(hero,chapter,at)}
-   const outcome=await commit<Game,Training>(db,read,op,s=>train(s,hero,s.maxReachedChapter,at))
+   const op={id,...stamp(current.value),signature:trainingKey(hero,chapter,at,quantity)}
+   const outcome=await commit<Game,Training>(db,read,op,s=>train(s,hero,s.maxReachedChapter,at,quantity))
    current.value=outcome.state
    return outcome.result
   })

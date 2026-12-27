@@ -1,5 +1,5 @@
 import {expect, test} from 'vitest'
-import {arrange, encounters, place, restore, training, type Book} from '../src/apps/game/expedition/formation'
+import {arrange, encounters, place, restore, strength, training, type Book} from '../src/apps/game/expedition/formation'
 import {Fight, simulate} from '../src/modules/battle'
 import {ids, start, stats} from '../src/modules/heroes'
 
@@ -47,4 +47,19 @@ test('practice can be replayed for each encounter without touching the roster',(
     expect(simulate(input)).toEqual(simulate(structuredClone(input)))
     expect(book).toEqual(before)
   })
+})
+
+test('strength follows live growth and campaign modifiers without altering battle inputs',()=>{
+  const [party,enemies]=training(book,arrange(book),3,false,42).teams
+  const original=structuredClone(party)
+  const score=strength(party)
+  expect(strength([null,null,null,null,null])).toBe(0)
+  expect(score).toBeGreaterThan(0)
+  expect(strength([...party].reverse())).toBe(score)
+  expect(strength(party.map(p=>p&&{...p,level:p.level+1}))).toBeGreaterThan(score)
+  expect(strength(party.map(p=>p&&{...p,stars:p.stars+1}))).toBeGreaterThan(score)
+  expect(party).toEqual(original)
+  for(const modifier of [{health:1250},{power:1250}]){
+    expect(strength(enemies.map(p=>p&&{...p,...modifier}))).toBeGreaterThan(strength(enemies))
+  }
 })

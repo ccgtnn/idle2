@@ -69,8 +69,9 @@ function verifyHistory({current:s,operations}:Copy){
     continue
    }
    if(r?.type==='train'){
-    check(r.chapter<=s.maxReachedChapter&&op.signature===trainingKey(r.id,r.chapter,r.at))
-    check(same(train(holding,r.id,r.chapter,r.at),r))
+    const q=r.version===2?r.quantity:1
+    check(r.chapter<=s.maxReachedChapter&&op.signature===trainingKey(r.id,r.chapter,r.at,q))
+    check(same(train(holding,r.id,r.chapter,r.at,q),r))
     continue
    }
    if(r?.type==='recruit'){
