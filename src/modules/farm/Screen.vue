@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {ref,onUnmounted,computed} from 'vue'
-import {type Site,initial,plant,collect,step,sites,buildings,stat,used,products,scare,cycle,starvation,predator} from './index'
+import {type Site,initial,plant,collect,step,sites,buildings,stat,used,products,arm,baitPrice,catchTap,storeCage,space,cycle,starvation,predator} from './index'
 import Panel from './Panel.vue'
 import Icon from './Icon.vue'
 const s=ref(initial()),tab=ref<Site|'shop'|'pause'|'win'|'road'|null>(null)
@@ -42,8 +42,9 @@ function sow(e:PointerEvent){
 }
 const hint=computed(()=>{
  const f=s.value
- if(f.enemy)return 'Отпугни хищника! Осталось касаний · '+f.enemy.hp
+ if(f.enemy)return 'Поймай зверя! Осталось касаний · '+f.enemy.hp
  if(until.value>f.tick)return message.value
+ if(f.cage)return 'Забери клетку · нужно '+space(f.cage.kind)+' места на складе'
  if(f.campaign&&!f.animals.length)return 'Купи животное или выращивай пшеницу'
  if(f.campaign&&f.animals.some(a=>a.hunger>=starvation-150))return 'Срочно вырасти траву! Животные голодают'
  if(!f.water)return f.refill?'Колодец наполняется…':'Нажми на колодец, чтобы набрать воду'
@@ -72,7 +73,13 @@ const hint=computed(()=>{
  </small>
 </div>
 <button v-for="d in s.drops" :key="d.id" class="obj drop" :aria-label="products[d.item][0]" :style="pos(d.x,d.y,14)" @click="note(collect(s,d.id),820)"><Icon :n="products[d.item][2]"/><small v-if="d.expires-s.tick<50">{{sec(d.expires-s.tick)}}</small></button>
-<button v-if="s.enemy" class="obj enemy" :style="pos(predator(s)!.x,55,22)" @click="scare(s);note('',250)"><Icon :n="s.enemy.icon"/><small>×{{s.enemy.hp}} · {{sec(s.enemy.end-s.tick)}}</small></button>
+<button v-if="s.enemy" class="obj enemy" :style="pos(predator(s)!.x,55,22)" aria-label="Поймать зверя" @click="note(catchTap(s),250)"><Icon :n="s.enemy.icon"/><small>×{{s.enemy.hp}} · {{sec(s.enemy.end-s.tick)}}</small></button>
+<button class="obj trap" aria-label="Поставить ловушку" :disabled="s.armed||!!s.enemy" :style="pos(88,69,19)" @click="note(arm(s))">
+ <Icon :n="s.armed?42:41"/><small>{{s.armed?'Готова':'Ловушка · '+baitPrice}}</small>
+</button>
+<button v-if="s.cage" class="obj cage" aria-label="Забрать клетку" :style="pos(s.cage.x,s.cage.y,21)" @click="note(storeCage(s),760)">
+ <Icon :n="products[s.cage.kind][2]"/><small>{{sec(s.cage.end-s.tick)}}</small>
+</button>
 <div id="hint">{{hint}}</div>
 <footer>
 <button @click="wheat=!wheat"><Icon :n="wheat?22:8"/>{{wheat?'Пшеница':'Трава'}}<b>Сменить</b></button>

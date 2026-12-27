@@ -1,10 +1,11 @@
-export const goods = ['egg','milk','wheat','flour','cheese','cake','bread','pie'] as const
+export const goods = ['egg','milk','wheat','flour','cheese','cake','bread','pie','fox','bear'] as const
 export type Item = typeof goods[number]
 export type Basket = Partial<Record<Item,number>>
 export const products: Record<Item,[string,number,number]> = {
  egg:['Яйца',10,9], milk:['Молоко',22,19], wheat:['Пшеница',8,22],
  flour:['Мука',24,23], cheese:['Сыр',60,20], cake:['Кекс',35,10],
- bread:['Хлеб',46,3], pie:['Сырный пирог',128,10]
+ bread:['Хлеб',46,3], pie:['Сырный пирог',128,10],
+ fox:['Лиса',32,43], bear:['Медведь',55,44]
 }
 export const buildings = {
  well:['Колодец',0,16,15,'Запас воды',6,9,12],
@@ -26,3 +27,6 @@ export const recipes: Record<string,{site:'oven'|'mill'|'dairy',cost:Basket,outp
 }
 export const count=(b:Basket)=>goods.reduce((n,k)=>n+(b[k]??0),0)
 export const value=(b:Basket)=>goods.reduce((n,k)=>n+(b[k]??0)*products[k][1],0)
+
+export const space=(k:Item)=>k==='bear'?3:k==='fox'?2:1
+export const slots=(b:Basket)=>goods.reduce((n,k)=>n+(b[k]??0)*space(k),0)

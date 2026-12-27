@@ -1,4 +1,4 @@
-import {goods,buildings,recipes,count,value,upgrades,type Basket,type Site,type Item} from './catalog'
+import {goods,buildings,recipes,slots,value,upgrades,type Basket,type Site,type Item} from './catalog'
 export function economy(){
  return {money:60,revenue:0,water:5,refill:0,stock:{} as Basket,
  levels:{well:0,store:0,cart:0,oven:0,mill:0,dairy:0},
@@ -7,7 +7,7 @@ export function economy(){
 }
 type E=ReturnType<typeof economy>
 export function stat(e:E,b:Site){return Number(buildings[b][5+e.levels[b]])}
-export const used=(e:E)=>count(e.stock)+Object.keys(e.jobs).length
+export const used=(e:E)=>slots(e.stock)+Object.keys(e.jobs).length
 function canSpend(e:E,b:Basket){
  return goods.every(k=>Number.isSafeInteger(b[k]??0)&&(b[k]??0)>=0&&(b[k]??0)<=(e.stock[k]??0))
 }
@@ -22,7 +22,7 @@ export function upgrade(e:E,b:Site){
 }
 export function ship(e:E,b:Basket){
  if(e.trip)return 'Повозка в пути'
- if(!count(b)||count(b)>stat(e,'cart')||!canSpend(e,b))return 'Проверь количество товаров'
+ if(!slots(b)||slots(b)>stat(e,'cart')||!canSpend(e,b))return 'Проверь количество товаров'
  spend(e,b);e.cargo={...b};e.trip=90
  return ''
 }

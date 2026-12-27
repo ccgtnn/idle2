@@ -30,4 +30,7 @@ export default async function({page,click}){
  await button('Пауза').click()
  await button('Заново · свободная игра').click()
  assert.equal(await page.locator('.alarm').count(),0)
+ await button('Поставить ловушку').click()
+ assert(await button('Поставить ловушку').isDisabled())
+ assert.equal(await page.locator('main>header span').first().innerText(),'52')
 }

@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest'
-import {initial,step,collect,plant,buy,ship,upgrade,craft,used,stat,scare,sites,products,value} from '../src/modules/farm'
+import {initial,step,collect,plant,buy,ship,upgrade,craft,used,stat,catchTap,sites,products,value} from '../src/modules/farm'
 function run(s:ReturnType<typeof initial>,ticks:number){
  for(let i=0;i<ticks;i++)step(s)
 }
@@ -27,7 +27,7 @@ it('grows wheat, collects milk and eggs, mills and bakes a pie',()=>{
  for(const d of [...s.drops])collect(s,d.id)
  expect(craft(s,'flour')).toBe('')
  expect(craft(s,'cheese')).toBe('')
- run(s,90);scare(s);scare(s)
+ run(s,90);catchTap(s);catchTap(s)
  expect(craft(s,'pie')).toBe('')
  expect(craft(s,'pie')).toBeTruthy()
  run(s,100)

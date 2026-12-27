@@ -67,3 +67,9 @@ i.herd{background-image:url(../../../art/farm/herd.webp)}
 .animal em{position:absolute;left:0;bottom:0;height:3px;background:#96ed6b}
 .animal .hungry{padding:1px 3px}
 .animal .alarm{background:#a13726;color:white;font-size:14px}
+i.cages{background-image:url(../../../art/farm/traps.webp);background-size:200% 222%}
+.trap{z-index:2}
+.trap small{padding:2px 4px}
+.trap:disabled{opacity:1;cursor:default}
+.cage{z-index:4}
+.cage small{background:#884018}

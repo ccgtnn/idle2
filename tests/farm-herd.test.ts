@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest'
-import {initial,step,plant,starvation,cycle,buy,scare} from '../src/modules/farm'
+import {initial,step,plant,starvation,cycle,buy,catchTap} from '../src/modules/farm'
 import {distance} from '../src/modules/farm/herd'
 function solo(campaign=false){
  const s=initial(campaign)
@@ -31,7 +31,7 @@ it('nearby threats interrupt feeding, then animals resume',()=>{
  a.x=77;a.y=55;s.tick=299
  plant(s,a.x,a.y,false);step(s)
  expect(a.mood).toBe('flee');expect(a.x).toBeLessThan(77)
- scare(s);scare(s);step(s);expect(a.mood).toBe('eat')
+ catchTap(s);catchTap(s);step(s);expect(a.mood).toBe('eat')
 })
 it('seven animals stay apart during a crowded feeding and attacks',()=>{
  const s=initial();s.money=600
