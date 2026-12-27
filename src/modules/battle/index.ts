@@ -76,3 +76,4 @@ export function march(route: Stage[], teams: Team[], initial = start()) {
     save = step.save
   }
 }
+export { displacement } from './movement'

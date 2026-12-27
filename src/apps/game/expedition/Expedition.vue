@@ -5,7 +5,8 @@ import forest from '../forest.webp'
 import { castIds, type Hero } from '../../../core/cast'
 import { portrait } from '../../../core/gallery'
 import { roster, starLabel, starColor } from '../../../modules/heroes'
-import { Fight } from '../../../modules/battle'
+import { ExpeditionFight } from './review'
+import Recap from './Recap.vue'
 import Player from '../../../modules/battle/Player.vue'
 import type { Progress } from '../../progress/session'
 import { arrange, encounters, formationKey, place, restore, teamOf, training, type Book, type Formation } from './formation'
@@ -35,7 +36,7 @@ const foe = computed(()=>encounters[encounter.value])
 const speed = ref(2)
 const manual = ref(false)
 const error = ref('')
-const fight = shallowRef<Fight>()
+const fight = shallowRef<ExpeditionFight>()
 const viewing = ref(false)
 const report = ref(false)
 const replay = ref(false)
@@ -56,6 +57,7 @@ function show(view:typeof screen.value) {
   if (details.value) details.value.scrollTop = 0
 }
 function edit(index=-1) {
+  report.value=false
   selected.value=index
   query.value=''
   show('editor')
@@ -133,7 +135,7 @@ function start(again=false) {
     const input = again && fight.value ? structuredClone(fight.value.input)
       : mission.value ? challenge(stage.value,teamOf(book.value,slots.value),manual.value)
       : training(book.value,slots.value,encounter.value,manual.value,crypto.getRandomValues(new Uint32Array(1))[0])
-    fight.value = new Fight(input)
+    fight.value = new ExpeditionFight(input)
     replay.value = again
     report.value = false
     viewing.value = true
@@ -163,10 +165,7 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
     </div>
     <div ref="details" class="scroll">
       <template v-if="report && fight">
-        <div class="summary">
-          <h2>{{fight.outcome==='A'?'Победа':fight.outcome==='B'?'Поражение':'Ничья'}}</h2>
-          {{mission?.title ?? foe.name}} · {{(fight.t/10).toFixed(1)}} с
-        </div>
+        <Recap :fight="fight" :owned="owned.length" :title="mission?.title ?? foe.name" @edit="edit"/>
         <div v-for="side in [0,1]" :key="side" class="results">
           <h3>{{side?'Противник':'Ваш отряд'}}</h3>
           <div class="columns"><span>Боец</span><span>Урон</span><span>Лечение</span><span>Щиты</span></div>
@@ -181,7 +180,6 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
           <p v-if="stage===route.length">{{ending}} Глава пройдена. До конца акта ×4 останется закрытым.</p>
         </template>
         <p v-else-if="replay || stage<=cleared">Повтор · без награды</p>
-        <p v-else-if="fight.outcome!=='A'">Для прохода нужна победа за 90 секунд. Попробуйте сменить расстановку или усилить отряд.</p>
       </template>
       <p v-else-if="!current">{{warning || 'Загружаем коллекцию…'}}</p>
       <div v-else-if="!owned.length" class="empty">
@@ -272,8 +270,8 @@ button,input{color:#ffe8b7;border:1px solid #897252;background:#142f3c;border-ra
 .link{background:none;border:0}
 .scroll{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:12px}
 .scroll:has(.brief){padding-bottom:0}
-.field,.summary,.empty{background:linear-gradient(#071b2afa,#08232866 46%,#091e2b),var(--clearing) center 44%/cover}
-.field,.summary{background-image:linear-gradient(#071b2af5,#08232891 46%,#091e2b),var(--field)}
+.field,.empty{background:linear-gradient(#071b2afa,#08232866 46%,#091e2b),var(--clearing) center 44%/cover}
+.field{background-image:linear-gradient(#071b2af5,#08232891 46%,#091e2b),var(--field)}
 .field{padding:10px 12px 6px}
 .legend{display:flex;gap:10px;align-items:center;justify-content:center;color:#ffdd9d;font-size:10px;letter-spacing:3px;text-transform:uppercase;text-shadow:0 1px 2px #04131c}
 .legend:before,.legend:after{content:"";height:1px;width:22%;background:#dfbd778c}
@@ -316,8 +314,7 @@ h1{white-space:nowrap}
 @media(max-height:650px){.bottom{gap:4px 8px;padding-top:2px}.options{padding-bottom:2px}}
 .gold{background:linear-gradient(#ffdfa0,#dfae68);border-color:#ffeeae;color:#182431;font-weight:bold}
 button:disabled{opacity:.53;cursor:default}
-.empty,.summary{text-align:center;padding:28px 10px}
-.empty{min-height:100%;padding-top:25dvh;text-shadow:0 2px 4px #000}
+.empty{text-align:center;min-height:100%;padding:25dvh 10px 28px;text-shadow:0 2px 4px #000}
 .empty p{background:#061f2ad9;padding:16px;border-radius:14px;color:#fff4da}
 .empty button{width:68%;margin-bottom:10px}
 .results{margin:16px 12px}
