@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import {ref,onUnmounted,computed} from 'vue'
-import {kinds,helpers,type Site,initial,plant,collect,step,sites,buildings,stat,used,products,arm,baitPrice,catchTap,storeCage,space,cycle,starvation,predator} from './index'
+import {claimEgg,kinds,helpers,type Site,initial,plant,collect,step,sites,buildings,stat,used,products,arm,baitPrice,catchTap,storeCage,space,cycle,starvation,predator} from './index'
 import Effects from './Effects.vue'
 import Workshop from './Workshop.vue'
 import './motion.css'
+import Sound from './Sound.vue'
+import Weather from './Weather.vue'
 import Panel from './Panel.vue'
 import Icon from './Icon.vue'
 const s=ref(initial()),tab=ref<Site|'shop'|'pause'|'win'|'road'|null>(null)
@@ -11,27 +13,31 @@ const effects=ref<InstanceType<typeof Effects>|null>(null)
 const session=ref(0)
 function perform(fn:()=>string){return effects.value?effects.value.perform(fn):fn()}
 function restart(campaign=false){
- session.value++;s.value=initial(campaign);wheat.value=false;until.value=0;tab.value=null
+ const seed=s.value.season.seed
+ session.value++;s.value=initial(campaign);s.value.season.seed=seed*16807%2147483647;wheat.value=false;until.value=0;tab.value=null
 }
 const dock=ref(false)
 const wheat=ref(false),message=ref(''),until=ref(0)
-let audio:AudioContext|undefined
+const sound=ref<InstanceType<typeof Sound>|null>(null)
+const muted=ref(false)
+function unlock(e:PointerEvent){
+ if(s.value.season.seed===17&&s.value.tick<150)s.value.season.seed=1+Math.floor(e.timeStamp*1000)%2147483646
+ sound.value?.unlock()
+}
 function note(messageText='',hz=540){
  if(messageText){message.value=messageText;until.value=s.value.tick+22}
- try{
-  audio??=new AudioContext()
-  const o=audio.createOscillator(),g=audio.createGain()
-  o.frequency.value=hz;g.gain.value=.045;g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.14)
-  o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.15)
- }catch{}
+ sound.value?.play(hz)
+}
+function bonus(){
+ if(claimEgg(s.value))note('Золотое яйцо · +15 монет',820)
 }
 const timer=setInterval(()=>{
  if(tab.value)return
  const before=s.value.revenue,msg=perform(()=>step(s.value))
- if(msg)note(msg)
+ if(msg)note(msg,640)
  if(before<180&&s.value.revenue>=180)tab.value='win'
 },100)
-onUnmounted(()=>{clearInterval(timer);audio?.close()})
+onUnmounted(()=>{clearInterval(timer)})
 const sec=(t:number)=>Math.ceil(t/10)+' с'
 const clock=computed(()=>[Math.floor(s.value.tick/600),Math.floor(s.value.tick/10)%60].map(x=>String(x).padStart(2,'0')).join(':'))
 function label(b:Site){
@@ -57,7 +63,7 @@ const hint=computed(()=>{
  if(f.cage)return 'Забери клетку · нужно '+space(f.cage.kind)+' места на складе'
  if(f.campaign&&!f.animals.length)return 'Купи животное или выращивай пшеницу'
  if(f.campaign&&f.animals.some(a=>a.hunger>=starvation-150))return 'Срочно вырасти траву! Животные голодают'
- if(!f.water)return f.refill?'Колодец наполняется…':'Нажми на колодец, чтобы набрать воду'
+ if(!f.water&&f.season.active!=='rain')return f.refill?'Колодец наполняется…':'Нажми на колодец, чтобы набрать воду'
  if(wheat.value)return 'Коснись поляны для посева пшеницы'
  if(f.animals.some(a=>!a.food&&!a.satiety)&&!f.grass.length)return 'Нужен корм · коснись поляны'
  if(f.campaign)return 'Проба кампании · корми животных вовремя'
@@ -65,13 +71,15 @@ const hint=computed(()=>{
 })
 </script>
 <template>
-<main @pointerdown.self="sow" :class="{paused:!!tab}">
+<main @pointerdown.capture="unlock" @pointerdown.self="sow" :class="{paused:!!tab}">
+<Sound ref="sound" :farm="s" :quiet="muted||!!tab"/>
+<Weather :sky="s.season" :tick="s.tick" @claim="bonus"/>
 <Effects ref="effects" :key="session" :farm="s"/>
 <header><span><Icon :n="14"/>{{s.money}}</span><span>{{s.revenue}}/180</span><span>{{clock}}</span><button aria-label="Пауза" @click="tab='pause'">II</button></header>
 <button v-for="b in sites" :key="b" class="obj building" :class="'lv'+s.levels[b]" :aria-label="buildings[b][0]" :style="pos(buildings[b][2],buildings[b][3],b==='store'?34:b==='cart'||b==='well'?29:23)" @click="dock=false;tab=b">
 <Workshop :site="b" :farm="s"/><small>{{label(b)}}</small><b v-if="s.levels[b]">{{'★'.repeat(s.levels[b])}}</b></button>
 <div v-for="g in s.grass" :key="g.id" class="obj sprout" :style="pos(g.x,g.y,14)"><Icon :n="8"/></div>
-<div v-for="w in s.wheat" :key="w.id" class="obj crop" :style="pos(w.x,w.y,13)"><Icon :n="22"/><small>{{sec(w.ready-s.tick)}}</small></div>
+<div v-for="w in s.wheat" :key="w.id" class="obj crop" :style="pos(w.x,w.y,13)"><Icon :n="22" :style="{animationDuration:w.grow/10+'s'}"/><small>{{sec(w.ready-s.tick)}}</small></div>
 <div v-for="a in s.animals" :key="'animal'+a.id" class="obj animal" :class="a.mood" :style="pos(a.x,a.y,a.cow?24:18)">
  <Icon :n="a.frame" :style="{transform:'scaleX('+a.dir+')'}"/>
  <small v-if="a.mood==='flee'" class="alarm">!</small>
@@ -104,6 +112,6 @@ const hint=computed(()=>{
 <button @click="tab='road'"><Icon :n="15"/>Развитие<b>Уровни</b></button>
 <button @click="dock=true;tab='cart'"><Icon :n="2"/>Рынок<b>{{s.trip?sec(s.trip):'Продать'}}</b></button>
 </footer>
-<Panel v-if="tab" :key="tab" :dock="dock && tab==='cart'" :tab="tab" :s="s" @road="tab='road'" @close="tab=null" @restart="restart"/>
+<Panel v-if="tab" :muted="muted" @sound="muted=!muted" :key="tab" :dock="dock && tab==='cart'" :tab="tab" :s="s" @road="tab='road'" @close="tab=null" @restart="restart"/>
 </main>
 </template>

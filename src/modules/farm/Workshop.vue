@@ -12,7 +12,7 @@ defineProps<{site:Site,farm:Farm}>()
   <div class="wagon"><Icon :n="2"/></div>
  </template>
  <Icon v-else :n="buildings[site][1]"/>
- <div v-if="site==='mill'" class="rotor"><Icon :n="62"/></div>
+ <div v-if="site==='mill'" class="rotor" :style="{animationDuration:farm.jobs.mill?.duration && farm.jobs.mill.duration<40?'1.2s':'2.3s'}"><Icon :n="62"/></div>
  <template v-if="activity(farm,site)">
   <div v-if="site==='oven'" class="fire"/>
   <div v-if="site==='oven'||site==='dairy'" class="steam"><span/><span/><span/></div>

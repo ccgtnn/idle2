@@ -6,6 +6,8 @@ export default async function({page,click}){
  await button('+').click()
  await click('Отправить 1 / 4 · 10 мон.')
  await button('Пауза').click()
+ await button('Звук · включён').click()
+ assert(await button('Звук · выключен').isVisible())
  assert.equal(await page.locator('.wagon').evaluate(el=>getComputedStyle(el).animationPlayState),'paused')
  await button('Развитие').click()
  await page.getByText('Запас воды 6 → 9 → 12',{exact:false}).first().waitFor()

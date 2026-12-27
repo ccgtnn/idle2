@@ -1,3 +1,4 @@
+import {forecast} from './season'
 import {pets,work} from './helpers'
 import {type Item} from './catalog'
 import {economy,used,stat,advance} from './economy'
@@ -7,7 +8,7 @@ type Drop=Point & {id:number,item:Item,expires:number}
 export function initial(campaign=false){
  return {...economy(),campaign,serial:2,tick:0,id:1,seed:17,animals:[animal(1,false,36,48),animal(2,false,70,68)],
  grass:[{id:-1,x:54,y:33},{id:-2,x:42,y:70}],drops:[{id:1,item:'egg',x:78,y:49,expires:220}] as Drop[],
- wheat:[] as (Point & {id:number,ready:number})[],...traps(),...pets()}
+ wheat:[] as (Point & {id:number,ready:number,grow:number})[],...traps(),...pets()}
 }
 export type Farm=ReturnType<typeof initial>
 function roll(s:Farm){s.seed=s.seed*16807%2147483647;return s.seed/2147483647}
@@ -17,11 +18,13 @@ export function buy(s:Farm,cow:boolean){
  s.money-=price;s.animals.push(spawn(s.animals,++s.serial,cow));return ''
 }
 export function plant(s:Farm,x:number,y:number,wheat:boolean){
- if(!s.water)return 'Набери воду в колодце'
+ const free=s.season.active==='rain'
+ if(!s.water&&!free)return 'Набери воду в колодце'
  if(x<5||x>95||y<26||y>79)return 'Выбери место на поляне'
  if(s.grass.length+s.wheat.length>=24)return 'Полянка заполнена'
- s.water--
- if(wheat)s.wheat.push({id:++s.id,x,y,ready:s.tick+80})
+ if(!free)s.water--
+ const grow=s.season.active==='sun'?40:80
+ if(wheat)s.wheat.push({id:++s.id,x,y,ready:s.tick+grow,grow})
  else s.grass.push({id:++s.id,x,y})
  return ''
 }
@@ -38,6 +41,7 @@ function drop(s:Farm,p:Point,item:Item){
 }
 export function step(s:Farm){
  s.tick++
+ forecast(s.season,s.tick)
  const sum=advance(s)
  s.drops=s.drops.filter(o=>o.expires>s.tick)
  for(const p of s.wheat)if(p.ready===s.tick)drop(s,p,'wheat')
