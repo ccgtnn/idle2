@@ -2,7 +2,7 @@ import {goods,products,space} from './catalog'
 import {type economy,stat,used} from './economy'
 
 type Beast='fox'|'bear'
-type Intruder={kind:Beast,hp:number,end:number,icon:number}
+type Intruder={kind:Beast,blockedX?:number,hp:number,end:number,icon:number}
 type Cage={kind:Beast,end:number,x:number,y:number}
 export const baitPrice=8
 export const traps=()=>({armed:false,enemy:null as Intruder|null,cage:null as Cage|null})
@@ -16,7 +16,7 @@ export function arm(s:Yard){
  s.armed=true
  return 'Ловушка поймает следующего зверя'
 }
-export const predator=(s:Yard)=>s.enemy?{x:56+(s.enemy.end-s.tick)/3,y:55}:undefined
+export const predator=(s:Yard)=>s.enemy?{x:s.enemy.blockedX??56+(s.enemy.end-s.tick)/3,y:55}:undefined
 function catchBeast(s:Yard,kind:Beast,x:number){
  s.enemy=null
  s.cage={kind,x,y:55,end:s.tick+180}
@@ -51,7 +51,9 @@ export function visit(s:Yard){
   s.enemy={kind,icon:11+bear,hp:bear?4:2,end:s.tick+90}
  }
  if(s.enemy&&s.tick>=s.enemy.end){
+  const guarded=s.enemy.blockedX!==undefined
   s.enemy=null
+  if(guarded)return 'Собака прогнала хищника'
   const k=goods.find(k=>space(k)===1&&s.stock[k])
   if(k){s.stock[k]!--;return 'Хищник унёс товар'}
   return 'Хищник ушёл ни с чем'

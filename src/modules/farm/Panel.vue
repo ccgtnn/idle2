@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import {ref} from 'vue'
-import {type Farm,type Site,type Basket,type Item,goods,products,buildings,recipes,upgrades,sites,stat,count,slots,space,value,upgrade,buy,ship,craft} from './index'
+import {helpers,kinds,adopt,type Farm,type Site,type Basket,type Item,goods,products,buildings,recipes,upgrades,sites,stat,count,slots,space,value,upgrade,buy,ship,craft} from './index'
 import Icon from './Icon.vue'
 const p=defineProps<{s:Farm,dock:boolean,tab:Site|'pause'|'shop'|'win'|'road'}>()
 const emit=defineEmits<{close:[],restart:[campaign:boolean],road:[]}>()
 const error=ref(''),load=ref<Basket>({})
 function act(message:string){error.value=message;if(!message)emit('close')}
 function adjust(k:Item,d:number){load.value[k]=(load.value[k]??0)+d}
-const labels={pause:'Ферма · V0.3.2',win:'Заказ выполнен!',shop:'Животные',road:'Развитие'}
+const labels={pause:'Ферма · V0.3.3',win:'Заказ выполнен!',shop:'Животные',road:'Развитие'}
 </script>
 <template>
 <div class="shade" :class="{compact:tab in buildings||tab==='shop'}" @click.self="emit('close')">
@@ -24,14 +24,17 @@ const labels={pause:'Ферма · V0.3.2',win:'Заказ выполнен!',sh
 <button @click="emit('restart',true)">Проба кампании · начать заново</button>
 </template>
 <template v-else-if="tab==='road'">
-<p>V0.1 · Полив, куры, хищники и торговля.<br>V0.2 · Переработка, доставка и улучшения.<br>V0.3.1 · Сытость, отдых, побег от хищников и пробная миссия.<br>V0.3.2 · Ловушки, клетки и продажа хищников.</p>
+<p>V0.1 · Полив, куры, хищники и торговля.<br>V0.2 · Переработка, доставка и улучшения.<br>V0.3.1 · Сытость, отдых, побег от хищников и пробная миссия.<br>V0.3.2 · Ловушки, клетки и продажа хищников.<br>V0.3.3 · Кошка подбирает яйца, молоко и пшеницу по очереди. Собака задерживает хищника до конца отсчёта. Успей поймать его, иначе он уйдёт без добычи.</p>
 <div v-for="b in sites" :key="b" class="line"><Icon :n="buildings[b][1]"/><div>{{buildings[b][0]}} · {{s.levels[b]+1}}<br>{{buildings[b][4]}} {{buildings[b].slice(5).join(' → ')}}</div>
 <button :disabled="s.levels[b]===2" @click="act(upgrade(s,b))">{{upgrades[s.levels[b]]??'★'}}</button></div>
-<p>В планах · V0.3 помощники и погода, V0.4 сохранения, кампания и контракты.</p>
+<p>В планах · V0.3 анимации и погода, V0.4 сохранения, кампания и контракты.</p>
 </template>
 <template v-else-if="tab==='shop'">
 <div class="animals"><button @click="act(buy(s,false))"><Icon :n="4"/> Курица · 40</button>
-<button @click="act(buy(s,true))"><Icon :n="16"/> Корова · 60</button></div>
+<button @click="act(buy(s,true))"><Icon :n="16"/> Корова · 60</button>
+<button v-for="k in kinds" :key="k" :disabled="!!s.pets[k]" @click="act(adopt(s,k))">
+<Icon :n="helpers[k].frame+4"/>{{helpers[k].name}} · {{s.pets[k]?'дома':helpers[k].price}}
+<span>{{helpers[k].task}}</span></button></div>
 </template>
 <template v-else>
 <template v-if="tab==='cart'||tab==='store'">

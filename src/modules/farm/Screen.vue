@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {ref,onUnmounted,computed} from 'vue'
-import {type Site,initial,plant,collect,step,sites,buildings,stat,used,products,arm,baitPrice,catchTap,storeCage,space,cycle,starvation,predator} from './index'
+import {kinds,helpers,type Site,initial,plant,collect,step,sites,buildings,stat,used,products,arm,baitPrice,catchTap,storeCage,space,cycle,starvation,predator} from './index'
 import Panel from './Panel.vue'
 import Icon from './Icon.vue'
 const s=ref(initial()),tab=ref<Site|'shop'|'pause'|'win'|'road'|null>(null)
@@ -42,6 +42,7 @@ function sow(e:PointerEvent){
 }
 const hint=computed(()=>{
  const f=s.value
+ if(f.enemy?.blockedX)return 'Собака держит зверя · поймай за '+f.enemy.hp+' кас.'
  if(f.enemy)return 'Поймай зверя! Осталось касаний · '+f.enemy.hp
  if(until.value>f.tick)return message.value
  if(f.cage)return 'Забери клетку · нужно '+space(f.cage.kind)+' места на складе'
@@ -72,6 +73,12 @@ const hint=computed(()=>{
   <Icon :n="8"/>{{s.campaign?sec(starvation-a.hunger):''}}
  </small>
 </div>
+<template v-for="k in kinds" :key="k">
+ <div v-if="s.pets[k]" class="obj pet" :class="k" :aria-label="helpers[k].name" role="img" :style="pos(s.pets[k]!.x,s.pets[k]!.y,k==='cat'?16:18)">
+  <Icon :n="s.pets[k]!.frame" :style="{transform:'scaleX('+s.pets[k]!.dir+')'}"/>
+  <small v-if="s.pets[k]!.badge!=null">+<Icon :n="s.pets[k]!.badge!"/></small>
+ </div>
+</template>
 <button v-for="d in s.drops" :key="d.id" class="obj drop" :aria-label="products[d.item][0]" :style="pos(d.x,d.y,14)" @click="note(collect(s,d.id),820)"><Icon :n="products[d.item][2]"/><small v-if="d.expires-s.tick<50">{{sec(d.expires-s.tick)}}</small></button>
 <button v-if="s.enemy" class="obj enemy" :style="pos(predator(s)!.x,55,22)" aria-label="Поймать зверя" @click="note(catchTap(s),250)"><Icon :n="s.enemy.icon"/><small>×{{s.enemy.hp}} · {{sec(s.enemy.end-s.tick)}}</small></button>
 <button class="obj trap" aria-label="Поставить ловушку" :disabled="s.armed||!!s.enemy" :style="pos(88,69,19)" @click="note(arm(s))">

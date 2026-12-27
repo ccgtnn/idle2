@@ -33,4 +33,8 @@ export default async function({page,click}){
  await button('Поставить ловушку').click()
  assert(await button('Поставить ловушку').isDisabled())
  assert.equal(await page.locator('main>header span').first().innerText(),'52')
+ await page.locator('footer button').nth(1).click()
+ await page.getByText('Кошка · 35').click()
+ await page.locator('.pet.cat').waitFor()
+ assert.equal(await page.locator('main>header span').first().innerText(),'17')
 }

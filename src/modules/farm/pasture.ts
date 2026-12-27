@@ -1,3 +1,4 @@
+import {pets,work} from './helpers'
 import {type Item} from './catalog'
 import {economy,used,stat,advance} from './economy'
 import {animal,spawn,graze,starvation,type Point} from './herd'
@@ -6,7 +7,7 @@ type Drop=Point & {id:number,item:Item,expires:number}
 export function initial(campaign=false){
  return {...economy(),campaign,serial:2,tick:0,id:1,seed:17,animals:[animal(1,false,36,48),animal(2,false,70,68)],
  grass:[{x:54,y:33},{x:42,y:70}],drops:[{id:1,item:'egg',x:78,y:49,expires:220}] as Drop[],
- wheat:[] as (Point & {ready:number})[],...traps()}
+ wheat:[] as (Point & {ready:number})[],...traps(),...pets()}
 }
 export type Farm=ReturnType<typeof initial>
 function roll(s:Farm){s.seed=s.seed*16807%2147483647;return s.seed/2147483647}
@@ -43,7 +44,8 @@ export function step(s:Farm){
  s.wheat=s.wheat.filter(p=>p.ready>s.tick)
  const event=visit(s)
  if(s.revenue>=180)s.campaign=false
- graze(s.animals,s.grass,s.tick,predator(s),()=>roll(s),a=>drop(s,a,a.cow?'milk':'egg'))
+ graze(s.animals,s.grass,s.tick,s.enemy?.blockedX?undefined:predator(s),()=>roll(s),a=>drop(s,a,a.cow?'milk':'egg'))
+ work(s,id=>collect(s,id))
  let lost=false
  if(s.campaign&&s.animals.some(a=>a.hunger>=starvation)){
   s.animals=s.animals.filter(a=>a.hunger<starvation);lost=true

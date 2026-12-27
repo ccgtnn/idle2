@@ -52,7 +52,7 @@ main>header button{font:bold 5cqw sans-serif;letter-spacing:0.35cqw}
 .recipes button{justify-content:flex-start;gap:4px;min-height:49px}
 .recipes button+button{margin-top:5px}
 .recipes span{font-size:12px;color:#bcecdc}
-.animals{display:flex;gap:5px}
+.animals{gap:5px}
 .animals i{display:block;width:52px;margin:auto}
 .compact .send:not(:disabled){background:#9a521e}
 .recipes span{display:inline-block;margin-right:6px;white-space:nowrap}
@@ -73,3 +73,11 @@ i.cages{background-image:url(../../../art/farm/traps.webp);background-size:200% 
 .trap:disabled{opacity:1;cursor:default}
 .cage{z-index:4}
 .cage small{background:#884018}
+i.petArt{background-image:url(../../../art/farm/pets.webp)}
+.pet{transition:left .1s linear,top .1s linear;z-index:1}
+.pet small{display:flex;align-items:center;top:-20%;bottom:auto;color:#ffdc90}
+.pet small i{width:5cqw}
+.animals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.animals span{display:block;font-size:12px;color:#bcecdc}
+.compact .shop{max-height:66cqh;overflow-y:auto}
+@container (height < 660px){.animals i{width:42px}}
