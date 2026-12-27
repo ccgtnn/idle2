@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import {computed,ref,watch} from 'vue'
+import {computed,nextTick,ref,watch} from 'vue'
 import {defenders,passive,type Recruit,type Watch} from '../../../modules/defense'
 const props=defineProps<{run:Watch,pos:number,browse?:boolean,preferred?:number}>()
 const emit=defineEmits<{choose:[hero:Recruit],close:[],change:[],preview:[hero?:Recruit]}>()
 function runName(){return props.run.team.find(h=>h.i===props.preferred)?.name??''}
-const query=ref(runName()),category=ref('Все'),cheap=ref(false),page=ref(0),selected=ref<Recruit>()
+const query=ref(runName()),category=ref('Все'),cheap=ref(false),selected=ref<Recruit>()
+const scroller=ref<HTMLElement>()
 const run=props.run,post=run.world.units[props.pos]
 const revision=ref(0)
 const gold=computed(()=>run.view.gold)
@@ -18,10 +19,10 @@ const results=computed(()=>{
   return !q||normalize([h.name,d.key,d.role,d.base,...d.paths.flat()].join(' ')).includes(q)
  }).sort((a,b)=>Number(normalize(b.name)===q)-Number(normalize(a.name)===q)||defenders[a.i].cost-defenders[b.i].cost||a.i-b.i)
 })
-const pages=computed(()=>Math.ceil(results.value.length/8))
-const list=computed(()=>results.value.slice(page.value*8,page.value*8+8))
-watch(results,()=>page.value=0)
-watch(list,l=>selected.value=l[0],{immediate:true})
+watch(results,heroes=>{
+ selected.value=heroes.find(h=>h.i===selected.value?.i)??heroes[0]
+ nextTick(()=>{if(scroller.value)scroller.value.scrollLeft=0})
+},{immediate:true})
 watch(selected,h=>emit('preview',h),{immediate:true})
 const card=computed(()=>defenders[post?.i??selected.value?.i??-1])
 const postHero=computed(()=>run.team.find(h=>h.i===post?.i))
@@ -60,14 +61,14 @@ function improve(i:number){if(run.improve(props.pos,i)){revision.value++;emit('c
    <button :aria-pressed="category==='Поддержка'" @click="category=category==='Поддержка'?'Все':'Поддержка'">Поддержка</button>
    <button :aria-pressed="cheap" aria-label="Хватает золота" @click="cheap=!cheap">Доступные</button>
   </div>
-  <div class="cards">
-   <button v-for="h in list" :key="h.i" :aria-label="h.name+' · '+rarity(h.i)" :data-rarity="rarity(h.i)" :aria-pressed="selected?.i===h.i" @click="selected=h">
-    <div class="portrait-frame"><img v-if="h.image" :src="h.image" alt=""/><span v-else>{{h.name.slice(0,2)}}</span><small>{{rarity(h.i)}}</small></div>
+  <div ref="scroller" class="cards" :class="{single:results.length<=4,peek:results.length>8}" tabindex="0" aria-label="Героини, горизонтальная прокрутка">
+   <button v-for="h in results" :key="h.i" :aria-label="h.name+' · '+rarity(h.i)" :data-rarity="rarity(h.i)" :aria-pressed="selected?.i===h.i" @click="selected=h">
+    <div class="portrait-frame"><img v-if="h.image" :src="h.image" alt="" loading="lazy" decoding="async" draggable="false"/><span v-else>{{h.name.slice(0,2)}}</span><small>{{rarity(h.i)}}</small></div>
     <span class="hero-name">{{h.name}}</span>
     <b :class="{unavailable:!run.free(h)||defenders[h.i].cost>gold}">{{run.free(h)?defenders[h.i].cost+' ◈':'Лимит'}}</b>
    </button>
   </div>
-  <div v-if="pages>1" class="pagination"><button :disabled="!page" aria-label="Предыдущие героини" @click="page--">‹</button><span>{{page+1}} / {{pages}} · {{results.length}} героинь</span><button :disabled="page+1>=pages" aria-label="Следующие героини" @click="page++">›</button></div>
+  <div v-if="results.length>8" class="roster-caption"><span>{{results.length}} героинь</span><span>Листайте ↔</span></div>
   <template v-if="selected">
    <div class="selection" :data-rarity="rarity(selected.i)">
     <div class="selection-title"><h3>{{card.n}}</h3><small>{{rarity(selected.i)}} · {{card.role}}</small></div>
@@ -100,8 +101,9 @@ input::placeholder{color:#98afb9}.filters{display:flex;gap:1cqw;align-items:stre
 .rarity-tabs{display:flex;flex:1;min-width:0;gap:.4cqw;background:#0e2130;border:1px solid #566a765e;border-radius:1.8cqw;padding:.5cqw}
 .shop30 .filters button{font-size:3cqw;padding:1.1cqw 1.2cqw;min-height:9.5cqw;white-space:nowrap}
 .rarity-tabs button{flex:1;border-color:transparent;background:transparent}
-.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.25cqw;margin:1.3cqw 0}
-.shop30 .cards button{width:100%;min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:.5cqw;padding:0 0 1.4cqw;background:#101f30;border:1px solid #536b78;border-radius:1.6cqw}
+.cards{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:calc((100% - 3.75cqw)/4);gap:1.25cqw;margin:1.3cqw 0;padding:2px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:thin;scrollbar-color:#9c8865 #102433;user-select:none;min-width:0}
+.cards.single{grid-template-rows:auto}.cards.peek{grid-auto-columns:calc((100% - 7cqw)/4)}
+.shop30 .cards button{width:100%;min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:.5cqw;padding:0 0 1.4cqw;background:#101f30;border:1px solid #536b78;border-radius:1.6cqw;scroll-snap-align:start;touch-action:pan-x pan-y}
 .cards button[data-rarity=R],.hero-summary[data-rarity=R],.selection[data-rarity=R]{--rare:#b9c7d4}
 .cards button[data-rarity=SR],.hero-summary[data-rarity=SR],.selection[data-rarity=SR]{--rare:#a9ddc5}
 .cards button[data-rarity=SSR],.hero-summary[data-rarity=SSR],.selection[data-rarity=SSR]{--rare:#f3cf81}
@@ -112,8 +114,7 @@ input::placeholder{color:#98afb9}.filters{display:flex;gap:1cqw;align-items:stre
 .portrait-frame small{position:absolute;left:0;top:0;background:#102132d9;padding:.7cqw 1.1cqw;border-bottom-right-radius:1.2cqw;color:var(--rare);font-size:2.8cqw}
 .hero-name{max-width:100%;padding:0 .4cqw;line-height:1.1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:3.15cqw;margin-top:.7cqw}
 .cards b{font-size:3.15cqw;color:#f4d79c;white-space:nowrap}.cards b.unavailable{color:#c99d8c}
-.pagination{display:flex;align-items:center;justify-content:space-between;gap:1cqw;color:#b9cbd0;margin:.8cqw 0 2cqw;font-size:3.15cqw}
-.pagination button{min-width:11cqw;min-height:9.8cqw;font:600 5cqw Georgia;padding:0}
+.roster-caption{display:flex;justify-content:space-between;gap:1cqw;color:#a8bdc4;font-size:3cqw;margin:0 0 1.7cqw}
 .selection{background:#102433;border:1px solid #5f79834d;border-radius:2cqw;padding:2.6cqw;margin:1.5cqw 0}
 .selection-title{display:flex;align-items:center;justify-content:space-between;gap:1.5cqw;margin-bottom:1.2cqw}
 .selection-title h3{font-size:4.7cqw}.selection-title small,.hero-summary small{color:var(--rare,#b8cbd1);text-align:right}

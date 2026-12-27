@@ -13,10 +13,31 @@ export default async function({page,click}){
   const panel=page.locator('.mastery')
   if(!(await panel.evaluate(el=>{const r=el.getBoundingClientRect();return r.x>=0&&r.right<=innerWidth+1&&r.y>=0&&r.bottom<=innerHeight+1})))throw Error('Mastery exceeds viewport')
   await click('Героини · 70')
-  if(await page.locator('.cards button').count()!==8)throw Error('Missing portrait grid')
+  const cards=page.locator('.cards')
+  if(await cards.locator('button').count()!==70)throw Error('Incomplete swipe roster')
+  if(!(await cards.evaluate(el=>el.scrollWidth>el.clientWidth&&getComputedStyle(el).overflowX==='auto')))throw Error('Roster cannot scroll horizontally')
+  const selected=await page.locator('.selection h3').innerText()
+  // Exercise actual touch input on the narrow phone, and check that a swipe
+  // scrolls the picker without selecting a different heroine.
+  await cards.scrollIntoViewIfNeeded()
+  const r=await cards.boundingBox()
+  const cdp=await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1})
+  const y=r.y+Math.min(30,r.height/4),x=r.x+r.width-16
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
+  for(let i=1;i<=8;i++){
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-(r.width-34)*i/8,y}]})
+   await page.waitForTimeout(20)
+  }
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+  await page.waitForFunction(()=>document.querySelector('.cards').scrollLeft>10)
+  await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false})
+  await cdp.detach()
+  if(await page.locator('.selection h3').innerText()!==selected)throw Error('Swipe changed selection')
   if(!(await page.locator('.mastery-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1)))throw Error('Hero browser horizontal overflow')
   await page.getByLabel('Поиск героини').fill('Веста')
   await page.locator('.selection h3').getByText('Веста',{exact:true}).waitFor()
+  if(await cards.evaluate(el=>el.scrollLeft)!==0)throw Error('Search did not reset roster scroll')
   await click('Древо мастерства')
   if(!(await page.locator('.mastery-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1)))throw Error('Mastery horizontal overflow')
  }
