@@ -5,7 +5,7 @@ import Icon from './Icon.vue'
 defineProps<{s:Farm,tick:number}>()
 </script>
 <template>
-<div v-for="a in s.animals" :key="'animal'+a.id" class="obj animal" :class="a.mood" :style="[pos(a.x,a.y,(a.cow?37:27)-Math.max(0,s.animals.length-3)*2),{zIndex:Math.round(a.y*10)}]">
+<div v-for="a in s.animals" :key="'animal'+a.id" class="obj animal" :class="a.mood" :style="[pos(a.x,a.y,(a.cow?30:22)-Math.max(0,s.animals.length-3)*1.5),{zIndex:Math.round(a.y*10)}]">
  <Icon :n="a.frame" :style="{transform:'scaleX('+a.dir+')'}"/>
  <small v-if="a.mood==='flee'" class="alarm">!</small>
  <small v-else-if="a.satiety" class="fed">
