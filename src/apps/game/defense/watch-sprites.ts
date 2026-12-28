@@ -36,6 +36,16 @@ export function rosterMotion(beat:()=>number=()=>0){
    return {sheet,frame,side:facing}
   }
   if(w.phase!=='fight')return {sheet,frame:0,side}
+  if(key==='SSR-16'){
+   // The mirror moves only when a real borrowed shot or acid deflection occurs.
+   const age=p.mirrorAt===undefined?-1:w.clock-p.mirrorAt
+   if(age>=0&&age<15&&p.mirrorX!==undefined){
+    const facing=p.mirrorX<pad.x?-1:1
+    sides.set(p,facing)
+    return {sheet,frame:3+Math.floor(age/3),side:facing}
+   }
+   return {sheet,frame:0,side}
+  }
   if(key==='SSR-13'){
    // Each real resonance releases, including repeats after the enemy group moves.
    // A repeated pulse is not a new attack or cooldown.

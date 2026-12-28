@@ -1231,3 +1231,69 @@ it('Odetta gestures to all actual aura recipients in turn and never attacks',()=
  w.sell(0);w.sell(2);w.sell(4)
  expect(motion.pose(w,1)?.frame).toBe(0)
 })
+it('Viola animates on a real sixth shot repeat without depending on the capped beam pool',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(rosterSheet(55)).toBeTruthy()
+ expect(w.place(0,0)).toBe(true)
+ expect(w.place(1,55)).toBe(true)
+ expect(w.launch()).toBe(true)
+ w.step()
+ const p=w.world.units[1]!,ally=w.world.units[0]!,q=w.world.enemies[0]!
+ const point=Array.from({length:Math.floor(end/10)},(_,i)=>i*10).find(d=>{
+  const pt=onRoad(d)
+  return pt.x<pads[1].x&&Math.hypot(pt.x-pads[0].x,pt.y-pads[0].y)<220
+ })!
+ expect(point).toBeDefined()
+ Object.assign(q,{...onRoad(point),d:point,k:0,hp:10000,max:10000,shield:0,guard:0,stop:100})
+ w.world.enemies=[q]
+ ally.shots=0
+ for(let i=1;i<=5;i++){
+  ally.wait=1;w.step()
+  expect(ally.shots).toBe(i)
+  expect(p.mirrorAt).toBeUndefined()
+  expect(motion.pose(w,1)?.frame).toBe(0)
+ }
+ w.world.lines=Array.from({length:42},()=>({x:0,y:0,tx:1,ty:1,age:0,color:'#fff'}))
+ ally.wait=1;w.step()
+ expect(ally.shots).toBe(6)
+ expect(p.mirrorAt).toBe(w.world.clock)
+ expect(p.damage).toBeGreaterThan(0)
+ expect(p.shots).toBe(0)
+ expect(w.world.lines.every(l=>l.x===0)).toBe(true)
+ expect(motion.pose(w,1)).toMatchObject({frame:3,side:-1})
+ for(let tick=1;tick<=15;tick++){
+  w.step()
+  expect(motion.pose(w,1)?.frame).toBe(tick===15?0:3+Math.floor(tick/3))
+ }
+ // If the original shot already kills its target, there is no real mirror hit.
+ const at=p.mirrorAt
+ Object.assign(q,{hp:1,stop:100})
+ w.world.enemies=[q];ally.shots=11;ally.wait=1;w.step()
+ expect(p.mirrorAt).toBe(at)
+ w.world.phase='ready'
+ expect(w.launch()).toBe(true)
+ expect(p.mirrorAt).toBeUndefined()
+})
+it('Viola gestures when decoy prevents real acid, not during its cooldown',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(w.place(0,10)).toBe(true)
+ expect(w.place(1,55)).toBe(true)
+ expect(w.improve(1,1)).toBe(true)
+ expect(w.launch()).toBe(true)
+ w.step()
+ const p=w.world.units[1]!,ally=w.world.units[0]!,q=w.world.enemies[0]!
+ q.k=4;q.x=pads[0].x;q.y=pads[0].y;q.hp=q.max=10000
+ w.world.t=59
+ w.step()
+ expect(ally.acid).toBe(0)
+ expect(p.mirrorAt).toBe(w.world.clock)
+ expect(motion.pose(w,1)).toMatchObject({frame:3,side:-1})
+ const at=p.mirrorAt
+ for(let tick=0;tick<16;tick++)w.step()
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ q.x=pads[0].x;q.y=pads[0].y
+ w.world.t=119
+ w.step()
+ expect(p.mirrorAt).toBe(at)
+ expect(ally.acid).toBeGreaterThan(0)
+})

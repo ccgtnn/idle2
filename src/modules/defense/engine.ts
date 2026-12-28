@@ -94,6 +94,7 @@ function startWave(e: any) {
             unit.stolen = new Set();
             unit.nextPulse = unit.nextWave = unit.stealTime = 0;
             if (unit.i === 53) delete unit.pulseAt;
+            if (unit.i === 55) delete unit.mirrorAt;
         }
     e.phase = "fight", e.t = e.spawn = e.bonus = 0, e.breach = false, e.report = "";
     for (let A of e.units)
@@ -1644,6 +1645,8 @@ function guard70(w: any, q: any, p: any) {
             const [a, s] = h.l;
             if (h.i === 55 && s && w.clock >= (h.decoy || 0)) {
                 h.decoy = w.clock + (s >= 3 ? 60 : 140);
+                h.mirrorAt = w.clock;
+                h.mirrorX = q.x;
                 if (s >= 2)
                     for (const v of (s >= 5 ? w.enemies.filter((x: any) => D(x, h) <= radius(h)) : [q, ...nearby(w, q, 155).slice(0, 2)])) {
                         v.exposed = w.clock + 60;
@@ -1704,8 +1707,14 @@ function companions(w: any, p: any, T: any) {
         again(p.tutor, e, p.tutor.l[0] >= 5 ? 1 : .6);
     if (p.mirror) {
         const h = p.mirror, a = h.l[0];
-        if (n % [6, 5, 3, 3, 2, 2][a] === 0)
+        if (n % [6, 5, 3, 3, 2, 2][a] === 0) {
+            let animated = false;
             for (const q of T.slice(0, a >= 5 ? 3 : 1)) {
+                if (!animated && q.hp > 0) {
+                    h.mirrorAt = w.clock;
+                    h.mirrorX = q.x;
+                    animated = true;
+                }
                 if (a >= 2) {
                     if ([3, 9, 29].includes(p.i))
                         ignite(w, h, q);
@@ -1716,6 +1725,7 @@ function companions(w: any, p: any, T: any) {
                 }
                 again(h, q, [.35, .5, .5, .8, .8, 1.2][a]);
             }
+        }
     }
     if (p.chorus) {
         const h = p.chorus, [a, s] = h.l;
