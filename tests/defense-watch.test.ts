@@ -952,3 +952,69 @@ it('Freya never gestures from enemy proximity alone or in preparation',()=>{
  expect(motion.pose(w,1)?.frame).toBe(0)
  expect(p.markAt).toBeUndefined()
 })
+it('Brida places and animates a real snare on either side even if it triggers instantly',()=>{
+ for(const side of [-1,1]){
+  const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+  expect(rosterSheet(52)).toBeTruthy()
+  expect(w.place(1,52)).toBe(true)
+  expect(w.improve(1,0)).toBe(true)
+  expect(w.launch()).toBe(true)
+  w.step()
+  const p=w.world.units[1]!,pad=pads[1],q=w.world.enemies[0]!
+  const d=Array.from({length:Math.floor(end/10)},(_,i)=>i*10).find(d=>{
+   const pt=onRoad(d);return (pt.x-pad.x)*side>70&&Math.hypot(pt.x-pad.x,pt.y-pad.y)<250
+  })!
+  expect(d).toBeDefined()
+  Object.assign(q,onRoad(d),{d,k:0,hp:500,max:500,shield:0,stop:100,guard:0})
+  p.wait=5
+  const aim=w.bridaAim(1)
+  expect(aim).toBeDefined()
+  expect(motion.pose(w,1)).toMatchObject({frame:1,side})
+  p.wait=1
+  expect(motion.pose(w,1)).toMatchObject({frame:2,side})
+  w.step()
+  expect(p.trapAt).toBe(w.world.clock)
+  expect(p.trapX).toBe(aim)
+  expect(q.hp).toBeLessThan(500)
+  expect(q.guard).toBeGreaterThan(0)
+  expect(w.world.traps).toHaveLength(0)
+  expect(motion.pose(w,1)).toMatchObject({frame:3,side})
+  for(let tick=1;tick<=10;tick++){
+   w.step()
+   expect(motion.pose(w,1)?.frame).toBe(tick===10?0:3+Math.floor(tick/2))
+  }
+ }
+})
+it('Brida respects the real snare limit, ignores miniature snares, and never throws without a target',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(w.place(1,52)).toBe(true)
+ expect(w.launch()).toBe(true)
+ w.step()
+ const p=w.world.units[1]!,pad=pads[1],q=w.world.enemies[0]!
+ const d=Array.from({length:Math.floor(end/10)},(_,i)=>i*10).find(d=>{
+  const pt=onRoad(d);return pt.x-pad.x>70&&Math.hypot(pt.x-pad.x,pt.y-pad.y)<250
+ })!
+ Object.assign(q,onRoad(d),{d,k:0,hp:500,max:500,shield:0,stop:100})
+ const remoteTrap={...onRoad(end-1),d:end-1,u:p}
+ w.world.traps=Array.from({length:2},()=>({...remoteTrap}))
+ p.wait=1
+ expect(w.bridaAim(1)).toBeUndefined()
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ w.step()
+ expect(p.trapAt).toBeUndefined()
+ expect(w.world.traps).toHaveLength(2)
+ // Keep one ordinary and one miniature snare: this leaves an ordinary slot free.
+ w.world.traps=[remoteTrap,{...remoteTrap,mini:true} as typeof remoteTrap]
+ p.wait=1
+ expect(w.bridaAim(1)).toBeDefined()
+ expect(motion.pose(w,1)?.frame).toBe(2)
+ w.step()
+ expect(p.trapAt).toBe(w.world.clock)
+ expect(motion.pose(w,1)?.frame).toBe(3)
+ for(let i=0;i<10;i++)w.step()
+ p.wait=1
+ q.x=pad.x+w.range(52,p)+20;q.y=pad.y
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ q.x=pad.x-100;q.hp=0
+ expect(motion.pose(w,1)?.frame).toBe(0)
+})

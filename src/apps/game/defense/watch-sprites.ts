@@ -46,8 +46,8 @@ export function rosterMotion(beat:()=>number=()=>0){
    }
    return {sheet,frame:0,side}
   }
-  if(key==='SR-09'){
-   // The field may already have eight pots, or the new pot may trigger instantly.
+  if(key==='SR-09'||key==='SSR-08'){
+   // Trap stocks can be full, or a new trap can trigger instantly.
    // Only a successful placement releases the throw animation.
    const age=p.trapAt===undefined?-1:w.clock-p.trapAt
    if(age>=0&&age<10&&p.trapX!==undefined){
@@ -56,7 +56,7 @@ export function rosterMotion(beat:()=>number=()=>0){
     return {sheet,frame:3+Math.floor(age/2),side:facing}
    }
    if(p.wait<=5){
-    const x=run.honeyAim(pos)
+    const x=key==='SSR-08'?run.bridaAim(pos):run.honeyAim(pos)
     if(x!==undefined){
      const facing=x<pad.x?-1:1
      sides.set(p,facing)

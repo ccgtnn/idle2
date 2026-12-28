@@ -54,6 +54,22 @@ function honeyAim(w: any, A: any): number | undefined {
     const target = w.enemies.find((q: any) => q.hp > 0 && D(q, A) <= radius(A));
     return Z(trapDistance(samples, A, target)).x;
 }
+function snareDistance(samples: number[], target: any) {
+    return samples.reduce((p, q) => Math.abs(q - target.d - 13) < Math.abs(p - target.d - 13) ? q : p);
+}
+function snareLimit(h: any) {
+    return h.i === 52 ? (h.l[1] >= 3 ? 9 : h.l[1] ? 5 : 2) : 6;
+}
+function bridaAim(w: any, h: any): number | undefined {
+    if (w.traps.filter((t: any) => t.u === h && !t.mini).length >= snareLimit(h))
+        return;
+    const near = (q: any) => q.hp > 0 && D(q, h) <= radius(h);
+    const target = w.enemies.find((q: any) => q.brood && near(q)) || w.enemies.find(near);
+    if (!target)
+        return;
+    const samples = h.lanes ?? roadSamples(h);
+    return samples.length ? Z(snareDistance(samples, target)).x : undefined;
+}
 function startWave(e: any) {
     if (e.phase !== "ready" || !e.units.some((A: any) => A && !passive(A.i)))
         return false;
@@ -1262,9 +1278,15 @@ function talent(w: any, h: any, targets: any) {
         }
         case 52:
         case 57: {
-            const ds = h.lanes ??= roadSamples(h), pos = ds.reduce((p: any, q: any) => Math.abs(q - e.d - 13) < Math.abs(p - e.d - 13) ? q : p);
-            if (w.traps.filter((t: any) => t.u === h && !t.mini).length < (h.i === 52 ? (s >= 3 ? 9 : s ? 5 : 2) : 6))
-                w.traps.push({ ...Z(pos), d: pos, u: h });
+            const ds = h.lanes ??= roadSamples(h), pos = snareDistance(ds, e);
+            if (w.traps.filter((t: any) => t.u === h && !t.mini).length < snareLimit(h)) {
+                const point = Z(pos);
+                w.traps.push({ ...point, d: pos, u: h });
+                if (h.i === 52) {
+                    h.trapAt = now;
+                    h.trapX = point.x;
+                }
+            }
             break;
         }
         case 53:
@@ -1837,4 +1859,4 @@ function cleanseAcid(e: any, A: any) {
     (l.length || f >= 2) && drawPulse(e, A, u[A.i].color, radius(A));
 }
 
-export {orders,copyLimit,passive,allies,createWorld,placeUnit,sellUnit,buyRank,rankPrice,canRank,radius,startWave,advance,honeyAim}
+export {orders,copyLimit,passive,allies,createWorld,placeUnit,sellUnit,buyRank,rankPrice,canRank,radius,startWave,advance,honeyAim,bridaAim}

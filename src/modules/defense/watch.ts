@@ -1,7 +1,7 @@
 import {start,pads,type Battle,type Hero} from './classic'
 import {defenders} from './roster'
 import {packGraph,unpackGraph,validBattle,validStage} from './checkpoint'
-import {orders,copyLimit,passive,allies,createWorld,placeUnit,sellUnit,buyRank,rankPrice,canRank,radius,startWave,advance,honeyAim} from './engine'
+import {orders,copyLimit,passive,allies,createWorld,placeUnit,sellUnit,buyRank,rankPrice,canRank,radius,startWave,advance,honeyAim,bridaAim} from './engine'
 export {defenders,passive}
 export const watchWaves=orders.map(row=>Array.from(row,Number))
 import {readMastery,type Mastery} from '../../core/forest-mastery'
@@ -78,6 +78,10 @@ export class Watch{
  honeyAim(pos:number){
   const p=this.world.units[pos]
   return p?.i===16?honeyAim(this.world,p):undefined
+ }
+ bridaAim(pos:number){
+  const p=this.world.units[pos]
+  return p?.i===52?bridaAim(this.world,p):undefined
  }
  range(i:number,p?:Post|null){return Math.round(radius(p??{i,l:[0,0],skill:this.world.skill}))}
  improve(pos:number,path:number){
