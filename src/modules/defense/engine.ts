@@ -1791,4 +1791,4 @@ function cleanseAcid(e: any, A: any) {
     (l.length || f >= 2) && drawPulse(e, A, u[A.i].color, radius(A));
 }
 
-export {orders,copyLimit,passive,createWorld,placeUnit,sellUnit,buyRank,rankPrice,canRank,radius,startWave,advance}
+export {orders,copyLimit,passive,allies,createWorld,placeUnit,sellUnit,buyRank,rankPrice,canRank,radius,startWave,advance}

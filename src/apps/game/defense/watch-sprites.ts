@@ -16,6 +16,16 @@ export function rosterMotion(){
   if(!sheet)return
   const pad=pads[pos],side=sides.get(p)??1
   if(w.phase!=='fight')return {sheet,frame:0,side}
+  if(defenders[p.i].key==='R-03'){
+   // Enni's aura is continuous. A short gesture every four seconds
+   // points to the same first recipient as the simulation.
+   const ally=run.nearestAlly(pos)
+   if(ally<0)return {sheet,frame:0,side}
+   const facing=pads[ally].x<pad.x?-1:1
+   sides.set(p,facing)
+   const phase=w.t%80
+   return {sheet,frame:phase<24?Math.floor(phase/3):0,side:facing}
+  }
   const age=w.t-p.last
   if(age>=0&&age<=8){
    // Release is frame 3; subsequent frames restore the idle stance.

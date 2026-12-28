@@ -1,7 +1,7 @@
 import {start,pads,type Battle,type Hero} from './classic'
 import {defenders} from './roster'
 import {packGraph,unpackGraph,validBattle,validStage} from './checkpoint'
-import {orders,copyLimit,passive,createWorld,placeUnit,sellUnit,buyRank,rankPrice,canRank,radius,startWave,advance} from './engine'
+import {orders,copyLimit,passive,allies,createWorld,placeUnit,sellUnit,buyRank,rankPrice,canRank,radius,startWave,advance} from './engine'
 export {defenders,passive}
 export const watchWaves=orders.map(row=>Array.from(row,Number))
 import {readMastery,type Mastery} from '../../core/forest-mastery'
@@ -67,6 +67,10 @@ export class Watch{
   return true
  }
  cost(p:Post,path:number){return canRank(p,path)?rankPrice(p,path):0}
+ nearestAlly(pos:number){
+  const p=this.world.units[pos]
+  return p?this.world.units.indexOf(allies(this.world,p)[0]):-1
+ }
  range(i:number,p?:Post|null){return Math.round(radius(p??{i,l:[0,0],skill:this.world.skill}))}
  improve(pos:number,path:number){
   if((path!==0&&path!==1)||!buyRank(this.world,pos,path))return false

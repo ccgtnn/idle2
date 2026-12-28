@@ -134,3 +134,29 @@ it('animates Shana from real attacks without altering the watch or classic skill
  expect(shots).toBeGreaterThan(1)
  expect([...frames].sort()).toEqual([0,1,2,3,4,5,6,7])
 })
+it('Enni gestures to the closest eligible ally only and never shoots',()=>{
+ const w=new Watch(full,readMastery(),0,true,1),motion=rosterMotion()
+ const id=full.find(h=>h.name==='Энни')!.i
+ expect(w.place(1,id)).toBe(true)
+ expect(w.place(9,10)).toBe(true)
+ expect(w.place(0,37)).toBe(true)
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ expect(w.launch()).toBe(true)
+ for(let i=0;i<10;i++)w.step()
+ expect(w.nearestAlly(1)).toBe(-1)
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ expect(w.place(2,0)).toBe(true)
+ expect(motion.pose(w,1)?.side).toBe(1)
+ w.sell(0)
+ expect(w.place(0,10)).toBe(true)
+ const frames=new Set<number>()
+ for(let i=0;i<80;i++){
+  w.step()
+  const pose=motion.pose(w,1)!
+  expect(pose.side).toBe(-1)
+  frames.add(pose.frame)
+ }
+ expect(frames.size).toBe(8)
+ expect(w.world.units[1]?.shots).toBe(0)
+ expect(w.world.units[1]?.damage).toBe(0)
+})
