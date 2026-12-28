@@ -913,6 +913,11 @@ function cleanse(w: any, h: any, count: any, ward: any) {
     let cleared = 0;
     for (const p of allies(w, h))
         if (p.acid > 0 && cleared < count) {
+            if (h.i === 46 && cleared === 0) {
+                // Cosmetic event: record only a real cleanse and its first recipient.
+                h.cleanAt = w.clock;
+                h.cleanTo = p.p;
+            }
             p.acid = 0;
             cleared++;
             p.ward = Math.max(p.ward || 0, w.clock + ward);

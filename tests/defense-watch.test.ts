@@ -502,3 +502,52 @@ it('Brina prepares to target greatest maximum health, ignoring dead and out-of-r
  w.world.enemies[1].hp=0
  expect(motion.pose(w,2)).toMatchObject({frame:2,side:-1})
 })
+it('Lissa gestures toward a real cleansed ally, never toward nearby bugs',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(rosterSheet(46)).toBeTruthy()
+ expect(w.place(0,10)).toBe(true)
+ expect(w.place(1,46)).toBe(true)
+ expect(w.place(2,20)).toBe(true)
+ expect(w.launch()).toBe(true)
+ w.step()
+ const p=w.world.units[1]!,ally=w.world.units[0]!
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ expect(p.cleanAt).toBeUndefined()
+ ally.acid=90
+ w.step()
+ expect(ally.acid).toBe(0)
+ expect(p.cleanAt).toBe(w.world.clock)
+ expect(p.cleanTo).toBe(0)
+ expect(motion.pose(w,1)).toMatchObject({frame:3,side:-1})
+ for(let tick=1;tick<=15;tick++){
+  w.step()
+  expect(motion.pose(w,1)?.frame).toBe(tick===15?0:3+Math.floor(tick/3))
+ }
+ expect(p.shots).toBe(0)
+ expect(p.damage).toBe(0)
+ // A second sick ally during cooldown is not cleansed and does not replay.
+ w.world.units[2]!.acid=90
+ w.step()
+ expect(w.world.units[2]!.acid).toBeGreaterThan(0)
+ expect(motion.pose(w,1)?.frame).toBe(0)
+})
+it('Lissa tea aura alternates gestures only among its actual upgraded recipients',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(w.place(1,46)).toBe(true)
+ expect(w.improve(1,1)).toBe(true)
+ expect(w.improve(1,1)).toBe(true)
+ expect(w.place(0,10)).toBe(true)
+ expect(w.place(2,20)).toBe(true)
+ expect(w.launch()).toBe(true)
+ w.step()
+ expect(w.world.units[0]).toMatchObject({tea:.12})
+ expect(w.world.units[2]).toMatchObject({tea:.12})
+ expect(w.nearestAlly(1,0)).toBe(0)
+ expect(w.nearestAlly(1,1)).toBe(2)
+ w.world.t=9
+ expect(motion.pose(w,1)).toMatchObject({frame:3,side:-1})
+ w.world.t=89
+ expect(motion.pose(w,1)).toMatchObject({frame:3,side:1})
+ w.sell(0);w.sell(2)
+ expect(motion.pose(w,1)?.frame).toBe(0)
+})
