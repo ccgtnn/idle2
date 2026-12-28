@@ -1310,6 +1310,7 @@ function talent(w: any, h: any, targets: any) {
             break;
         }
         case 69:
+            h.bellX = (casters[0] || e).x; // Cosmetic aim, independent of the bounded line pool.
             if (now >= (h.spell || 0)) {
                 h.spell = now + (a >= 3 ? 80 : 140);
                 for (const q of casters.slice(0, a >= 5 ? 99 : a >= 2 ? 2 : 1))
