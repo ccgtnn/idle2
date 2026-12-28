@@ -5,8 +5,9 @@ import {icon} from '../../modules/inventory/wallet'
 import {starLabel} from '../../modules/heroes'
 import {portrait} from './album'
 import type {Recruitment} from './recruit'
+import {openingMs,type SummonAudio} from './summon-audio'
 
-const props=defineProps<{receipt:Recruitment}>()
+const props=defineProps<{receipt:Recruitment,audio?:SummonAudio}>()
 defineEmits<{back:[],select:[id:Hero]}>()
 type Drop=Recruitment['results'][number]
 const items=props.receipt.results
@@ -15,6 +16,7 @@ const best=items.reduce((a,h,i)=>score(h)>score(items[a])?i:a,0)
 const selected=ref(best)
 const hit=computed(()=>items[selected.value])
 const card=computed(()=>pool[hit.value.id])
+const gateRank=pool[items[best].id].rank
 const solo=items.length===1
 const source=props.receipt.source
 const chest=source==='chest_sr'||source==='chest_ssr'?source:undefined
@@ -28,22 +30,29 @@ const skip=ref<HTMLButtonElement>()
 let timer:ReturnType<typeof setTimeout>
 function finish(quick:boolean){
  clearTimeout(timer)
+ if(quick||document.hidden)props.audio?.stop()
+ else if(opening.value)props.audio?.play(gateRank,'result')
  if(quick)instant.value=true
  opening.value=false
  if(document.activeElement===skip.value)nextTick(()=>heading.value?.focus({preventScroll:true}))
 }
 function reduce(){if(motion.matches)finish(true)}
+function visibility(){if(document.hidden)finish(true)}
 onMounted(()=>{
  if(opening.value){
   skip.value?.focus({preventScroll:true})
-  timer=setTimeout(()=>finish(false),card.value.rank==='SSR'?1920:1490)
- }
+  if(!document.hidden)props.audio?.play(gateRank,'gate')
+  timer=setTimeout(()=>finish(false),openingMs(gateRank))
+ }else if(!document.hidden)props.audio?.play(gateRank,'result')
  motion.addEventListener('change',reduce)
+ document.addEventListener('visibilitychange',visibility)
 })
 onDeactivated(()=>finish(true))
 onUnmounted(()=>{
  clearTimeout(timer)
+ props.audio?.stop()
  motion.removeEventListener('change',reduce)
+ document.removeEventListener('visibilitychange',visibility)
 })
 </script>
 <template>
@@ -63,6 +72,7 @@ onUnmounted(()=>{
      </svg>
      <div class="dial"/>
      <div class="flare"/>
+     <div v-if="gateRank==='SSR'" class="corona" aria-hidden="true"><i/><i/><i/></div>
      <div class="dust" v-for="i in 24" :key="i" :style="{transform:'rotate('+i*137+'deg)','--d':(i%8)*.052+'s'}"><i/></div>
      <i v-if="chest" class="box" :style="icon(chest)"/>
      <svg class="crystal" viewBox="0 0 90 154" fill="currentColor">
@@ -131,6 +141,10 @@ h3{font:bold clamp(18px,5.4vw,23px)/1.2 Georgia;margin:0;color:#fff1cf}
 .dial{inset:18%;border-radius:50%;background:var(--dial) center/cover;box-shadow:0 0 30px var(--glow),inset 0 0 36px var(--glow)}
 .rays{width:148%;aspect-ratio:1;background:repeating-conic-gradient(transparent 0deg 9deg,var(--glow) 11deg,transparent 16deg 24deg);mask-image:radial-gradient(black 6%,transparent 68%)}
 .flare{width:96%;aspect-ratio:1;border-radius:50%;background:radial-gradient(white 2%,var(--hue) 9%,var(--glow) 39%,transparent 69%);opacity:.4}
+.corona{inset:-25%;display:grid;place-items:center;pointer-events:none}
+.corona i{position:absolute;width:55%;aspect-ratio:1;border-radius:50%;border:2px solid #ffeda9;box-shadow:0 0 16px #ffbe4e,inset 0 0 13px #ffd275;opacity:0}
+.corona i:nth-child(2){border-width:1px;border-style:dashed}
+.corona i:nth-child(3){width:77%;border-width:3px;border-color:#fff4d2}
 .dust{inset:0}
 .dust i{width:1%;height:13%;border-radius:100%;background:linear-gradient(white,var(--hue),transparent);box-shadow:0 0 6px var(--aura)}
 .title{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px;gap:6px}
@@ -180,12 +194,16 @@ h3{font:bold clamp(18px,5.4vw,23px)/1.2 Georgia;margin:0;color:#fff1cf}
  .flare{animation:shine 1.4s ease-in-out both}
  .SSR .seal .crystal,.SSR .flare,.SSR .seal>svg:first-child{animation-duration:1.93s}
  .SSR .seal .box+.crystal{animation-duration:1.5s}
+ .SSR .corona i{animation:corona .83s .95s cubic-bezier(.16,.7,.28,1) both}
+ .SSR .corona i:nth-child(2){animation-delay:1.07s}
+ .SSR .corona i:nth-child(3){animation-delay:1.19s;animation-duration:.69s}
  .reveal:not(.instant) .spread button{animation:unseal .48s var(--delay) cubic-bezier(.22,.75,.28,1.1) backwards}
  .reveal:not(.instant) .spread button::before{animation:fade .43s var(--delay) both}
  .reveal:not(.instant) .hero{animation:enter .49s ease-out}
  .reveal:not(.instant) .hero::after{animation:gloss .8s .28s ease-out}
  .reveal.SSR:not(.instant) .hero::after{animation-delay:.3s;animation-duration:1.03s}
 }
+@keyframes corona{0%{transform:scale(.35);opacity:0}33%{opacity:.88}100%{transform:scale(1.75);opacity:0}}
 @keyframes ascend{0%{transform:translateY(22px) scale(.35)}22%{opacity:1}100%{transform:translateY(-135px) rotate(80deg);opacity:0}}
 @keyframes chest{0%{transform:scale(.75)}40%{transform:rotate(-6deg)}58%{transform:rotate(5deg)}76%{transform:rotate(-4deg);opacity:1}100%{transform:translateY(22px) scale(.8);opacity:0}}
 @keyframes cast{from{transform:rotate(-100deg) scale(.35);opacity:0}68%{transform:rotate(8deg) scale(1)}to{transform:rotate(28deg) scale(1.12);opacity:.4}}

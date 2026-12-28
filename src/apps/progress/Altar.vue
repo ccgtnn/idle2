@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed,ref,nextTick,onDeactivated} from 'vue'
+import {computed,ref,nextTick,onDeactivated,onUnmounted} from 'vue'
 import {family,limit,odds,heroes,featured,pool,chances,type Hero} from '../../modules/summon'
 import {catalog,icon} from '../../modules/inventory/wallet'
 import {altar} from '../../modules/summon/art'
@@ -8,12 +8,16 @@ import {payment,type Source,type Recruitment} from './recruit'
 import type {Progress} from './session'
 import FeaturedPicker from './FeaturedPicker.vue'
 import SummonReveal from './SummonReveal.vue'
+import {createSummonAudio,readSummonSound,writeSummonSound} from './summon-audio'
 
 const props=defineProps<{progress:Progress}>()
 const source=defineModel<Source>('source',{required:true})
 const focus=defineModel<typeof featured[number]>('focus',{required:true})
 const emit=defineEmits<{select:[hero:Hero],busy:[v:boolean],top:[]}>()
 const result=ref<Recruitment>(),error=ref(''),busy=ref(false),confirm=ref(0)
+const audio=createSummonAudio(),sound=ref(readSummonSound())
+function toggleSound(){sound.value=!sound.value;writeSummonSound(sound.value);if(sound.value)audio.prepare();else audio.stop()}
+onUnmounted(()=>audio.dispose())
 const game=props.progress.current
 const kind=computed(()=>payment(source.value))
 const stock=computed(()=>game.value?.wallet[kind.value]??0)
@@ -52,7 +56,7 @@ function change(s:Source){
  chancesOpen.value=false
  emit('top')
 }
-onDeactivated(()=>{confirm.value=0;chancesOpen.value=false})
+onDeactivated(()=>{confirm.value=0;chancesOpen.value=false;audio.stop()})
 const prompt=ref<HTMLButtonElement>()
 async function spend(n:number){
  if(result.value||busy.value||stock.value<n)return
@@ -63,6 +67,7 @@ async function spend(n:number){
   prompt.value?.scrollIntoView({block:'nearest'})
   return
  }
+ if(sound.value)audio.prepare()
  busy.value=true
  emit('busy',true)
  confirm.value=0
@@ -76,7 +81,7 @@ async function spend(n:number){
 </script>
 <template>
  <section class="altar">
-  <SummonReveal v-if="result" :receipt="result" @select="emit('select',$event)" @back="change(source)"/>
+  <SummonReveal v-if="result" :receipt="result" :audio="sound?audio:undefined" @select="emit('select',$event)" @back="change(source)"/>
   <template v-else>
    <div class="choices" role="group" aria-label="Вид призыва">
     <button v-for="choice in choices" :key="choice.label" :disabled="busy" :aria-pressed="source===choice.id" :aria-label="choice.label" @click="change(choice.id)">
@@ -97,7 +102,15 @@ async function spend(n:number){
     <FeaturedPicker v-if="chosen&&!busy" :book="game?.party?.book" :selected="focus" @choose="change"/>
    </div>
    <div class="gilt">
-    <div class="stock"><i :style="icon(kind)"/><b>{{catalog[kind][0]}} · {{stock}}</b></div>
+    <div class="stock"><i :style="icon(kind)"/><b>{{catalog[kind][0]}} · {{stock}}</b>
+     <button class="sound" type="button" aria-label="Звук призыва" :aria-pressed="sound" @click="toggleSound">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+       <path d="M3 9h4l5-4v14l-5-4H3z"/>
+       <path v-if="sound" d="M16 8q4 4 0 8m3-11q7 7 0 14"/>
+       <path v-else d="m16 9 6 6m0-6-6 6"/>
+      </svg>
+     </button>
+    </div>
     <p v-if="chest">В каждом сундуке героиня {{source==='chest_sr'?'SR':'SSR'}}. Счётчик гаранта сохранится.</p>
     <template v-else>
      <div class="guarantee"><span>Гарант SSR</span><strong>{{limit-pity===1?'Следующий призыв':'Осталось '+(limit-pity)}}</strong></div>
@@ -152,6 +165,9 @@ i{display:block;width:29px;aspect-ratio:1;background-size:500% 500%}
 .altar .gilt{padding:16px 14px 12px}
 .stock,.guarantee,.chance{display:flex;align-items:center;justify-content:space-between;gap:5px}
 .stock{justify-content:center;color:#ffe3a2;font-size:16px}
+.stock .sound{display:grid;place-items:center;flex:none;margin-left:auto;width:34px;height:34px;padding:6px;border-color:#c1a56a77;background:#0b172bcc;color:#ffdf9b}
+.stock .sound[aria-pressed=false]{color:#9eaac0}
+.sound svg{width:20px;height:20px}
 .guarantee{margin-top:8px;font-size:14px;color:#e7ebff}
 .guarantee strong{color:#ffdf95}
 progress{display:block;appearance:none;width:100%;height:7px;border:none;border-radius:7px;overflow:hidden;background:#081423;margin:6px auto}
