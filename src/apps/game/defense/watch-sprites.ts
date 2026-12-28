@@ -1,20 +1,40 @@
 // New roster sheets use stable collection keys, not the six classic skill IDs.
 // The atlas is baked once into 8 aligned 224px cells; no canvas preprocessing.
-import {defenders,pads,type Watch} from '../../../modules/defense'
+import {defenders,pads,onRoad,end,type Watch} from '../../../modules/defense'
 
 const sheets=import.meta.glob<string>('./hero-sprites/*.webp',{eager:true,import:'default'})
 export function rosterSheet(i:number){
  const key=defenders[i]?.key
  return key?sheets['./hero-sprites/'+key+'.webp']:undefined
 }
-export function rosterMotion(){
+const gateX=onRoad(end).x
+export function rosterMotion(beat:()=>number=()=>0){
  const sides=new WeakMap<object,number>()
+ const repairs=new WeakMap<object,{at:number,start:number,offset:number,done?:boolean}>()
  function pose(run:Watch,pos:number){
   const w=run.world,p=w.units[pos]
   if(!p)return
   const sheet=rosterSheet(p.i)
   if(!sheet)return
   const pad=pads[pos],side=sides.get(p)??1
+  if(defenders[p.i].key==='R-06'){
+   // No attack animation. Repair is a one-shot cosmetic event on the
+   // actual heal tick. Continue through the wave break, even if the leak
+   // was the last enemy. The existing beat clock freezes while paused.
+   const facing=gateX<pad.x?-1:1
+   const at=p.repairAt,age=at===undefined?-1:w.clock-at
+   if(at===undefined||age<0||age>=24||w.phase==='won'||w.phase==='lost')return {sheet,frame:0,side:facing}
+   let event=repairs.get(p)
+   if(event?.at===at&&event.done)return {sheet,frame:0,side:facing}
+   const uiBeat=beat()
+   if(!event||event.at!==at){
+    event={at,start:uiBeat,offset:Math.floor(age/3)}
+    repairs.set(p,event)
+   }
+   const frame=Math.max(Math.floor(age/3),event.offset+Math.max(0,uiBeat-event.start))
+   if(frame>=8){event.done=true;return {sheet,frame:0,side:facing}}
+   return {sheet,frame,side:facing}
+  }
   if(w.phase!=='fight')return {sheet,frame:0,side}
   if(defenders[p.i].key==='R-03'||defenders[p.i].key==='R-04'){
    // Continuous auras: gesture every four seconds at an eligible recipient.

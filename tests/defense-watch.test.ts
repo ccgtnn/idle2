@@ -211,3 +211,53 @@ it('animates Agata on actual poison throws, with all eight frames and no extra a
  expect(poisoned).toBe(true)
  expect([...frames].sort()).toEqual([0,1,2,3,4,5,6,7])
 })
+it('Roni animates once on a real repair, never on enemy proximity, and resumes safely',()=>{
+ const w=new Watch(full,readMastery()),motion=rosterMotion()
+ const id=full.find(h=>h.name==='Рони')!.i
+ expect(rosterSheet(id)).toBeTruthy()
+ expect(w.place(0,10)).toBe(true)
+ expect(w.place(1,id)).toBe(true)
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ expect(w.launch()).toBe(true)
+ for(let i=0;i<180;i++){w.step();expect(motion.pose(w,1)?.frame).toBe(0)}
+ expect(w.world.units[1]?.repairAt).toBeUndefined()
+ w.world.lives=19
+ w.step()
+ expect(w.world.lives).toBe(20)
+ expect(w.world.units[1]?.repairAt).toBe(w.world.clock)
+ const frames=new Set<number>()
+ for(let i=0;i<24;i++){
+  const p=w.world.units[1]!,before=w.checkpoint()
+  frames.add(motion.pose(w,1)!.frame)
+  expect(w.checkpoint()).toBe(before)
+  expect(p.shots).toBe(0);expect(p.damage).toBe(0)
+  if(i===10){
+   const restored=Watch.resume(before,full,1)
+   expect(rosterMotion().pose(restored,1)?.frame).toBe(3)
+  }
+  w.step()
+ }
+ expect([...frames].sort()).toEqual([0,1,2,3,4,5,6,7])
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ w.world.lives=18
+ w.step()
+ expect(w.world.lives).toBe(18)
+ expect(motion.pose(w,1)?.frame).toBe(0)
+})
+it('repair gesture finishes in the break without replaying on the next wave',()=>{
+ const w=new Watch(full,readMastery(),0,true,1)
+ let beat=0
+ const motion=rosterMotion(()=>beat)
+ expect(w.place(0,10)).toBe(true)
+ expect(w.place(1,68)).toBe(true)
+ expect(w.launch()).toBe(true)
+ w.world.lives=19;w.step()
+ expect(w.world.lives).toBe(20)
+ // A last-enemy leak can end the wave on the same simulation tick.
+ w.world.phase='ready'
+ for(beat=0;beat<8;beat++)expect(motion.pose(w,1)?.frame).toBe(beat)
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ expect(w.launch()).toBe(true)
+ w.step()
+ expect(motion.pose(w,1)?.frame).toBe(0)
+})

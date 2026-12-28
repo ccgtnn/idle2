@@ -117,7 +117,7 @@ const poses=computed(()=>{
   return {side:pose?.side??1,frame:pose?.frame||Number((beat.value+3*i)%17>=12)}
  })
 })
-const rosterAnimator=rosterMotion()
+const rosterAnimator=rosterMotion(()=>beat.value)
 const rosterPoses=computed(()=>{
  const units=b.value.units,w=run.value
  return w?units.map((u,i)=>u?rosterAnimator.pose(w,i):undefined):[]

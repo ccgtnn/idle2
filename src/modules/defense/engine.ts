@@ -1526,6 +1526,7 @@ function field(w: any) {
                     if (w.lives < 20 && !w.repaired) {
                         w.lives++;
                         w.repaired = true;
+                        h.repairAt = w.clock; // Cosmetic event, never used by combat.
                     }
                     if (a && h.lastWave !== w.wave) {
                         h.lastWave = w.wave;
