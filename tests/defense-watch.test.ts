@@ -1193,3 +1193,41 @@ it('Maren stays idle without eligible targets, and new waves clear the previous 
  expect(w.launch()).toBe(true)
  expect(p.pulseAt).toBeUndefined()
 })
+it('Odetta gestures to all actual aura recipients in turn and never attacks',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(rosterSheet(54)).toBeTruthy()
+ expect(w.place(1,54)).toBe(true)
+ expect(w.place(9,10)).toBe(true) // out of range
+ expect(w.place(0,37)).toBe(true) // passive, not an aura recipient
+ expect(w.launch()).toBe(true)
+ w.step()
+ expect(w.nearestAlly(1)).toBe(-1)
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ w.sell(0)
+ expect(w.place(0,0)).toBe(true)
+ expect(w.place(2,20)).toBe(true)
+ expect(w.place(4,14)).toBe(true)
+ w.step()
+ expect(w.world.units[0]).toMatchObject({ext:.06})
+ expect(w.world.units[2]).toMatchObject({ext:.06})
+ expect(w.world.units[4]).toMatchObject({ext:.06})
+ expect(w.world.units[9]).toMatchObject({ext:0})
+ expect(w.nearestAlly(1,0)).toBe(0)
+ expect(w.nearestAlly(1,1)).toBe(2)
+ expect(w.nearestAlly(1,2)).toBe(4)
+ expect(w.nearestAlly(1,3)).toBe(0)
+ const frames=new Set<number>()
+ for(let tick=0;tick<24;tick++){
+  w.world.t=tick
+  const pose=motion.pose(w,1)!
+  expect(pose.side).toBe(-1);frames.add(pose.frame)
+ }
+ expect(frames.size).toBe(8)
+ w.world.t=89
+ expect(motion.pose(w,1)).toMatchObject({frame:3,side:1})
+ w.world.t=169
+ expect(motion.pose(w,1)).toMatchObject({frame:3,side:1})
+ expect(w.world.units[1]).toMatchObject({shots:0,damage:0})
+ w.sell(0);w.sell(2);w.sell(4)
+ expect(motion.pose(w,1)?.frame).toBe(0)
+})

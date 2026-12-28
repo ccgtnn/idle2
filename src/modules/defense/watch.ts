@@ -71,8 +71,9 @@ export class Watch{
   const p=this.world.units[pos]
   if(!p)return -1
   const team=allies(this.world,p)
-  // Della selects the same capped set as setup(); alternate only the visual target.
-  const count=Math.min(team.length,p.i===37?(p.l[0]>=5?10:p.l[0]>=3?3:2):p.i===46?[0,1,2,3,3,10][p.l[1]]:1)
+  // Della selects the same capped set as setup(); Odetta buffs every eligible ally.
+  // Alternate only the visual target, never the recipient of the actual buff.
+  const count=Math.min(team.length,p.i===54?team.length:p.i===37?(p.l[0]>=5?10:p.l[0]>=3?3:2):p.i===46?[0,1,2,3,3,10][p.l[1]]:1)
   return count?this.world.units.indexOf(team[cycle%count]):-1
  }
  honeyAim(pos:number){

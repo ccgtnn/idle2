@@ -95,7 +95,7 @@ export function rosterMotion(beat:()=>number=()=>0){
    }
    if(key==='SR-08'||!p.l[1])return {sheet,frame:0,side}
   }
-  if(key==='R-03'||key==='R-04'||key==='SR-07'){
+  if(key==='R-03'||key==='R-04'||key==='SR-07'||key==='SSR-14'){
    // Continuous auras: gesture every four seconds at an eligible recipient.
    const ally=run.nearestAlly(pos,Math.floor(w.t/80))
    if(ally<0)return {sheet,frame:0,side}
