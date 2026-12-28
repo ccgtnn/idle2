@@ -58,7 +58,9 @@ export function rosterMotion(beat:()=>number=()=>0){
   if(p.wait<=5){
    const range=run.range(p.i,p)
    const near=(e:(typeof w.enemies)[number])=>e.hp>0&&Math.hypot(e.x-pad.x,e.y-pad.y)<=range
-   const target=(key==='SR-02'?(w.enemies.find(e=>(e.k===1||e.k===5)&&near(e))??w.enemies.find(near)):undefined)
+   const preferred=key==='SR-02'?w.enemies.find(e=>(e.k===1||e.k===5)&&near(e))
+    :key==='SR-04'?w.enemies.find(e=>e.k===2&&near(e)):undefined
+   const target=preferred??((key==='SR-02'||key==='SR-04')?w.enemies.find(near):undefined)
     ??w.enemies.find(e=>e.hp>0&&Math.hypot(e.x-pad.x,e.y-pad.y)<=range+40)
    if(target){
     const facing=target.x<pad.x?-1:1
