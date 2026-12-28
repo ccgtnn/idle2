@@ -95,6 +95,7 @@ function startWave(e: any) {
             unit.nextPulse = unit.nextWave = unit.stealTime = 0;
             if (unit.i === 53) delete unit.pulseAt;
             if (unit.i === 55) delete unit.mirrorAt;
+            if (unit.i === 56) delete unit.repairAt;
         }
     e.phase = "fight", e.t = e.spawn = e.bonus = 0, e.breach = false, e.report = "";
     for (let A of e.units)
@@ -1754,11 +1755,13 @@ function gate70(w: any) {
     const h = w.units.find((p: any) => p?.i === 56 && p.full);
     if (!h || w.t < (h.l[0] ? 140 : 200) || w.breach && h.l[0] < 5)
         return;
-    const a = h.l[0];
+    const a = h.l[0], lives = w.lives, shield = w.shield || 0;
     if (w.lives === 20 && a >= 2)
         w.shield = Math.max(w.shield || 0, Math.min(a >= 4 ? 3 : 1, (w.shield || 0) + 1));
     else
         w.lives = Math.min(20, w.lives + (a >= 5 ? 3 : a >= 3 ? 2 : 1));
+    if (w.lives > lives || (w.shield || 0) > shield)
+        h.repairAt = w.clock; // Cosmetic event: actual healing or shield gain.
 }
 function advance(e: any) {
     if (e.lines = e.lines.filter((t: any) => ++t.age < 6), e.phase !== "fight")

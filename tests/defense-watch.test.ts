@@ -1297,3 +1297,43 @@ it('Viola gestures when decoy prevents real acid, not during its cooldown',()=>{
  expect(p.mirrorAt).toBe(at)
  expect(ally.acid).toBeGreaterThan(0)
 })
+it('Sana gestures at actual gate recovery and shield gain, not a capped no-op',()=>{
+ const build=(lives:number,rank:number,shield=0)=>{
+  const w=new Watch(full,readMastery(),0,true,1)
+  expect(w.place(0,0)).toBe(true);expect(w.place(1,56)).toBe(true)
+  for(let i=0;i<rank;i++)expect(w.improve(1,0)).toBe(true)
+  expect(w.launch()).toBe(true)
+  w.world.lives=lives;w.world.shield=shield;w.world.t=201;w.world.spawn=watchWaves[0].length
+  w.step()
+  expect(w.world.phase).toBe('ready')
+  return w
+ }
+ const w=build(19,0),p=w.world.units[1]!
+ expect(w.world.lives).toBe(20);expect(p.repairAt).toBe(w.world.clock)
+ let beat=0
+ const motion=rosterMotion(()=>beat)
+ for(beat=0;beat<8;beat++)expect(motion.pose(w,1)).toMatchObject({frame:beat,side:onRoad(end).x<pads[1].x?-1:1})
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ expect(w.launch()).toBe(true);expect(p.repairAt).toBeUndefined()
+ expect(build(20,0).world.units[1]?.repairAt).toBeUndefined()
+ const shield=build(20,2);expect(shield.world.shield).toBe(1);expect(shield.world.units[1]?.repairAt).toBe(shield.world.clock)
+ expect(build(20,2,1).world.units[1]?.repairAt).toBeUndefined()
+})
+it('Sana gestures only with active second wind and a combat ally in range',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(rosterSheet(56)).toBeTruthy()
+ expect(w.place(0,0)).toBe(true);expect(w.place(1,56)).toBe(true)
+ expect(w.improve(1,1)).toBe(true);expect(w.improve(1,1)).toBe(true)
+ expect(w.launch()).toBe(true)
+ w.world.t=9;w.world.clock=9
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ w.world.lives=9
+ expect(motion.pose(w,1)).toMatchObject({frame:3,side:-1})
+ w.world.lives=20;w.world.lastLeak=8
+ expect(motion.pose(w,1)).toMatchObject({frame:3,side:-1})
+ w.world.clock=88
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ w.world.lives=9;w.sell(0)
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ expect(w.world.units[1]).toMatchObject({shots:0,damage:0})
+})

@@ -18,22 +18,27 @@ export function rosterMotion(beat:()=>number=()=>0){
   if(!sheet)return
   const pad=pads[pos],side=sides.get(p)??1
   const key=defenders[p.i].key
-  if(key==='R-06'||key==='R-08'){
+  if(key==='R-06'||key==='R-08'||key==='SSR-24'){
    // Passive gestures use actual repair/payout events, never enemy proximity.
    // Continue through the wave break; the existing beat clock freezes on pause.
-   const repair=key==='R-06',facing=repair&&gateX<pad.x?-1:1
+   const repair=key!=='R-08',facing=repair&&gateX<pad.x?-1:1
    const at=repair?p.repairAt:p.goldAt,age=at===undefined?-1:w.clock-at
-   if(at===undefined||age<0||age>=24||(repair&&w.phase==='won')||w.phase==='lost')return {sheet,frame:0,side:facing}
-   let event=gestures.get(p)
-   if(event?.at===at&&event.done)return {sheet,frame:0,side:facing}
-   const uiBeat=beat()
-   if(!event||event.at!==at){
-    event={at,start:uiBeat,offset:Math.floor(age/3)}
-    gestures.set(p,event)
+   if(at!==undefined&&age>=0&&age<24&&!(repair&&w.phase==='won')&&w.phase!=='lost'){
+    let event=gestures.get(p)
+    if(event?.at!==at||!event.done){
+     const uiBeat=beat()
+     if(!event||event.at!==at){
+      event={at,start:uiBeat,offset:Math.floor(age/3)}
+      gestures.set(p,event)
+     }
+     const frame=Math.max(Math.floor(age/3),event.offset+Math.max(0,uiBeat-event.start))
+     if(frame<8)return {sheet,frame,side:facing}
+     event.done=true
+    }
    }
-   const frame=Math.max(Math.floor(age/3),event.offset+Math.max(0,uiBeat-event.start))
-   if(frame>=8){event.done=true;return {sheet,frame:0,side:facing}}
-   return {sheet,frame,side:facing}
+   if(key!=='SSR-24'||w.phase!=='fight')return {sheet,frame:0,side:facing}
+   const rank=p.l[1],recently=rank>=2&&w.lastLeak!==undefined&&w.clock<w.lastLeak+80
+   if(!rank||(!recently&&w.lives>=(rank>=5?21:rank>=3?16:10)))return {sheet,frame:0,side}
   }
   if(w.phase!=='fight')return {sheet,frame:0,side}
   if(key==='SSR-16'){
@@ -105,7 +110,7 @@ export function rosterMotion(beat:()=>number=()=>0){
    }
    if(key==='SR-08'||!p.l[1])return {sheet,frame:0,side}
   }
-  if(key==='R-03'||key==='R-04'||key==='SR-07'||key==='SSR-14'){
+  if(key==='R-03'||key==='R-04'||key==='SR-07'||key==='SSR-14'||key==='SSR-24'){
    // Continuous auras: gesture every four seconds at an eligible recipient.
    const ally=run.nearestAlly(pos,Math.floor(w.t/80))
    if(ally<0)return {sheet,frame:0,side}

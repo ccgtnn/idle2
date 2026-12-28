@@ -16,7 +16,7 @@ export type Recruit=Hero&{i:number}
 type Post={i:number,l:number[],paid:number,last:number,shots:number,acid:number,wait:number,damage:number,repairAt?:number,goldAt?:number,cleanAt?:number,cleanTo?:number,trapAt?:number,trapX?:number,tailX?:number,bellX?:number,pollenX?:number,harpoonX?:number,sabreX?:number,sniperX?:number,pulseAt?:number,pulseX?:number,mirrorAt?:number,mirrorX?:number,daggerX?:number,markAt?:number,markX?:number}
 type World=Omit<ReturnType<typeof createWorld>,'units'|'enemies'|'fx'|'phase'|'traps'|'lines'|'zones'>&{
  units:(Post|null)[],enemies:Battle['enemies'],fx:Battle['fx'],phase:Battle['phase'],
- traps:{x:number,y:number}[],zones:{d:number,r:number,kind:string}[],lines:{x:number,y:number,tx?:number,ty?:number,age:number,color:string,r?:number}[]
+ lastLeak?:number,traps:{x:number,y:number}[],zones:{d:number,r:number,kind:string}[],lines:{x:number,y:number,tx?:number,ty?:number,age:number,color:string,r?:number}[]
 }
 // Use a separate render state so Vue and sprite timers never mutate simulation entities.
 export class Watch{
@@ -73,7 +73,7 @@ export class Watch{
   const team=allies(this.world,p)
   // Della selects the same capped set as setup(); Odetta buffs every eligible ally.
   // Alternate only the visual target, never the recipient of the actual buff.
-  const count=Math.min(team.length,p.i===54?team.length:p.i===37?(p.l[0]>=5?10:p.l[0]>=3?3:2):p.i===46?[0,1,2,3,3,10][p.l[1]]:1)
+  const count=Math.min(team.length,(p.i===54||p.i===56)?team.length:p.i===37?(p.l[0]>=5?10:p.l[0]>=3?3:2):p.i===46?[0,1,2,3,3,10][p.l[1]]:1)
   return count?this.world.units.indexOf(team[cycle%count]):-1
  }
  honeyAim(pos:number){
