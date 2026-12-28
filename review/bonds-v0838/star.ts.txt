@@ -1,0 +1,46 @@
+import {starTrust} from '../../modules/bonds'
+import {clock,minute} from '../../core/time'
+
+export const startTime=Date.parse('2026-12-26T19:00:00+05:00')
+export const endTime=startTime+120*minute
+export const interval=clock(startTime)+'–'+clock(endTime)
+export const threshold=starTrust
+export const times=[startTime-minute,startTime,endTime-minute,endTime]
+export type Choice='ask'|'tea'
+export function initialStar(){
+ return {now:times[0],trust:39,invite:'pending' as 'pending'|'yes'|'no',started:false,choice:null as Choice|null}
+}
+export type Star=ReturnType<typeof initialStar>
+export function phase(s:Star){
+ if(s.choice)return 'finished'
+ if(s.started)return 'talk'
+ if(s.invite==='no')return 'declined'
+ if(s.now>=endTime)return s.invite==='yes'?'missed':'expired'
+ if(s.invite==='pending')return 'pending'
+ return s.now<startTime?'waiting':'ready'
+}
+export function result(s:Star){
+ if(s.choice==='tea')return 'tea'
+ if(s.choice==='ask')return 'secret'
+ return null
+}
+export const outcomes={
+ secret:{line:'Это была мамина застёжка. Вчера я увидела вторую такую на дне реки. Спустишься со мной к старому мосту?',reward:'30 кристаллов'},
+ tea:{line:'Смотри, как раз твой размер! Только не говори никому, что я подаю чай в напёрстке.',reward:'80 золота'}
+}
+export type Action='yes'|'no'|'begin'|Choice
+export function actStar(s:Star,a:Action){
+ const p=phase(s)
+ if(p==='pending'&&(a==='yes'||a==='no'))s.invite=a
+ if(p==='ready'&&a==='begin')s.started=true
+ if(p==='talk'&&(a==='tea'||(a==='ask'&&s.trust>=threshold)))s.choice=a
+}
+export function lockReason(s:Star){
+ switch(phase(s)){
+  case 'declined':return 'Ты отказался от встречи.'
+  case 'expired':return 'Приглашение осталось без ответа.'
+  case 'missed':return 'Ты пропустил назначенную встречу.'
+  case 'finished':return s.choice==='tea'?'Ты предложил чай и не спросил о звезде.':''
+  default:return 'Спроси о звезде на встрече. Нужно доверие от '+threshold+'.'
+ }
+}
