@@ -110,7 +110,7 @@ function verifyHistory({current:s,operations}:Copy){
   recent=[...op.result,...recent].slice(0,60)
  }
  check(holding.starterClaimed===s.starterClaimed)
- check(holding.destination===s.destination)
+ check(holding.destination===s.destination&&holding.assault===s.assault)
  check(holding.campaignStage===s.campaignStage&&holding.maxReachedChapter===s.maxReachedChapter)
  check(forest===(s.forestStage??(s.forestCleared?1:0)))
  check(same(holding.meeting,s.meeting))

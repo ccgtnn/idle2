@@ -1,4 +1,4 @@
-import {type Journey,chapterOf,lastCampaignStage} from './campaign'
+import {type Journey,validateJourney,chapterOf,lastCampaignStage} from './campaign'
 import type {StarterState} from './starter'
 import {lastStage} from '../../core/territories'
 import type {Encounter} from '../../modules/bonds'
@@ -44,8 +44,7 @@ export function validateGame(s:Game,today:string){
   throw Error('Повреждён этап обороны')
  if(s.campaignStage!==undefined&&(!Number.isInteger(s.campaignStage)||s.campaignStage<1||s.campaignStage>lastCampaignStage||
     !s.party||s.maxReachedChapter<chapterOf(s.campaignStage+1)))throw Error('Повреждён прогресс похода')
- if(s.destination!==undefined&&(s.campaignStage!==lastCampaignStage||!['coast','mountains'].includes(s.destination)))
-  throw Error('Повреждён маршрут похода')
+ validateJourney(s)
  validateParty(s.party)
  validateMeeting(s)
  validateHouse(s.house)

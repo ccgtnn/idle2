@@ -2,14 +2,19 @@
 import {computed,ref} from 'vue'
 import {portrait} from '../../../core/gallery'
 import {pool} from '../../../core/cast'
-import {lastCampaignStage,withinChapter,chapterOf,type Destination} from '../../progress/campaign'
+import {firstActEnd,assaultStage,lastCampaignStage,withinChapter,chapterOf,type Choice} from '../../progress/campaign'
 import type {Progress} from '../../progress/session'
-import {roads,sceneAt} from './story'
+import {plans} from './voyage'
+import {actName,roads,sceneAt} from './story'
 
 const props=defineProps<{stage:number,team:number[],progress:Progress}>()
-const scene=computed(()=>sceneAt(props.stage,props.team))
-const destination=computed(()=>props.progress.current.value?.destination)
-const pending=ref<Destination>()
+const journey=computed(()=>props.progress.current.value)
+const scene=computed(()=>sceneAt(props.stage,props.team,journey.value))
+const planning=computed(()=>props.stage===assaultStage)
+const options=computed(()=>planning.value?plans:roads)
+const picked=computed(()=>planning.value?journey.value?.assault:journey.value?.destination)
+const descriptions={...roads,...plans}
+const pending=ref<Choice>()
 const saving=ref(false)
 const error=ref('')
 async function confirm(){
@@ -23,28 +28,29 @@ async function confirm(){
 
 <template>
   <section v-if="scene" class="passage">
-    <small>Белая башня · {{chapterOf(stage)}}–{{withinChapter(stage)}}</small>
+    <small>{{actName(stage)}} · {{chapterOf(stage)}}–{{withinChapter(stage)}}</small>
     <h3>{{scene.title}}</h3>
     <p>{{scene.text}}</p>
     <div class="remark" v-if="scene.speaker">
       <img :src="portrait(scene.speaker)" alt="">
       <div><b>{{pool[scene.speaker].name}}</b><p>{{scene.line}}</p></div>
     </div>
-    <template v-if="stage===lastCampaignStage">
-      <div v-if="destination" class="road">
-        <h3>{{roads[destination].title}}</h3><p>{{roads[destination].text}}</p>
-        <small>Акт I завершён · Скорость ×4 доступна</small>
+    <template v-if="stage===firstActEnd||planning">
+      <div v-if="picked" class="road">
+        <h3>{{descriptions[picked].title}}</h3><p>{{descriptions[picked].text}}</p>
+        <small v-if="!planning">Акт I завершён · Скорость ×4 доступна</small>
       </div>
       <div v-else class="road">
-        <small>Следующая экспедиция · выбор сохранится после подтверждения</small>
+        <small>{{planning?'Последние пять боёв и финал зависят от плана.':'Путь определит первые три главы акта II.'}} После подтверждения выбор сохранится.</small>
         <div class="options">
-          <button v-for="(road,key) in roads" :key="key" :disabled="saving"
+          <button v-for="(road,key) in options" :key="key" :disabled="saving"
             :aria-pressed="pending===key" @click="pending=key">{{road.title}}</button>
         </div>
-        <button v-if="pending" class="confirm" :disabled="saving" @click="confirm">Подтвердить путь</button>
+        <button v-if="pending" class="confirm" :disabled="saving" @click="confirm">{{planning?'Утвердить план':'Подтвердить путь'}}</button>
         <p v-if="error" role="alert">{{error}}</p>
       </div>
     </template>
+    <div class="road" v-if="stage===lastCampaignStage"><small>Акт II завершён</small></div>
   </section>
 </template>
 

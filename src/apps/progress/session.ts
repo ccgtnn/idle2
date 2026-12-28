@@ -1,5 +1,5 @@
 import {claimStarter,starterId,starterKey,type StarterReceipt} from './starter'
-import {routeKey,chooseDestination,type Destination,type RouteReceipt,campaignKey,type CampaignReceipt,type CampaignWin} from './campaign'
+import {routeKey,chooseDestination,type Choice,type RouteReceipt,campaignKey,type CampaignReceipt,type CampaignWin} from './campaign'
 import {completed,lastStage} from '../../core/territories'
 import {meet,meetingKey,type MeetingReceipt} from './meeting'
 import type {Answer} from '../../modules/bonds'
@@ -222,7 +222,7 @@ export function progress({name,read,now,seed,chapter,win}:Options){
    teams[r.stage]=r.input.teams[0].flatMap(u=>u?[u.id]:[])
   return teams
  }
- function setDestination(destination:Destination){
+ function setDestination(destination:Choice){
   const id=crypto.randomUUID()
   const job=tail.then(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')

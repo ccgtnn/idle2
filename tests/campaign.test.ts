@@ -6,6 +6,7 @@ import {initialGame} from '../src/apps/progress/settle'
 import {save} from '../src/modules/special'
 import {castIds} from '../src/core/cast'
 import {challenge,point,win} from '../src/apps/game/expedition/river'
+import {chooseDestination,nextStage,validateJourney,type Journey} from '../src/apps/progress/campaign'
 import {plan} from '../src/apps/progress/training'
 import type {Item} from '../src/modules/inventory/wallet'
 import {sceneAt,chapters} from '../src/apps/game/expedition/story'
@@ -80,7 +81,7 @@ it('commits victory once, checks the live party and replays a mixed forest and c
 })
 
 it('keeps the two chapter boundaries, first-clear tables and enemy bonuses independent',()=>{
-  for(const n of [0,201,1.5,NaN])expect(()=>point(n)).toThrow()
+  for(const n of [0,401,1.5,NaN])expect(()=>point(n)).toThrow()
   for(let local=1;local<=20;local++){
     const a=point(local),b=point(local+20)
     expect([a.chapter,a.local,b.chapter,b.local]).toEqual([1,local,2,local])
@@ -152,7 +153,7 @@ it('tells the story every five wins and only gives a line to a present heroine',
   }
 })
 
-it('saves a single route after the final victory and preserves first-clear teams',async()=>{
+it('locks both decisions, checks route-specific battles and replays 400 wins',async()=>{
   let now=at
   const opts={name:'tower',read:()=>null,now:()=>now,seed:()=>2654435761,win}
   const p=progress(opts)
@@ -163,8 +164,28 @@ it('saves a single route after the final victory and preserves first-clear teams
   const slots=arrange(p.current.value!.party!.book)
   for(const id of slots)if(id)await p.improve(id,'max')
   const first=teamOf(p.current.value!.party!.book,slots)
-  for(let n=1;n<=200;n++){
+  for(let n=1;n<=400;n++){
     if(n===199)await expect(p.setDestination('coast')).rejects.toThrow()
+    if(n===395)await expect(p.setDestination('bridge')).rejects.toThrow()
+    if(n===201||n===396){
+      const wallet=p.current.value!.wallet
+      const old=await unpack(await pack(await p.archive()),now)
+      expect(nextStage(old.copy.current)).toBe(n-1)
+      const other={destination:'mountains',assault:'bridge'} as const
+      const input=challenge(n,teamOf(p.current.value!.party!.book,slots),false,[],other)
+      await expect(p.victory(n,input)).rejects.toThrow()
+      await p.setDestination(n===201?'coast':'cables')
+      await expect(p.setDestination(n===201?'mountains':'bridge')).rejects.toThrow()
+      expect(p.current.value!.wallet).toEqual(wallet)
+      await expect(p.victory(n,input)).rejects.toThrow()
+      if(n===201){
+        const {copy}=await unpack(await pack(await p.archive()),now)
+        expect(copy.current).toMatchObject({campaignStage:200,destination:'coast',wallet})
+        copy.current.destination='mountains'
+        await expect(unpack(await pack(JSON.stringify(copy)),now)).rejects.toThrow()
+      }
+    }
+    expect(nextStage(p.current.value!)).toBe(n)
     if(n%20===1){
       for(let day=0;day<7;day++){
         now+=86400000
@@ -183,25 +204,68 @@ it('saves a single route after the final victory and preserves first-clear teams
       await p.improve(id)
     }
     const team=teamOf(p.current.value!.party!.book,slots)
-    expect(simulate(challenge(n,team,false)).winner,'stage '+n+' '+team.map(t=>t?.level)).toBe('A')
-    await p.victory(n,challenge(n,team,false))
+    const input=challenge(n,team,false,[],p.current.value)
+    expect(simulate(input).winner,'stage '+n+' '+team.map(t=>t?.level)).toBe('A')
+    await p.victory(n,input)
   }
-  const wallet=p.current.value!.wallet
-  await p.setDestination('coast')
-  await expect(p.setDestination('mountains')).rejects.toThrow()
   const {copy}=await unpack(await pack(await p.archive()),now)
-  expect(copy.current).toMatchObject({campaignStage:200,destination:'coast',wallet})
-  copy.current.destination='mountains'
+  expect(copy.current).toMatchObject({campaignStage:400,destination:'coast',assault:'cables',maxReachedChapter:21})
+  expect(nextStage(copy.current)).toBe(400)
+  copy.current.assault='bridge'
   await expect(unpack(await pack(JSON.stringify(copy)),now)).rejects.toThrow()
   p.close()
   const again=progress(opts)
   await again.load()
   const teams=await again.campaignTeams()
-  expect(Object.keys(teams)).toHaveLength(40)
+  expect(Object.keys(teams)).toHaveLength(80)
   expect(teams[5]).toEqual(first.flatMap(t=>t?[t.id]:[]))
   expect(again.current.value!.destination).toBe('coast')
+  expect(again.current.value!.assault).toBe('cables')
   await again.reset()
+  expect(again.current.value?.assault).toBeUndefined()
   expect(again.current.value?.destination).toBeUndefined()
   expect(await again.campaignTeams()).toEqual({})
   again.close()
-},30000)
+},60000)
+
+it('requires a valid choice at each fork and accepts old saves at the tower',()=>{
+  const old:Journey={campaignStage:200}
+  validateJourney(old)
+  expect(nextStage(old)).toBe(200)
+  expect(()=>chooseDestination(old,'bridge')).toThrow()
+  chooseDestination(old,'mountains')
+  expect(nextStage(old)).toBe(201)
+  expect(()=>validateJourney({campaignStage:201})).toThrow()
+  expect(()=>validateJourney({...old,assault:'cables'})).toThrow()
+  expect(()=>validateJourney({...old,campaignStage:396})).toThrow()
+  old.campaignStage=395
+  chooseDestination(old,'bridge')
+  expect(nextStage(old)).toBe(396)
+  expect(()=>chooseDestination(old,'cables')).toThrow()
+  expect(()=>point(401,old)).toThrow()
+})
+
+it('offers 40 scenes and equal rewards for all four routes through act II',()=>{
+  const paths:Journey[]=[{destination:'coast',assault:'cables'},{destination:'mountains',assault:'bridge'},
+    {destination:'coast',assault:'bridge'},{destination:'mountains',assault:'cables'}]
+  for(const path of paths){
+    const titles=new Set<string>()
+    for(let n=201;n<=400;n++){
+      const stage=point(n,path)
+      expect(stage.amounts).toEqual(point(20+stage.local).amounts)
+      expect(stage.names.every(Boolean)).toBe(true)
+      expect(stage.enemies.length).toBeGreaterThan(0)
+      const scene=sceneAt(n,[],path)
+      expect(!!scene).toBe(n%5===0)
+      if(scene){
+        expect(scene.speaker).toBeUndefined()
+        titles.add(scene.title)
+      }
+    }
+    expect(titles.size).toBe(40)
+  }
+  expect(sceneAt(205,[],paths[0])).not.toEqual(sceneAt(205,[],paths[1]))
+  expect(sceneAt(265,[],paths[0])).not.toEqual(sceneAt(265,[],paths[1]))
+  expect(sceneAt(400,[],paths[0])).not.toEqual(sceneAt(400,[],paths[2]))
+  expect(point(400,paths[0]).enemies).not.toEqual(point(400,paths[2]).enemies)
+})

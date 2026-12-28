@@ -1,6 +1,7 @@
 import {expect,test} from 'vitest'
 import {ExpeditionFight,review} from '../src/apps/game/expedition/review'
-import {challenge,route} from '../src/apps/game/expedition/river'
+import {chapterCount,chapterSize} from '../src/apps/progress/campaign'
+import {challenge} from '../src/apps/game/expedition/river'
 import {example,setup,simulate,type Input} from '../src/modules/battle'
 
 function finish(input:Input){
@@ -9,9 +10,10 @@ function finish(input:Input){
   return fight
 }
 
-test('observing all campaign encounters preserves simulation, input and replay',()=>{
-  for(let n=1;n<=route.length;n++){
-    const input=challenge(n,example([3,1,0,7,9],3),false)
+const chapters=Array.from({length:chapterCount},(_,i)=>i+1)
+test.each(chapters)('observing chapter %i preserves simulation, input and replay',chapter=>{
+  for(let n=(chapter-1)*chapterSize+1;n<=chapter*chapterSize;n++){
+    const input=challenge(n,example([3,1,0,7,9],3),false,[],{destination:'mountains',assault:'bridge'})
     const before=structuredClone(input)
     const expected=simulate(before)
     const f=finish(input)

@@ -5,7 +5,7 @@ import { roster, starColor, starLabel } from '../../../modules/heroes'
 import { catalog, example } from '../../../modules/battle'
 import Loot from '../../progress/Loot.vue'
 import { strength, teamOf, encounters, type Book, type Formation } from './formation'
-import { chapterSize } from '../../progress/campaign'
+import { chapterSize, firstActEnd } from '../../progress/campaign'
 import type { point } from './river'
 
 const props=defineProps<{slots:Formation,book:Book,mission?:ReturnType<typeof point>,cleared:number}>()
@@ -20,8 +20,9 @@ const name=(i:number)=>props.slots[i] ? roster[props.slots[i]!].name : 'Своб
 </script>
 <template>
   <section class="brief">
-    <div class="land">
+    <div class="land" :class="{sea:mission && mission.n>firstActEnd}">
       <template v-if="mission">
+        <div class="act" v-if="mission.n>firstActEnd">Акт II · Море над облаками</div>
         <div class="caption">
           <span>Глава {{mission.chapter}} · {{mission.chapterName}}</span>
           <span>{{mission.kind}} {{mission.chapter}}–{{mission.local}}</span>
@@ -88,6 +89,8 @@ const name=(i:number)=>props.slots[i] ? roster[props.slots[i]!].name : 'Своб
 </template>
 <style scoped>
 .brief{--gap:clamp(10px,3.6cqw,18px);color:#fff0cc}
+.act{color:#a8efed;letter-spacing:.08em;font-size:11px;font-weight:700;text-transform:uppercase;margin-bottom:6px}
+.land.sea{background:radial-gradient(ellipse at 95% 30%,#a7664938,transparent 55%),linear-gradient(#0b2739,#124a60 48%,#091e2b)}
 .land{padding:16px var(--gap) 10px;background:linear-gradient(#061b2bbf,#08273790 32%,#091e2be8 80%,#091e2b),var(--field) center 43%/cover;text-shadow:0 1px 4px #001421}
 .caption,label{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#ffdd9f;font-size:13px}
 select{background:#0c2737dd;color:#fff0cc;border:1px solid #b69a63;border-radius:12px;min-height:44px;padding:5px 9px;min-width:0}

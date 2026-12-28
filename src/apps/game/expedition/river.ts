@@ -1,22 +1,26 @@
-// Act I, route v1. Keep the enemies and rewards stable for saved victories.
+// Campaign v1. Keep the enemies and rewards stable for saved victories.
 import { castIds } from '../../../core/cast'
 import { simulate, type Input, type Team, version } from '../../../modules/battle'
 import { credit, type Wallet } from '../../../modules/inventory/wallet'
 import { regions } from './regions'
 import { chapters } from './story'
-import { chapterOf, chapterSize, withinChapter, type CampaignState, type CampaignReceipt } from '../../progress/campaign'
+import { seaStage } from './sea'
+import { firstActEnd, lastCampaignStage, type Journey, chapterOf, chapterSize, withinChapter, type CampaignState, type CampaignReceipt } from '../../progress/campaign'
 
-export const route=regions.flatMap(region=>region.stages)
 export const kind = (n:number) => n%chapterSize===0 ? 'Босс' : n%5===0 ? 'Элита' : 'Бой'
 export function prize(n:number):Wallet {
   const x=n%chapterSize===0?4:n%5===0?2:1
   return {gold:120*x,xp:180*x,...(chapterOf(n)>=2 && n%5===0 ? {essence:400} : {}),
     ...(withinChapter(n)===1||n%5===0 ? {ticket_normal:1} : {})}
 }
-export function point(n:number) {
-  if(!Number.isInteger(n)||n<1||n>route.length)throw Error('Неизвестный этап')
-  const [title,ids]=route[n-1]
+export function point(n:number,journey:Journey={}) {
+  if(!Number.isInteger(n)||n<1||n>lastCampaignStage)throw Error('Неизвестный этап')
   const chapter=chapterOf(n),local=withinChapter(n)
+  const region=regions[chapter-1]
+  const {title,ids,foes,chapterName}=n>firstActEnd ? seaStage(n,journey) : {
+    title:region.stages[local-1][0],ids:region.stages[local-1][1],
+    foes:region.names,chapterName:chapters[chapter-1].name,
+  }
   const level=chapter===1?1+Math.floor((local-1)/5):chapter===2?(local<=10?5:6):chapter+4
   const power=n===1?700:n===2?800:1000+(local-1)*5
   const bonus=local===chapterSize?60:local%5===0?20:0
@@ -24,12 +28,12 @@ export function point(n:number) {
     id, level, stars:1, power,
     health:Math.round(power*(i===0 ? 1+bonus/100 : 1)),
   }))
-  const names=ids.map(id=>regions[chapter-1].names[id-70])
-  return {n,chapter,local,chapterName:chapters[chapter-1].name,names,bonus,
+  const names=ids.map(id=>foes[id-70])
+  return {n,chapter,local,chapterName,names,bonus,
     title,enemies,level,kind:kind(n),amounts:prize(n)}
 }
-export function challenge(n:number, team:Team, manual:boolean, commands:Input['commands']=[]):Input {
-  return {version,teams:[team,point(n).enemies],manual,commands,seed:Math.imul(n+709,2654435761)>>>0}
+export function challenge(n:number, team:Team, manual:boolean, commands:Input['commands']=[],journey:Journey={}):Input {
+  return {version,teams:[team,point(n,journey).enemies],manual,commands,seed:Math.imul(n+709,2654435761)>>>0}
 }
 export function win(state:CampaignState,n:number,input:Input,at:number):CampaignReceipt {
   if(n!==(state.campaignStage??0)+1||!Number.isSafeInteger(at)||at<0)throw Error('Этап недоступен')
@@ -40,7 +44,7 @@ export function win(state:CampaignState,n:number,input:Input,at:number):Campaign
     const hero=state.party?.book[castIds[u.id]]
     if(!hero)throw Error('Героиня недоступна')
     return {id:u.id,level:hero.level,stars:hero.stars}
-  }),input.manual,input.commands)
+  }),input.manual,input.commands,state)
   if(JSON.stringify(expected)!==JSON.stringify(input)||simulate(expected).winner!=='A')
     throw Error('Победа не подтверждена')
   const amounts=prize(n)
