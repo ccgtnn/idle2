@@ -46,16 +46,20 @@ export function rosterMotion(beat:()=>number=()=>0){
    return {sheet,frame:phase<24?Math.floor(phase/3):0,side:facing}
   }
   const age=w.t-p.last
-  if(age>=0&&age<=8){
+  const frameStep=key==='SR-02'?1:2
+  if(age>=0&&age<=4*frameStep){
    // Release is frame 3; subsequent frames restore the idle stance.
    // Use the actual attack line, even when the target died on this tick.
    const line=w.lines.find(l=>l.age===age&&l.x===pad.x&&l.y===pad.y-50&&l.tx!==undefined)
    const facing=line?(line.tx!<pad.x?-1:1):side
    sides.set(p,facing)
-   return {sheet,frame:Math.min(7,3+Math.floor(age/2)),side:facing}
+   return {sheet,frame:Math.min(7,3+Math.floor(age/frameStep)),side:facing}
   }
   if(p.wait<=5){
-   const target=w.enemies.find(e=>e.hp>0&&Math.hypot(e.x-pad.x,e.y-pad.y)<=run.range(p.i,p)+40)
+   const range=run.range(p.i,p)
+   const near=(e:(typeof w.enemies)[number])=>e.hp>0&&Math.hypot(e.x-pad.x,e.y-pad.y)<=range
+   const target=(key==='SR-02'?(w.enemies.find(e=>(e.k===1||e.k===5)&&near(e))??w.enemies.find(near)):undefined)
+    ??w.enemies.find(e=>e.hp>0&&Math.hypot(e.x-pad.x,e.y-pad.y)<=range+40)
    if(target){
     const facing=target.x<pad.x?-1:1
     sides.set(p,facing)
