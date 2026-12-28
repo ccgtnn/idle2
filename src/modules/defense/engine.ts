@@ -786,8 +786,12 @@ function finishSupport(w: any) {
     for (const h of w.units)
         if (h?.full) {
             const a = h.l[0];
-            if (h.i === 36)
+            if (h.i === 36) {
+                const credit = h.credit;
                 bonusGold(w, h, w.breach && a ? 5 : [3, 5, 8, 11, 14, 20][a]);
+                if (h.credit > credit)
+                    h.goldAt = w.clock; // Cosmetic event: only gold actually awarded.
+            }
             if (h.i === 39 && a >= 5 && !w.breach)
                 w.lives = Math.min(20, w.lives + 1);
         }

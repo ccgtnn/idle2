@@ -286,3 +286,56 @@ it('Bonita animates each throw without modifying fifth-shot control',()=>{
  expect(stuns).toBeGreaterThan(0)
  expect([...frames].sort()).toEqual([0,1,2,3,4,5,6,7])
 })
+it('Lianna plays a payout gesture in the wave break only for actual awarded gold',()=>{
+ const w=new Watch(full,readMastery()),id=full.find(h=>h.name==='Лианна')!.i
+ let beat=0
+ const motion=rosterMotion(()=>beat)
+ expect(rosterSheet(id)).toBeTruthy()
+ expect(w.place(0,10)).toBe(true)
+ expect(w.place(1,id)).toBe(true)
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ expect(w.launch()).toBe(true)
+ for(let i=0;i<10;i++){w.step();expect(motion.pose(w,1)?.frame).toBe(0)}
+ expect(w.world.units[1]?.goldAt).toBeUndefined()
+ // Resolve the remaining spawns as cleared, so endWave performs the real payout.
+ w.world.enemies=[];w.world.spawn=watchWaves[0].length
+ const before=w.world.gold
+ w.step()
+ expect(w.view.phase).toBe('ready')
+ expect(w.world.gold-before).toBe(21) // 18 standard + 3 from Lianna
+ expect(w.world.units[1]?.goldAt).toBe(w.world.clock)
+ expect(w.world.units[1]?.shots).toBe(0)
+ for(beat=0;beat<8;beat++){
+  const snapshot=w.checkpoint()
+  expect(motion.pose(w,1)?.frame).toBe(beat)
+  expect(w.checkpoint()).toBe(snapshot)
+ }
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ const earned=w.world.gold
+ expect(w.launch()).toBe(true)
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ expect(w.world.gold).toBe(earned)
+ // Next wave produces a fresh event, not a replay of the first reward.
+ w.world.enemies=[];w.world.spawn=watchWaves[1].length
+ w.step()
+ expect(w.world.gold-earned).toBe(21)
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ beat++
+ expect(motion.pose(w,1)?.frame).toBe(1)
+})
+it('Lianna stays idle when the reward cap or late deployment prevents a payout',()=>{
+ for(const late of [false,true]){
+  const w=new Watch(full,readMastery(),0,true,1),motion=rosterMotion()
+  expect(w.place(0,10)).toBe(true)
+  if(!late)expect(w.place(1,36)).toBe(true)
+  expect(w.launch()).toBe(true)
+  if(late)expect(w.place(1,36)).toBe(true)
+  else w.world.bonus=30
+  w.world.enemies=[];w.world.spawn=watchWaves[0].length
+  const before=w.world.gold
+  w.step()
+  expect(w.world.gold-before).toBe(18)
+  expect(w.world.units[1]?.goldAt).toBeUndefined()
+  expect(motion.pose(w,1)?.frame).toBe(0)
+ }
+})
