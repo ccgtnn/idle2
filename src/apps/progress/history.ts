@@ -36,7 +36,7 @@ export function entries(ops:RecordOp[]){
    const info=r.results.map(h=>pool[h.id].name+(h.shard?' +1 осколок':' '+starLabel(h.stars))+(h.forced?' (гарант)':'')).join(', ')
    rows.push({key:id,source:'Алтарь',title:name+' × '+r.count,at:r.at,amounts:r.amounts,cost:r.cost,info})
   }else if(r.kind!=='build'){
-   rows.push({key:id,source:'Дом',title:r.kind==='upgrade'?'Улучшение до II уровня':'Сбор добычи',
+   rows.push({key:id,source:'Дом',title:r.hero?(r.kind==='assign'?'Назначена · ':'Освобождена · ')+pool[r.hero].name:r.kind==='upgrade'?'Улучшение до II уровня':'Сбор добычи',
     at:r.at,amounts:r.earned,cost:r.cost,info:'Главный дом'})
   }
  }

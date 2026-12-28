@@ -5,7 +5,7 @@ import {lastStage} from '../../core/territories'
 import {meet,meetingKey,type MeetingReceipt} from '../progress/meeting'
 import {train,trainingKey,type Training} from '../progress/training'
 import {recruit,signature,type Party,type Recruitment} from '../progress/recruit'
-import {manage,type Holding,type HouseReceipt} from '../progress/house'
+import {manage,houseKey,type Holding,type HouseReceipt} from '../progress/house'
 import {day,calendarDate} from '../../core/time'
 import {facts,identities,identify,validEntryId} from '../../modules/special'
 import {encode,importDiary} from '../../modules/special/ui'
@@ -80,8 +80,8 @@ function verifyHistory({current:s,operations}:Copy){
     check(same(recruit(holding,r.source,r.count,r.at,r.before,r.version),r))
     continue
    }
-   check(r?.type==='house'&&op.signature==='house/1/'+r.kind+'/'+r.at)
-   check(same(manage(holding,r.kind,r.at),r))
+   check(r?.type==='house'&&op.signature===houseKey(r.kind,r.at,r.hero))
+   check(same(manage(holding,r.kind,r.at,r.hero),r))
    continue
   }
   check(typeof op.signature==='string'&&/^(\d{1,3}\.){31}\d{1,3}$/.test(op.signature)&&Array.isArray(op.result))

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HousePreview from "./HousePreview.vue"
 import House from "../House.vue"
 const house=ref(false)
 import {ref,shallowRef} from 'vue'
@@ -37,6 +38,7 @@ function reset(){
 </script>
 <template>
  <section>
+  <HousePreview v-if="house"/>
   <House v-if="house" :progress="profile" :now="now"/><div v-show="!house"><Shell :key="epoch" :today="calendarDate(time)" :now="now" :progress="profile" :extra="{title:'Развитие',panel:Preview}" /></div>
  </section>
  <nav aria-label="Лаборатория">
@@ -47,7 +49,7 @@ function reset(){
  </nav>
 </template>
 <style scoped>
-section{height:calc(100dvh - 52px);overflow:auto;--scene-height:calc(100dvh - 52px)}
+section{position:relative;height:calc(100dvh - 52px);overflow:auto;--scene-height:calc(100dvh - 52px)}
 section :deep(main){height:var(--scene-height);min-height:0}
 nav{margin:0;padding:4px 8px;font-size:13px}
 nav button{flex:0 0 auto}

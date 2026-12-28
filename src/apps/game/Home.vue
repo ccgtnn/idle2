@@ -73,7 +73,7 @@ function go(n:string){
  <template v-else>
  <div class="bar"><button aria-label="Назад" @click="page=buildings.some(a=>a[1]===page)?'Поселение':''">‹</button>{{page}}</div>
  <div id="content">
- <template v-if="page==='Поселение'"><button class="line" v-for="[src,n] of buildings" :key="n" @click="go(n)"><img :src="src" alt="">{{n}}<small v-if="n===buildings[0][1]">{{progress.current.value?.house?'Ур. '+progress.current.value.house.level:'Построить'}}</small></button></template>
+ <template v-if="page==='Поселение'"><button class="line" v-for="[src,n] of buildings" :key="n" @click="go(n)"><img :src="src" alt="">{{n}}<small v-if="n===buildings[0][1]">{{progress.current.value?.house?'Ур. '+progress.current.value.house.level+' · SSR '+(progress.current.value.house.staff?.length??0)+'/'+progress.current.value.house.level:'Построить'}}</small></button></template>
  <Notifications v-else-if="page==='Уведомления'" :progress="progress" @altar="emit('crew','Алтарь')"/>
  <House v-else-if="page===buildings[0][1]" :progress="progress" :now="now" :image="house" :away="away"/>
  <template v-else><p>{{notes[page]}}</p>
