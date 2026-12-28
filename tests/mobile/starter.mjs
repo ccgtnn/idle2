@@ -24,11 +24,23 @@ export async function starterFlow(browser,base){
   for(const n of [20,10]){
    await panel.getByText('Билет призыва · '+n,{exact:true}).waitFor()
    await button('Призвать ×10').tap()
+   if(n===10)await page.emulateMedia({reducedMotion:'reduce'})
    await button('Подтвердить').tap()
+   if(n===20)await button('Пропустить').tap()
    await panel.getByText('Получено · 10').waitFor()
    assert.equal(await panel.locator('.drops button').count(),10)
+   assert.equal(await panel.locator('.gate').count(),0)
+   assert.ok(await panel.locator('.reveal').evaluate(el=>el.classList.contains('instant')))
+   if(n===20){
+    await panel.locator('.drops button').nth(9).tap()
+    await panel.locator('.spotlight button').tap()
+    await panel.locator('.lineup').waitFor()
+    await panel.locator('nav').getByRole('button',{name:'Алтарь'}).tap()
+    assert.equal(await panel.locator('.drops button').nth(9).getAttribute('aria-pressed'),'true')
+   }
    await button('Вернуться к алтарю').tap()
   }
+  await page.emulateMedia({reducedMotion:'no-preference'})
   assert.ok(await button('Призвать ×1').isDisabled())
   await page.reload()
   await heroes()
