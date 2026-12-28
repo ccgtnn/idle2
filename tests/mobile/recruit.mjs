@@ -57,14 +57,10 @@ export async function recruitFlow(browser,base){
    await dialog.getByText('Коллекция · 1 / 70').waitFor()
    assert.equal(await dialog.locator('.cards img').count(),70)
    assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1))
-   // A second locator.tap() would wait for the button to unlock.
+   // Dispatch both clicks in the same task; browser scheduling must not put
+   // the second tap outside the deliberately short upgrade lock.
    const raise=dialog.locator('.raise')
-   await raise.evaluate(b=>b.scrollIntoView({block:'center'}))
-   await raise.tap()
-   await page.waitForTimeout(120)
-   const box=await raise.boundingBox()
-   assert.ok(box)
-   await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)
+   await raise.evaluate(b=>{b.scrollIntoView({block:'center'});b.click();b.click()})
    await dialog.getByText('Получен уровень 2',{exact:true}).waitFor()
    assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1))
    await page.waitForFunction(()=>document.querySelector('.raise:enabled')!==null)
