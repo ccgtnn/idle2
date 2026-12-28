@@ -787,3 +787,56 @@ it('Eliria ignores dead and out-of-range targets during pollen wind-up',()=>{
  q.x=pad.x-100;q.hp=0
  expect(motion.pose(w,1)?.frame).toBe(0)
 })
+it('Ruta throws the harpoon at the first bug, preserving anchor and pierce with the line pool full',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(rosterSheet(31)).toBeTruthy()
+ expect(w.place(1,31)).toBe(true)
+ expect(w.improve(1,0)).toBe(true)
+ expect(w.improve(1,1)).toBe(true)
+ expect(w.improve(1,1)).toBe(true)
+ expect(w.launch()).toBe(true)
+ w.step()
+ const p=w.world.units[1]!,pad=pads[1],q=w.world.enemies[0]!
+ const samples=Array.from({length:Math.floor(end/10)},(_,i)=>i*10)
+ const eligible=(d:number,side:number)=>{const pt=onRoad(d);return (pt.x-pad.x)*side>70&&Math.hypot(pt.x-pad.x,pt.y-pad.y)<280}
+ const right=samples.find(d=>eligible(d,1))!,left=samples.slice().reverse().find(d=>eligible(d,-1))!
+ expect(left).toBeGreaterThan(right)
+ const first={...q,...onRoad(left),d:left,k:0,hp:1,max:500,shield:0,guard:0,stop:0}
+ const second={...q,...onRoad(right),d:right,k:0,id:q.id+1000,hp:500,max:500,shield:0}
+ w.world.enemies=[first,second]
+ p.shots=3;p.wait=5
+ expect(motion.pose(w,1)).toMatchObject({frame:1,side:-1})
+ p.wait=1
+ expect(motion.pose(w,1)).toMatchObject({frame:2,side:-1})
+ w.world.lines=Array.from({length:42},()=>({x:0,y:0,tx:1,ty:1,age:0,color:'#fff'}))
+ w.step()
+ expect(p.last).toBe(w.world.t)
+ expect(first.hp).toBeLessThanOrEqual(0)
+ expect(first.stop).toBeGreaterThan(0)
+ expect(second.hp).toBeLessThan(500)
+ expect(second.strip).toBe(.25)
+ expect(w.world.lines.every(l=>l.x===0)).toBe(true)
+ expect(motion.pose(w,1)).toMatchObject({frame:3,side:-1})
+ for(let tick=1;tick<=9;tick++){
+  w.step()
+  expect(motion.pose(w,1)?.frame).toBe(tick===9?0:3+Math.floor(tick/2))
+ }
+ // The next throw can face the remaining target on the other side.
+ Object.assign(second,onRoad(right),{d:right})
+ p.wait=1
+ expect(motion.pose(w,1)).toMatchObject({frame:2,side:1})
+ w.step()
+ expect(motion.pose(w,1)).toMatchObject({frame:3,side:1})
+})
+it('Ruta ignores dead and out-of-range bugs during harpoon wind-up',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(w.place(1,31)).toBe(true)
+ expect(w.launch()).toBe(true)
+ w.step()
+ const p=w.world.units[1]!,q=w.world.enemies[0]!,pad=pads[1]
+ p.wait=2
+ Object.assign(q,{x:pad.x+w.range(31,p)+20,y:pad.y})
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ q.x=pad.x-100;q.hp=0
+ expect(motion.pose(w,1)?.frame).toBe(0)
+})

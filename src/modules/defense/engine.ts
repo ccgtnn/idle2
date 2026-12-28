@@ -836,6 +836,7 @@ function fourth(w: any, h: any, T: any) {
                 shoot(q, v * (z >= 5 && n % 5 === 0 ? 1.5 : 1));
             break;
         case 31: {
+            h.harpoonX = e.x; // Keep the primary aim independently of pierce hits and line budget.
             const list = T.slice(0, [1, 2, 4, 6, 6, 99][z]);
             const anchor = a && n % (a >= 5 ? 2 : a >= 3 ? 3 : 4) === 0;
             if (anchor)
