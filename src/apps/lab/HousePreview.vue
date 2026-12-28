@@ -15,7 +15,7 @@ function change(action:'assign'|'release',id:Hero){
  <details class="preview" v-if="demo.house">
   <summary>Примерка назначений · без сохранения</summary>
   <button v-for="n in ([1,2] as const)" :key="n" @click="demo.house={level:n,at:0,goldCarry:0,woodCarry:0}">Дом {{n}}</button>
-  <p>За час · {{pending(demo.house,hour).gold}} золота и {{pending(demo.house,2*hour).wood/2}} древесины</p>
+  <p>За час · {{pending(demo.house,hour).gold}} золота и {{(pending(demo.house,2*hour).wood/2).toLocaleString('ru')}} древесины</p>
   <HouseStaff :house="demo.house" :party="demo.party" :busy="false" @change="change"/>
  </details>
 </template>

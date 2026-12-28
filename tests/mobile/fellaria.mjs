@@ -16,6 +16,27 @@ try{
  for(const [port,outDir] of [[4180,'dist'],[4181,'dist-lab']]){
   servers.push(await preview({configFile:false,build:{outDir},preview:{host:'127.0.0.1',strictPort:true,port}}))
  }
+ const demo=await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true})
+ demo.setDefaultTimeout(6000)
+ await demo.goto(sandbox)
+ await demo.getByRole('button',{name:'Дом',exact:true}).click()
+ await demo.getByText('Примерка назначений · без сохранения').click()
+ const previewHouse=demo.locator('details.preview')
+ const assign=async name=>{
+  const picker=previewHouse.locator('details')
+  if(!await picker.evaluate(d=>d.open))await picker.locator('summary').click()
+  await picker.getByRole('button',{name:'Назначить · '+name}).click()
+ }
+ await assign('Селестия')
+ await previewHouse.getByText('За час · 144 золота и 12 древесины').waitFor()
+ await previewHouse.getByRole('button',{name:'Дом 2'}).click()
+ await assign('Райна')
+ await assign('Селестия')
+ await previewHouse.getByText('За час · 210 золота и 17,5 древесины').waitFor()
+ await previewHouse.getByRole('button',{name:'Освободить · Райна'}).click()
+ await previewHouse.getByText('За час · 180 золота и 15 древесины').waitFor()
+ assert.ok(await previewHouse.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+ await demo.close()
  await transfer(browser,base)
  await starterFlow(browser,base)
  await recruitFlow(browser,base)
