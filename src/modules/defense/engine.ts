@@ -1121,6 +1121,7 @@ function fifth(w: any, h: any, T: any) {
             }
             break;
         case 41: {
+            h.pollenX = e.x; // The first target defines the throw, not the later ricochets.
             const list = T.slice(0, a >= 3 ? 5 : a >= 2 ? 4 : 2);
             for (const [idx, q] of list.entries()) {
                 if (a && idx === 1)

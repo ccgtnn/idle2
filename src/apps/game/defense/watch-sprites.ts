@@ -80,7 +80,7 @@ export function rosterMotion(beat:()=>number=()=>0){
    // Release is frame 3; subsequent frames restore the idle stance.
    // Use the actual attack line, even when the target died on this tick.
    const line=w.lines.find(l=>l.age===age&&l.x===pad.x&&l.y===pad.y-50&&l.tx!==undefined)
-   const aimedX=key==='SR-10'?p.tailX:key==='SR-11'?p.bellX:undefined
+   const aimedX=key==='SR-10'?p.tailX:key==='SR-11'?p.bellX:key==='SR-12'?p.pollenX:undefined
    const facing=aimedX!==undefined?(aimedX<pad.x?-1:1):line?(line.tx!<pad.x?-1:1):side
    sides.set(p,facing)
    return {sheet,frame:Math.min(7,3+Math.floor(age/frameStep)),side:facing}
@@ -93,8 +93,8 @@ export function rosterMotion(beat:()=>number=()=>0){
    if(key==='SR-11')preferred=w.enemies.find(e=>(e.k===4||e.k===5||e.brood)&&near(e))
    // Brina's engine prioritizes maximum health, not remaining health.
    if(key==='SR-06')for(const e of w.enemies)if(near(e)&&(!preferred||e.max>preferred.max))preferred=e
-   const target=preferred??((key==='SR-02'||key==='SR-04'||key==='SR-10'||key==='SR-11')?w.enemies.find(near):undefined)
-    ??(key==='SR-10'||key==='SR-11'?undefined:w.enemies.find(e=>e.hp>0&&Math.hypot(e.x-pad.x,e.y-pad.y)<=range+40))
+   const target=preferred??((key==='SR-02'||key==='SR-04'||key==='SR-10'||key==='SR-11'||key==='SR-12')?w.enemies.find(near):undefined)
+    ??(key==='SR-10'||key==='SR-11'||key==='SR-12'?undefined:w.enemies.find(e=>e.hp>0&&Math.hypot(e.x-pad.x,e.y-pad.y)<=range+40))
    if(target){
     const facing=target.x<pad.x?-1:1
     sides.set(p,facing)
