@@ -597,3 +597,46 @@ it('Yasna gestures when her upgraded protection blocks a real acid spit',()=>{
  expect(p.cleanTo).toBe(0)
  expect(motion.pose(w,1)).toMatchObject({frame:3,side:-1})
 })
+it('Melissa throws toward the actual pot even with no bugs in range',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(rosterSheet(16)).toBeTruthy()
+ expect(w.place(9,16)).toBe(true)
+ expect(motion.pose(w,9)?.frame).toBe(0)
+ expect(w.launch()).toBe(true)
+ expect(w.world.enemies).toHaveLength(0)
+ const p=w.world.units[9]!
+ const aim=w.honeyAim(9)
+ expect(aim).toBeDefined()
+ expect(motion.pose(w,9)).toMatchObject({frame:2,side:aim!<pads[9].x?-1:1})
+ w.step()
+ expect(w.world.traps).toHaveLength(1)
+ expect(p.trapAt).toBe(w.world.clock)
+ expect(p.trapX).toBe(w.world.traps[0].x)
+ expect(motion.pose(w,9)).toMatchObject({frame:3,side:p.trapX!<pads[9].x?-1:1})
+ for(let tick=1;tick<=10;tick++){
+  w.step()
+  expect(motion.pose(w,9)?.frame).toBe(tick===10?0:3+Math.floor(tick/2))
+ }
+ expect(p.damage).toBe(0)
+ p.wait=5
+ expect(motion.pose(w,9)?.frame).toBe(1)
+ p.wait=2
+ expect(motion.pose(w,9)?.frame).toBe(2)
+})
+it('Melissa does not throw a phantom pot when her trap slots are full',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(w.place(9,16)).toBe(true)
+ expect(w.launch()).toBe(true)
+ w.step()
+ const p=w.world.units[9]!,at=p.trapAt
+ for(let i=0;i<10;i++)w.step()
+ const trap=w.world.traps[0]!
+ w.world.traps=Array.from({length:8},()=>({...trap}))
+ p.wait=1
+ expect(w.honeyAim(9)).toBeUndefined()
+ expect(motion.pose(w,9)?.frame).toBe(0)
+ w.step()
+ expect(w.world.traps).toHaveLength(8)
+ expect(p.trapAt).toBe(at)
+ expect(motion.pose(w,9)?.frame).toBe(0)
+})

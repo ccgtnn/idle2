@@ -1,7 +1,7 @@
 import {start,pads,type Battle,type Hero} from './classic'
 import {defenders} from './roster'
 import {packGraph,unpackGraph,validBattle,validStage} from './checkpoint'
-import {orders,copyLimit,passive,allies,createWorld,placeUnit,sellUnit,buyRank,rankPrice,canRank,radius,startWave,advance} from './engine'
+import {orders,copyLimit,passive,allies,createWorld,placeUnit,sellUnit,buyRank,rankPrice,canRank,radius,startWave,advance,honeyAim} from './engine'
 export {defenders,passive}
 export const watchWaves=orders.map(row=>Array.from(row,Number))
 import {readMastery,type Mastery} from '../../core/forest-mastery'
@@ -13,7 +13,7 @@ export function record(p:Mastery,run:Watch){
  return true
 }
 export type Recruit=Hero&{i:number}
-type Post={i:number,l:number[],paid:number,last:number,shots:number,acid:number,wait:number,damage:number,repairAt?:number,goldAt?:number,cleanAt?:number,cleanTo?:number}
+type Post={i:number,l:number[],paid:number,last:number,shots:number,acid:number,wait:number,damage:number,repairAt?:number,goldAt?:number,cleanAt?:number,cleanTo?:number,trapAt?:number,trapX?:number}
 type World=Omit<ReturnType<typeof createWorld>,'units'|'enemies'|'fx'|'phase'|'traps'|'lines'|'zones'>&{
  units:(Post|null)[],enemies:Battle['enemies'],fx:Battle['fx'],phase:Battle['phase'],
  traps:{x:number,y:number}[],zones:{d:number,r:number,kind:string}[],lines:{x:number,y:number,tx?:number,ty?:number,age:number,color:string,r?:number}[]
@@ -74,6 +74,10 @@ export class Watch{
   // Della selects the same capped set as setup(); alternate only the visual target.
   const count=Math.min(team.length,p.i===37?(p.l[0]>=5?10:p.l[0]>=3?3:2):p.i===46?[0,1,2,3,3,10][p.l[1]]:1)
   return count?this.world.units.indexOf(team[cycle%count]):-1
+ }
+ honeyAim(pos:number){
+  const p=this.world.units[pos]
+  return p?.i===16?honeyAim(this.world,p):undefined
  }
  range(i:number,p?:Post|null){return Math.round(radius(p??{i,l:[0,0],skill:this.world.skill}))}
  improve(pos:number,path:number){

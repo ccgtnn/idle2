@@ -36,6 +36,25 @@ export function rosterMotion(beat:()=>number=()=>0){
    return {sheet,frame,side:facing}
   }
   if(w.phase!=='fight')return {sheet,frame:0,side}
+  if(key==='SR-09'){
+   // The field may already have eight pots, or the new pot may trigger instantly.
+   // Only a successful placement releases the throw animation.
+   const age=p.trapAt===undefined?-1:w.clock-p.trapAt
+   if(age>=0&&age<10&&p.trapX!==undefined){
+    const facing=p.trapX<pad.x?-1:1
+    sides.set(p,facing)
+    return {sheet,frame:3+Math.floor(age/2),side:facing}
+   }
+   if(p.wait<=5){
+    const x=run.honeyAim(pos)
+    if(x!==undefined){
+     const facing=x<pad.x?-1:1
+     sides.set(p,facing)
+     return {sheet,frame:p.wait>2?1:2,side:facing}
+    }
+   }
+   return {sheet,frame:0,side}
+  }
   if(key==='SR-07'||key==='SR-08'){
    // Actual cleanse or acid prevention releases on frame 3; tea aura is continuous.
    const age=p.cleanAt===undefined?-1:w.clock-p.cleanAt

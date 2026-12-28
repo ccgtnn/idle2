@@ -26,13 +26,33 @@ function sellUnit(e: any, A: any) {
     t && (e.gold += Math.floor(t.paid * ([.7, .75, .8, .85][t.skill[1]])), e.units[A] = null, e.traps = e.traps.filter((f: any) => f.u !== t), e.zones = e.zones.filter((f: any) => f.u !== t));
 }
 function layTrap(e: any, A: any, t: any, f = false) {
-    e.traps.filter((c: any) => c.u === A).length >= (A.i === 6 && A.l[1] >= 5 ? 16 : 8) || e.traps.push({ ...Z(t), u: A, d: t, seed: f });
+    if (e.traps.filter((c: any) => c.u === A).length >= (A.i === 6 && A.l[1] >= 5 ? 16 : 8))
+        return;
+    const point = Z(t);
+    e.traps.push({ ...point, u: A, d: t, seed: f });
+    if (A.i === 16) {
+        A.trapAt = e.clock;
+        A.trapX = point.x;
+    }
 }
 function roadSamples(e: any) {
     let A = [];
     for (let t = 0; t < K; t += 26)
         D(Z(t), e) < radius(e) - 10 && A.push(t);
     return A;
+}
+// Reuse the exact placement rule to aim the cosmetic wind-up.
+function trapDistance(h: number[], A: any, c: any) {
+    return c ? h.reduce((a: any, s: any) => Math.abs(s - c.d - 18) < Math.abs(a - c.d - 18) ? s : a) : h[(A.shots * 7 + Math.floor(h.length * 0.4)) % h.length];
+}
+function honeyAim(w: any, A: any): number | undefined {
+    if (w.traps.filter((c: any) => c.u === A).length >= 8)
+        return;
+    const samples = A.ds ?? roadSamples(A);
+    if (!samples.length)
+        return;
+    const target = w.enemies.find((q: any) => q.hp > 0 && D(q, A) <= radius(A));
+    return Z(trapDistance(samples, A, target)).x;
 }
 function startWave(e: any) {
     if (e.phase !== "ready" || !e.units.some((A: any) => A && !passive(A.i)))
@@ -150,7 +170,7 @@ function blast(e: any, A: any, t: any, f: any, c: any, l = 0) {
 function attack(e: any, A: any, t: any, f = false) {
     let c = t[0], [l, n] = A.l, r = u[A.i], B = r.d;
     if (A.i === 6 || A.i === 4 || A.i === 16) {
-        let h = A.ds ?? (A.ds = roadSamples(A)), w = c ? h.reduce((a: any, s: any) => Math.abs(s - c.d - 18) < Math.abs(a - c.d - 18) ? s : a) : h[(A.shots * 7 + Math.floor(h.length * 0.4)) % h.length];
+        let h = A.ds ?? (A.ds = roadSamples(A)), w = trapDistance(h, A, c);
         layTrap(e, A, w), A.i === 6 && n >= 5 && layTrap(e, A, h[(h.indexOf(w) + 5) % h.length]), A.shots++, A.last = e.t;
         return;
     }
@@ -1805,4 +1825,4 @@ function cleanseAcid(e: any, A: any) {
     (l.length || f >= 2) && drawPulse(e, A, u[A.i].color, radius(A));
 }
 
-export {orders,copyLimit,passive,allies,createWorld,placeUnit,sellUnit,buyRank,rankPrice,canRank,radius,startWave,advance}
+export {orders,copyLimit,passive,allies,createWorld,placeUnit,sellUnit,buyRank,rankPrice,canRank,radius,startWave,advance,honeyAim}
