@@ -551,3 +551,49 @@ it('Lissa tea aura alternates gestures only among its actual upgraded recipients
  w.sell(0);w.sell(2)
  expect(motion.pose(w,1)?.frame).toBe(0)
 })
+
+it('Yasna gestures only for actual cleansing, facing the protected ally',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(rosterSheet(67)).toBeTruthy()
+ expect(w.place(0,10)).toBe(true)
+ expect(w.place(1,67)).toBe(true)
+ expect(w.place(2,20)).toBe(true)
+ expect(w.launch()).toBe(true)
+ w.step()
+ const p=w.world.units[1]!,ally=w.world.units[0]!
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ expect(p.cleanAt).toBeUndefined()
+ ally.acid=90
+ w.step()
+ expect(ally.acid).toBe(0)
+ expect(p.cleanAt).toBe(w.world.clock)
+ expect(p.cleanTo).toBe(0)
+ expect(motion.pose(w,1)).toMatchObject({frame:3,side:-1})
+ for(let tick=1;tick<=15;tick++){
+  w.step()
+  expect(motion.pose(w,1)?.frame).toBe(tick===15?0:3+Math.floor(tick/3))
+ }
+ expect(p.shots).toBe(0)
+ expect(p.damage).toBe(0)
+ w.world.units[2]!.acid=90
+ w.step()
+ expect(w.world.units[2]!.acid).toBeGreaterThan(0)
+ expect(motion.pose(w,1)?.frame).toBe(0)
+})
+it('Yasna gestures when her upgraded protection blocks a real acid spit',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(w.place(0,10)).toBe(true)
+ expect(w.place(1,67)).toBe(true)
+ expect(w.improve(1,1)).toBe(true)
+ expect(w.improve(1,1)).toBe(true)
+ expect(w.launch()).toBe(true)
+ w.step()
+ const p=w.world.units[1]!,q=w.world.enemies[0]!
+ q.k=4;q.x=pads[0].x;q.y=pads[0].y;q.hp=q.max=1000
+ w.world.t=59
+ w.step()
+ expect(w.world.units[0]).toMatchObject({spared:1,acid:0})
+ expect(p.cleanAt).toBe(w.world.clock)
+ expect(p.cleanTo).toBe(0)
+ expect(motion.pose(w,1)).toMatchObject({frame:3,side:-1})
+})

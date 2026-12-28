@@ -1523,6 +1523,8 @@ function field(w: any) {
                         if (sick.length) {
                             h.clean = now + (a >= 3 ? 80 : 120);
                             w.wasCleaned = true;
+                            h.cleanAt = now;
+                            h.cleanTo = sick[0].p;
                             for (const p of sick.slice(0, a ? 2 : 1))
                                 p.acid = 0;
                             if (a >= 2)
@@ -1605,6 +1607,8 @@ function guard70(w: any, q: any, p: any) {
             if (h.i === 67 && s) {
                 if (s >= 2 && (p.spared || 0) < (s >= 5 ? 3 : s >= 4 ? 2 : 1)) {
                     p.spared = (p.spared || 0) + 1;
+                    h.cleanAt = w.clock;
+                    h.cleanTo = p.p;
                     return true;
                 }
                 duration = Math.min(duration, s >= 3 ? 30 : 40);

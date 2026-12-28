@@ -36,15 +36,15 @@ export function rosterMotion(beat:()=>number=()=>0){
    return {sheet,frame,side:facing}
   }
   if(w.phase!=='fight')return {sheet,frame:0,side}
-  if(key==='SR-07'){
-   // Real cleanse releases on frame 3; the tea aura is continuous.
+  if(key==='SR-07'||key==='SR-08'){
+   // Actual cleanse or acid prevention releases on frame 3; tea aura is continuous.
    const age=p.cleanAt===undefined?-1:w.clock-p.cleanAt
    if(age>=0&&age<15&&p.cleanTo!==undefined&&pads[p.cleanTo]){
     const facing=pads[p.cleanTo].x<pad.x?-1:1
     sides.set(p,facing)
     return {sheet,frame:3+Math.floor(age/3),side:facing}
    }
-   if(!p.l[1])return {sheet,frame:0,side}
+   if(key==='SR-08'||!p.l[1])return {sheet,frame:0,side}
   }
   if(key==='R-03'||key==='R-04'||key==='SR-07'){
    // Continuous auras: gesture every four seconds at an eligible recipient.
