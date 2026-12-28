@@ -375,3 +375,30 @@ it('Sevra winds up toward the fast target rather than an ordinary leading bug',(
  w.world.enemies[1].x=pad.x+1000
  expect(motion.pose(w,2)).toMatchObject({frame:2,side:-1})
 })
+it('Velma plays the net throw on the real multi-target control attack',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(rosterSheet(21)).toBeTruthy()
+ expect(w.place(2,21)).toBe(true)
+ expect(motion.pose(w,2)?.frame).toBe(0)
+ expect(w.launch()).toBe(true)
+ const frames=new Set<number>();let shots=0,multi=0,controlled=0
+ for(let t=0;t<1600&&w.view.phase==='fight';t++){
+  w.step()
+  const p=w.world.units[2]!,before=[p.last,p.wait,p.shots,p.damage],pose=motion.pose(w,2)!
+  expect([p.last,p.wait,p.shots,p.damage]).toEqual(before)
+  frames.add(pose.frame)
+  if(p.last===w.world.t){
+   shots++
+   expect(pose.frame).toBe(3)
+   const lines=w.world.lines.filter(l=>l.age===0&&l.x===pads[2].x&&l.y===pads[2].y-50&&l.tx!==undefined)
+   expect(lines.length).toBeLessThanOrEqual(2)
+   if(lines[0])expect(pose.side).toBe(lines[0].tx!<pads[2].x?-1:1)
+   if(lines.length===2)multi++
+   if(w.world.enemies.some(e=>e.stop===10))controlled++
+  }
+ }
+ expect(shots).toBeGreaterThan(2)
+ expect(multi).toBeGreaterThan(0)
+ expect(controlled).toBeGreaterThan(0)
+ expect([...frames].sort()).toEqual([0,1,2,3,4,5,6,7])
+})
