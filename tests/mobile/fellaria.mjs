@@ -1,3 +1,4 @@
+import {chaptersFlow} from './chapters.mjs'
 import {starterFlow} from './starter.mjs'
 import {albumFlow} from './album.mjs'
 import {meetingFlow} from './meeting.mjs'
@@ -18,6 +19,7 @@ try{
  }
  await transfer(browser,base)
  await starterFlow(browser,base)
+ await chaptersFlow(browser,base)
  await recruitFlow(browser,base)
  await meetingFlow(browser,base)
  await albumFlow(browser,base)

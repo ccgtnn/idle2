@@ -1,5 +1,5 @@
 import type {StarterReceipt} from './starter'
-import type {CampaignReceipt} from './campaign'
+import {chapterOf,withinChapter,type CampaignReceipt} from './campaign'
 import type {MeetingReceipt} from './meeting'
 import type {Training} from './training'
 import type {Recruitment} from './recruit'
@@ -25,7 +25,7 @@ export function entries(ops:RecordOp[]){
   }else if(r.type==='starter'){
    rows.push({key:id,source:'Алтарь',title:'Стартовый подарок',info:'Получен один раз',at:r.at,amounts:r.amounts})
   }else if(r.type==='campaign'){
-   rows.push({key:id,source:'Поход',title:'Глава 1 · Этап '+r.stage,info:'Первая победа',at:r.at,amounts:r.amounts})
+   rows.push({key:id,source:'Поход',title:'Глава '+chapterOf(r.stage)+' · Этап '+withinChapter(r.stage),info:'Первая победа',at:r.at,amounts:r.amounts})
   }else if(r.type==='forest'||r.type==='meeting'){
    continue // Choices stay in the meeting, outside the resource ledger.
   }else if(r.type==='train'){
