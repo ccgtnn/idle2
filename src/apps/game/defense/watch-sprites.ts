@@ -36,6 +36,16 @@ export function rosterMotion(beat:()=>number=()=>0){
    return {sheet,frame,side:facing}
   }
   if(w.phase!=='fight')return {sheet,frame:0,side}
+  if(key==='SSR-06'){
+   // Marking is a continuous aura; only newly assigned marks gesture.
+   const age=p.markAt===undefined?-1:w.clock-p.markAt
+   if(age>=0&&age<15&&p.markX!==undefined){
+    const facing=p.markX<pad.x?-1:1
+    sides.set(p,facing)
+    return {sheet,frame:3+Math.floor(age/3),side:facing}
+   }
+   return {sheet,frame:0,side}
+  }
   if(key==='SR-09'){
    // The field may already have eight pots, or the new pot may trigger instantly.
    // Only a successful placement releases the throw animation.

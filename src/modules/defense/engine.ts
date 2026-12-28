@@ -1418,7 +1418,14 @@ function field(w: any) {
                     const amount = s >= 5 ? 99 : s >= 3 ? 4 : s ? 2 : 1;
                     if (s >= 2 && h.tracked?.some((q: any) => q.hp <= 0))
                         h.spread = now + 60;
+                    const previous = h.tracked || [];
                     h.tracked = T.slice().sort((x: any, y: any) => Number(!!y.brood) - Number(!!x.brood)).slice(0, amount + (h.spread > now ? (s >= 4 ? 4 : 2) : 0));
+                    // Only a new primary or newly marked secondary launches a visual gesture.
+                    const marked = h.tracked[0] !== previous[0] ? h.tracked[0] : h.tracked.find((q: any, i: number) => q !== previous[i] && !previous.includes(q));
+                    if (marked) {
+                        h.markAt = now;
+                        h.markX = marked.x;
+                    }
                     h.tracked.forEach((q: any, i: any) => { q.marked = i ? (s >= 5 ? 1.22 : 1.08) : a >= 5 ? 1.55 : a >= 3 ? 1.35 : a >= 2 ? 1.15 + .04 * Math.min(3, team.length) : a ? 1.15 : 1.08; if (a >= 4)
                         q.crack = 3; });
                     break;

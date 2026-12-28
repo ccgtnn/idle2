@@ -897,3 +897,58 @@ it('Niksa ignores dead and out-of-range casters and shields during wind-up',()=>
  q.x=pad.x-100;q.hp=0
  expect(motion.pose(w,1)?.frame).toBe(0)
 })
+it('Freya gestures on actual new marks and stays idle during an unchanged aura',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(rosterSheet(51)).toBeTruthy()
+ expect(w.place(1,51)).toBe(true)
+ expect(w.improve(1,0)).toBe(true)
+ expect(w.improve(1,1)).toBe(true)
+ expect(w.place(0,10)).toBe(true)
+ expect(w.launch()).toBe(true)
+ w.step()
+ w.world.units[0]!.wait=1000
+ const p=w.world.units[1]!,pad=pads[1],q=w.world.enemies[0]!
+ const samples=Array.from({length:Math.floor(end/10)},(_,i)=>i*10)
+ const eligible=(d:number,side:number)=>{const pt=onRoad(d);return (pt.x-pad.x)*side>70&&Math.hypot(pt.x-pad.x,pt.y-pad.y)<280}
+ const right=samples.find(d=>eligible(d,1))!,left=samples.slice().reverse().find(d=>eligible(d,-1))!
+ expect(left).toBeGreaterThan(right)
+ const first={...q,...onRoad(left),d:left,k:0,hp:500,max:500,shield:0,stop:100}
+ const second={...q,...onRoad(right),d:right,k:0,id:q.id+1000,hp:500,max:500,shield:0,stop:100}
+ w.world.enemies=[first]
+ w.step()
+ expect(first).toMatchObject({hp:500,marked:1.15})
+ expect(p.markAt).toBe(w.world.clock)
+ expect(motion.pose(w,1)).toMatchObject({frame:3,side:-1})
+ const at=p.markAt
+ for(let tick=1;tick<=15;tick++){
+  w.step()
+  expect(p.markAt).toBe(at)
+  expect(motion.pose(w,1)?.frame).toBe(tick===15?0:3+Math.floor(tick/3))
+ }
+ // A new secondary gets the actual aura and drives a new gesture.
+ w.world.enemies=[first,second]
+ w.step()
+ expect(second).toMatchObject({hp:500,marked:1.08})
+ expect(p.markAt).toBe(w.world.clock)
+ expect(motion.pose(w,1)).toMatchObject({frame:3,side:1})
+ first.hp=0
+ w.step()
+ expect(second).toMatchObject({hp:500,marked:1.15})
+ expect(p.markAt).toBe(w.world.clock)
+ expect(motion.pose(w,1)).toMatchObject({frame:3,side:1})
+ expect(p.shots).toBe(0)
+ expect(p.damage).toBe(0)
+ expect(w.world.lines).toHaveLength(0)
+})
+it('Freya never gestures from enemy proximity alone or in preparation',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(w.place(1,51)).toBe(true)
+ expect(w.place(0,10)).toBe(true)
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ expect(w.launch()).toBe(true)
+ w.step()
+ const p=w.world.units[1]!,q=w.world.enemies[0]!,pad=pads[1]
+ Object.assign(q,{x:pad.x-100,y:pad.y,hp:0})
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ expect(p.markAt).toBeUndefined()
+})
