@@ -1,19 +1,33 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { catalog } from '../../../modules/battle'
-import { chapters, point, rewardText, route } from './river'
+import { computed, nextTick, ref } from 'vue'
+import type { Progress } from '../../progress/session'
+import { chapters } from './story'
+import Passage from './Passage.vue'
+import { point, rewardText, route } from './river'
 import { chapterSize } from '../../progress/campaign'
 
-const props = defineProps<{cleared:number,selected:number}>()
+const props = defineProps<{cleared:number,selected:number,progress:Progress}>()
 defineEmits<{select:[stage:number],practice:[]}>()
 const last = route.length
 const next = computed(()=>Math.min(last,props.cleared+1))
 const n = ref(props.selected)
 const journal=ref<HTMLDialogElement>()
-function read(){
+const teams=ref<Record<number,number[]>>()
+const message=ref('')
+async function read(){
+  teams.value=undefined
+  message.value='Загрузка…'
   journal.value?.showModal()
   if(journal.value)journal.value.scrollTop=0
+  try {teams.value=await props.progress.campaignTeams()}
+  catch {message.value='Не удалось загрузить журнал. Откройте его снова.'}
 }
+async function showEnding(){
+  await read()
+  await nextTick()
+  if(journal.value)journal.value.scrollTop=journal.value.scrollHeight
+}
+defineExpose({showEnding})
 const stage = computed(()=>point(n.value))
 const offset=computed(()=>n.value-stage.value.local)
 const completed=computed(()=>Math.max(0,Math.min(chapterSize,props.cleared-offset.value)))
@@ -27,13 +41,14 @@ const column = (i:number)=>Math.floor((i-1)/5)%2 ? 5-(i-1)%5 : (i-1)%5+1
   <section class="chapter">
     <div class="land">
       <div class="top">
-        <div>Акт I · Феллария<h2>{{stage.chapterName}}</h2></div>
+        <div>Акт I · Белая башня<h2>{{stage.chapterName}}</h2></div>
         <button @click="$emit('practice')">Тренировка</button>
       </div>
       <div class="chapters" role="group" aria-label="Главы">
-        <button v-for="(chapter,index) in chapters" :key="chapter.name" :disabled="index*chapterSize>=next"
+        <button :aria-label="'Глава '+(index+1)+(index*chapterSize>=next?' · закрыта':'')" :title="chapter.name"
+          v-for="(chapter,index) in chapters" :key="chapter.name" :disabled="index*chapterSize>=next"
           :aria-pressed="stage.chapter===index+1" @click="chooseChapter(index)">
-          Глава {{index+1}}<span v-if="index*chapterSize>=next"> · закрыта</span>
+          {{index+1}}
         </button>
       </div>
       <div class="track" aria-label="Этапы главы">
@@ -48,31 +63,29 @@ const column = (i:number)=>Math.floor((i-1)/5)%2 ? 5-(i-1)%5 : (i-1)%5+1
       </div>
       <div class="top">
         <span>Пройдено {{completed}}/{{chapterSize}}</span><span>◇ Элита　◆ Босс</span>
-        <button :disabled="!completed" @click="read">Журнал</button>
+        <button :disabled="completed<5" @click="read">Журнал</button>
       </div>
     </div>
     <article>
       <div class="top"><span>{{stage.kind}} {{stage.chapter}}–{{stage.local}}</span><span>{{n<=cleared?'Пройдено':'До 90 секунд'}}</span></div>
       <h2>{{stage.title}}</h2>
-      <p>{{stage.story}}</p>
-      <p v-if="stage.ending && n<=cleared">{{stage.ending}}</p>
-      <div class="foes">Ур. {{stage.level}} · {{stage.enemies.map(e=>catalog[e.id][0]).join(' · ')}}</div>
+      <div class="foes">Ур. {{stage.level}} · {{stage.names.join(' · ')}}</div>
       <div v-if="stage.bonus">Здоровье первого врага +{{stage.bonus}}%</div>
       <div class="prize">{{n<=cleared?'Повторный бой без награды':rewardText(n)}}</div>
       <button class="go" @click="$emit('select',n)">Выбрать этап</button>
       <button v-if="n!==next" class="resume" @click="n=next">{{cleared===last?'К финалу':'К текущему этапу'}}</button>
-      <p v-else-if="cleared===last">Глава пройдена. Продолжение в разработке.</p>
+      <p v-else-if="cleared===last">Белая башня пройдена · ×4 открыта</p>
     </article>
     <dialog class="journal" ref="journal" aria-label="Журнал главы">
       <div class="top">
         <div>Глава {{stage.chapter}} · {{completed}}/{{chapterSize}}<h2>{{stage.chapterName}}</h2></div>
         <button aria-label="Закрыть журнал" @click="journal?.close()">×</button>
       </div>
-      <div v-for="i in completed" :key="offset+i" class="passage">
-        <h3>{{i}} · {{route[offset+i-1][0]}}</h3>
-        <p>{{route[offset+i-1][2]}}</p>
-        <p v-if="i===chapterSize">{{chapters[stage.chapter-1].ending}}</p>
-      </div>
+      <p v-if="!teams">{{message}}</p>
+      <template v-else>
+        <Passage v-for="i in Math.floor(completed/5)" :key="offset+i*5" :stage="offset+i*5"
+          :team="teams[offset+i*5]??[]" :progress="progress"/>
+      </template>
     </dialog>
   </section>
 </template>
@@ -81,16 +94,16 @@ const column = (i:number)=>Math.floor((i-1)/5)%2 ? 5-(i-1)%5 : (i-1)%5+1
 .top{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:#ffdd9f;text-shadow:0 2px 3px #001421}
 h2{font:23px Georgia;margin:3px 0;color:#fff0cc}
 button{border:1px solid #b39056;border-radius:12px;background:#0b2434dc;font:inherit;color:#ffe5ac;min-height:44px;padding:0 12px;cursor:pointer}
-.chapters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.chapters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}
 .chapters [aria-pressed=true]{border-color:#edc27a;background:#224644;color:#ffe5ab}
 .chapters :disabled{opacity:.75;cursor:default}
 button:disabled{opacity:.65;cursor:default}
 dialog{width:min(94%,450px);max-height:90dvh;padding:0;background:#0d2432;color:#ffdf9d;border:1px solid #9e8054;border-radius:16px;overscroll-behavior:contain}
 dialog::backdrop{background:#03101eca}
 .journal .top{padding:12px 16px;background:linear-gradient(120deg,#1b4245,#10283a);position:sticky;top:0;border-bottom:1px solid #8f7755}
-.journal button{font-size:23px;width:44px}
-.passage{margin:0 16px;padding:13px 0 4px;border-bottom:1px solid #365051}
-h3{margin:0;font:18px Georgia}
+.journal .top button{font-size:23px;width:44px}
+.journal>p{padding:12px}
+.chapters button{padding:0}
 .track{position:relative;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(4,clamp(46px,7dvh,62px));margin:10px auto}
 svg{position:absolute;width:100%;height:100%;pointer-events:none}
 .track button{position:relative;display:grid;place-items:center;padding:0;border:none;background:none;font-size:15px}

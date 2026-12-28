@@ -6,6 +6,9 @@ import {initialGame} from '../src/apps/progress/settle'
 import {save} from '../src/modules/special'
 import {castIds} from '../src/core/cast'
 import {challenge,point,win} from '../src/apps/game/expedition/river'
+import {plan} from '../src/apps/progress/training'
+import type {Item} from '../src/modules/inventory/wallet'
+import {sceneAt,chapters} from '../src/apps/game/expedition/story'
 import {arrange,teamOf} from '../src/apps/game/expedition/formation'
 import {example,simulate} from '../src/modules/battle'
 
@@ -77,13 +80,13 @@ it('commits victory once, checks the live party and replays a mixed forest and c
 })
 
 it('keeps the two chapter boundaries, first-clear tables and enemy bonuses independent',()=>{
-  for(const n of [0,41,1.5,NaN])expect(()=>point(n)).toThrow()
+  for(const n of [0,201,1.5,NaN])expect(()=>point(n)).toThrow()
   for(let local=1;local<=20;local++){
     const a=point(local),b=point(local+20)
     expect([a.chapter,a.local,b.chapter,b.local]).toEqual([1,local,2,local])
     expect(a.kind).toBe(b.kind)
     expect(b.amounts).toEqual({...a.amounts,...(local%5===0?{essence:400}:{})})
-    expect(!!b.ending).toBe(local===20)
+    expect(!!sceneAt(b.n,[])).toBe(local%5===0)
     expect(b.enemies.every((e,i)=>e.health===Math.round(e.power*(i===0?1+b.bonus/100:1)))).toBe(true)
   }
   expect(point(21).enemies[0].power).toBe(1000)
@@ -132,3 +135,73 @@ it('resumes at chapter two, replays both chapters and rejects altered milestone 
   await expect(unpack(await pack(JSON.stringify(copy)),at)).rejects.toThrow()
   p.close()
 },15000)
+
+it('tells the story every five wins and only gives a line to a present heroine',()=>{
+  expect(chapters).toHaveLength(10)
+  for(let n=1;n<=200;n++){
+    const stage=point(n)
+    expect(stage.names).toHaveLength(stage.enemies.length)
+    expect(stage.names.every(Boolean)).toBe(true)
+    const scene=sceneAt(n,[])
+    expect(!!scene).toBe(n%5===0)
+    if(!scene)continue
+    expect(scene.speaker).toBeUndefined()
+    const original=chapters[stage.chapter-1].scenes[stage.local/5-1]
+    expect(scene.text).toBe(original.text)
+    if(original.speaker)expect(sceneAt(n,[castIds.indexOf(original.speaker)])).toEqual(original)
+  }
+})
+
+it('saves a single route after the final victory and preserves first-clear teams',async()=>{
+  let now=at
+  const opts={name:'tower',read:()=>null,now:()=>now,seed:()=>2654435761,win}
+  const p=progress(opts)
+  const session=await p.load()
+  await p.starter()
+  await p.summon('normal',10)
+  await p.summon('normal',10)
+  const slots=arrange(p.current.value!.party!.book)
+  for(const id of slots)if(id)await p.improve(id,'max')
+  const first=teamOf(p.current.value!.party!.book,slots)
+  for(let n=1;n<=200;n++){
+    if(n===199)await expect(p.setDestination('coast')).rejects.toThrow()
+    if(n%20===1){
+      for(let day=0;day<7;day++){
+        now+=86400000
+        const rows=save(p.current.value!.rows,now,{kind:'training',strength:true,pushups:25,squats:0,abs:0})
+        expect(await session.persist(rows)).toBe('')
+      }
+    }
+    for(;;){
+      const {party,wallet,maxReachedChapter}=p.current.value!
+      const book=party!.book
+      const id=slots.filter(x=>x!==null).sort((a,b)=>book[a]!.level-book[b]!.level).find(x=>{
+        const step=plan(x,book[x]!,maxReachedChapter)
+        return step&&Object.entries(step.cost).every(([key,value])=>(wallet[key as Item]??0)>=value)
+      })
+      if(!id)break
+      await p.improve(id)
+    }
+    const team=teamOf(p.current.value!.party!.book,slots)
+    expect(simulate(challenge(n,team,false)).winner,'stage '+n+' '+team.map(t=>t?.level)).toBe('A')
+    await p.victory(n,challenge(n,team,false))
+  }
+  const wallet=p.current.value!.wallet
+  await p.setDestination('coast')
+  await expect(p.setDestination('mountains')).rejects.toThrow()
+  const {copy}=await unpack(await pack(await p.archive()),now)
+  expect(copy.current).toMatchObject({campaignStage:200,destination:'coast',wallet})
+  copy.current.destination='mountains'
+  await expect(unpack(await pack(JSON.stringify(copy)),now)).rejects.toThrow()
+  p.close()
+  const again=progress(opts)
+  await again.load()
+  const teams=await again.campaignTeams()
+  expect(Object.keys(teams)).toHaveLength(40)
+  expect(teams[5]).toEqual(first.flatMap(t=>t?[t.id]:[]))
+  expect(again.current.value!.destination).toBe('coast')
+  await again.reset()
+  expect(again.current.value?.destination).toBeUndefined()
+  expect(await again.campaignTeams()).toEqual({})
+  again.close()
+},30000)

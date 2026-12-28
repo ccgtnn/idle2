@@ -22,7 +22,7 @@ export class ExpeditionFight extends Fight {
       if (!move) continue
       if (move.kind==='dash' && !this.dash) {
         const text=u.id===71 && u.row===1
-          ? 'Скакун ушёл в свой тыл. Оттуда он может атаковать дальнюю цель.'
+          ? u.name+' · рывок в свой тыл. Оттуда можно атаковать дальнюю цель.'
           : u.name+' · '+move.action
         this.dash={tick:this.t,text}
       }

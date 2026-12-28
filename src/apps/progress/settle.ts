@@ -1,4 +1,4 @@
-import {chapterOf,lastCampaignStage} from './campaign'
+import {type Journey,chapterOf,lastCampaignStage} from './campaign'
 import type {StarterState} from './starter'
 import {lastStage} from '../../core/territories'
 import type {Encounter} from '../../modules/bonds'
@@ -16,8 +16,8 @@ import type {Snapshot} from './storage'
 export type Receipt=Fact&ReturnType<typeof quote>&{
  from:number,at:number,day:string,chapter:number,rate:string,operation:string,revision:number
 }
-export type Game=Snapshot&StarterState&{
- campaignStage?:number,forestCleared?:true,forestStage?:number,meeting?:Encounter,party?:Party,house?:Building,rows:Diary,limits:Limits,maxReachedChapter:number,rates:RateState,recent:Receipt[]
+export type Game=Snapshot&StarterState&Journey&{
+ forestCleared?:true,forestStage?:number,meeting?:Encounter,party?:Party,house?:Building,rows:Diary,limits:Limits,maxReachedChapter:number,rates:RateState,recent:Receipt[]
 }
 export function initialGame(rows:Diary,seed:number):Game{
  const limits=emptyLimits()
@@ -44,6 +44,8 @@ export function validateGame(s:Game,today:string){
   throw Error('Повреждён этап обороны')
  if(s.campaignStage!==undefined&&(!Number.isInteger(s.campaignStage)||s.campaignStage<1||s.campaignStage>lastCampaignStage||
     !s.party||s.maxReachedChapter<chapterOf(s.campaignStage+1)))throw Error('Повреждён прогресс похода')
+ if(s.destination!==undefined&&(s.campaignStage!==lastCampaignStage||!['coast','mountains'].includes(s.destination)))
+  throw Error('Повреждён маршрут похода')
  validateParty(s.party)
  validateMeeting(s)
  validateHouse(s.house)

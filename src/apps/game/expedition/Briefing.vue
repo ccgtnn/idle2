@@ -30,9 +30,7 @@ const name=(i:number)=>props.slots[i] ? roster[props.slots[i]!].name : 'Своб
         <div class="trail" aria-hidden="true">
           <i v-for="i in chapterSize" :key="i" :class="{past:mission.n-mission.local+i<=cleared,here:i===mission.local}"/>
         </div>
-        <p>{{mission.story}}</p>
-        <p v-if="mission.ending && mission.n<=cleared">{{mission.ending}}</p>
-        <div class="enemies">Ур. {{mission.level}} · {{mission.enemies.map(e=>catalog[e.id][0]).join(' · ')}}</div>
+        <div class="enemies">Ур. {{mission.level}} · {{mission.names.join(' · ')}}</div>
         <div class="enemies" v-if="mission.bonus">Здоровье первого врага +{{mission.bonus}}%</div>
       </template>
       <template v-else>

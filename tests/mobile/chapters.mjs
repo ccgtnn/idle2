@@ -41,10 +41,10 @@ export async function chaptersFlow(browser,base){
   }
   for(let n=1;n<=40;n++){
    if(n===21){
-    await panel.getByText('Мокрая печать').waitFor()
+    await panel.getByText('Старая арка').waitFor()
     await page.reload()
     await tap('Поход')
-    await panel.getByText('Мокрая печать').waitFor()
+    await panel.getByText('Старая арка').waitFor()
     assert.equal(await panel.locator('.trail i').count(),20)
     assert.equal(await panel.locator('.trail .past').count(),0)
     await tap('Карта')
@@ -56,8 +56,9 @@ export async function chaptersFlow(browser,base){
     }
     await tap('Глава 1')
     await tap('Журнал')
-    assert.equal(await panel.locator('dialog[open] .passage').count(),20)
-    await panel.getByText(/Вода подхватила лодки/).last().waitFor()
+    await panel.locator('dialog[open] .passage').first().waitFor()
+    assert.equal(await panel.locator('dialog[open] .passage').count(),4)
+    await panel.getByText(/Одолев Стража шлюза/).last().waitFor()
     await tap('Закрыть журнал')
     await tap('Глава 2')
     await tap('Выбрать этап')
@@ -65,9 +66,14 @@ export async function chaptersFlow(browser,base){
    if(n===25){
     assert.equal(await panel.locator('.prizes [data-item=essence]').count(),1)
     await tap('Карта')
+    assert.ok(await button('Журнал').isDisabled())
+    await tap('Назад')
+   }
+   if(n===26){
+    await tap('Карта')
     await tap('Журнал')
-    assert.equal(await panel.locator('dialog[open] .passage').count(),4)
-    assert.ok(!/Ворота под корнем/.test(await panel.locator('dialog[open]').innerText()))
+    await panel.locator('dialog[open] .passage').first().waitFor()
+    assert.equal(await panel.locator('dialog[open] .passage').count(),1)
     await tap('Закрыть журнал')
     await tap('Назад')
    }
@@ -77,16 +83,24 @@ export async function chaptersFlow(browser,base){
    await button('Итог »').click()
    await button('Вклад за бой').click()
    await panel.getByText(/Получено ·/).waitFor()
+   assert.equal(await panel.locator('.passage').count(),n%5===0?1:0)
+   if(n===5){
+    await button('Повтор').click()
+    await button('Итог »').click()
+    await button('Вклад за бой').click()
+    await panel.getByText('Повтор · без награды').first().waitFor()
+    assert.equal(await panel.locator('.passage').count(),0)
+   }
    if(n%20===0)await panel.getByText('Глава '+n/20+' пройдена').waitFor()
-   await button(n===20?'К главе 2':n===40?'К подготовке':'Следующий этап').click()
+   await button(n===20?'К главе 2':n===40?'К главе 3':'Следующий этап').click()
   }
   await page.reload()
   await tap('Поход')
-  await panel.getByText('Лишний пассажир').waitFor()
-  await panel.getByText(/Уже получены/).waitFor()
+  await panel.getByText('В долину').waitFor()
   await tap('Карта')
+  await tap('Глава 2')
   await tap('Журнал')
-  await panel.locator('dialog[open]').getByText(/Семеро на причале/).waitFor()
-  assert.equal(await panel.locator('dialog[open] .passage').count(),20)
+  await panel.locator('dialog[open]').getByText(/На карте из насосной/).waitFor()
+  assert.equal(await panel.locator('dialog[open] .passage').count(),4)
  }finally{await page.close()}
 }
