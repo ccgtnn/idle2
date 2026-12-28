@@ -438,3 +438,31 @@ it('Rivena prepares the magnet toward a living armored bug within attack range',
  w.world.enemies[1].hp=0
  expect(motion.pose(w,2)).toMatchObject({frame:2,side:-1})
 })
+it('Silva casts on actual three-target waves and preserves the wet status upgrade',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(rosterSheet(26)).toBeTruthy()
+ expect(w.place(2,26)).toBe(true)
+ expect(w.improve(2,1)).toBe(true)
+ expect(motion.pose(w,2)?.frame).toBe(0)
+ expect(w.launch()).toBe(true)
+ const frames=new Set<number>();let shots=0,multi=0,wet=0
+ for(let t=0;t<1600&&w.view.phase==='fight';t++){
+  w.step()
+  const p=w.world.units[2]!,before=[p.last,p.wait,p.shots,p.damage],pose=motion.pose(w,2)!
+  expect([p.last,p.wait,p.shots,p.damage]).toEqual(before)
+  frames.add(pose.frame)
+  if(p.last===w.world.t){
+   shots++
+   expect(pose.frame).toBe(3)
+   const lines=w.world.lines.filter(l=>l.age===0&&l.x===pads[2].x&&l.y===pads[2].y-50&&l.tx!==undefined)
+   expect(lines.length).toBeLessThanOrEqual(3)
+   if(lines[0])expect(pose.side).toBe(lines[0].tx!<pads[2].x?-1:1)
+   if(lines.length===3)multi++
+   if(w.world.enemies.some(e=>e.wet===60))wet++
+  }
+ }
+ expect(shots).toBeGreaterThan(2)
+ expect(multi).toBeGreaterThan(0)
+ expect(wet).toBeGreaterThan(0)
+ expect([...frames].sort()).toEqual([0,1,2,3,4,5,6,7])
+})
