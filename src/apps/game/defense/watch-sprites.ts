@@ -16,10 +16,9 @@ export function rosterMotion(){
   if(!sheet)return
   const pad=pads[pos],side=sides.get(p)??1
   if(w.phase!=='fight')return {sheet,frame:0,side}
-  if(defenders[p.i].key==='R-03'){
-   // Enni's aura is continuous. A short gesture every four seconds
-   // points to the same first recipient as the simulation.
-   const ally=run.nearestAlly(pos)
+  if(defenders[p.i].key==='R-03'||defenders[p.i].key==='R-04'){
+   // Continuous auras: gesture every four seconds at an eligible recipient.
+   const ally=run.nearestAlly(pos,Math.floor(w.t/80))
    if(ally<0)return {sheet,frame:0,side}
    const facing=pads[ally].x<pad.x?-1:1
    sides.set(p,facing)

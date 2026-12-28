@@ -67,9 +67,13 @@ export class Watch{
   return true
  }
  cost(p:Post,path:number){return canRank(p,path)?rankPrice(p,path):0}
- nearestAlly(pos:number){
+ nearestAlly(pos:number,cycle=0){
   const p=this.world.units[pos]
-  return p?this.world.units.indexOf(allies(this.world,p)[0]):-1
+  if(!p)return -1
+  const team=allies(this.world,p)
+  // Della selects the same capped set as setup(); alternate only the visual target.
+  const count=Math.min(team.length,p.i===37?(p.l[0]>=5?10:p.l[0]>=3?3:2):1)
+  return count?this.world.units.indexOf(team[cycle%count]):-1
  }
  range(i:number,p?:Post|null){return Math.round(radius(p??{i,l:[0,0],skill:this.world.skill}))}
  improve(pos:number,path:number){

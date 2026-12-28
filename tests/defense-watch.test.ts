@@ -160,3 +160,29 @@ it('Enni gestures to the closest eligible ally only and never shoots',()=>{
  expect(w.world.units[1]?.shots).toBe(0)
  expect(w.world.units[1]?.damage).toBe(0)
 })
+it('Della gestures to two range recipients without dealing damage',()=>{
+ const w=new Watch(full,readMastery(),0,true,1),motion=rosterMotion()
+ const id=full.find(h=>h.name==='Делла')!.i
+ expect(rosterSheet(id)).toBeTruthy()
+ expect(w.place(1,id)).toBe(true)
+ expect(w.place(9,10)).toBe(true)
+ expect(w.launch()).toBe(true)
+ for(let i=0;i<10;i++)w.step()
+ expect(w.nearestAlly(1)).toBe(-1)
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ expect(w.place(0,0)).toBe(true)
+ expect(w.place(2,10)).toBe(true)
+ expect(w.nearestAlly(1,0)).toBe(0)
+ expect(w.nearestAlly(1,1)).toBe(2)
+ expect(w.nearestAlly(1,2)).toBe(0)
+ const frames=new Set<number>(),sides=new Set<number>()
+ for(let i=0;i<160;i++){
+  w.step()
+  const pose=motion.pose(w,1)!
+  frames.add(pose.frame);sides.add(pose.side)
+ }
+ expect(frames.size).toBe(8)
+ expect(sides.size).toBe(2)
+ expect(w.world.units[1]?.shots).toBe(0)
+ expect(w.world.units[1]?.damage).toBe(0)
+})
