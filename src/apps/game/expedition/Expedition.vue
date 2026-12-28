@@ -14,9 +14,9 @@ import { arrange, encounters, formationKey, place, restore, teamOf, training, ty
 import UpgradeSheet from './UpgradeSheet.vue'
 import Briefing from './Briefing.vue'
 import Passage from './Passage.vue'
-import {chapterSize,lastCampaignStage} from '../../progress/campaign'
+import {chapterSize,firstActEnd,assaultStage,nextStage} from '../../progress/campaign'
 import Chapter from './Chapter.vue'
-import { challenge, point, rewardText, route } from './river'
+import { challenge, point, rewardText } from './river'
 
 const props = defineProps<{progress:Progress}>()
 const emit = defineEmits<{close:[]; notifications:[]; crew:[name:'Героини'|'Алтарь']}>()
@@ -47,12 +47,14 @@ const details = ref<HTMLElement>()
 const screen = ref<'overview'|'map'|'editor'>('overview')
 const mode = ref<'story'|'training'>('story')
 const cleared = computed(()=>current.value?.campaignStage ?? 0)
-const finished=computed(()=>cleared.value>=lastCampaignStage)
+const finished=computed(()=>cleared.value>=firstActEnd)
+const pendingChoice=computed(()=>cleared.value===firstActEnd&&!current.value?.destination ||
+  cleared.value===assaultStage&&!current.value?.assault)
 const winningTeam=computed(()=>fight.value?.input.teams[0].flatMap(u=>u?[u.id]:[])??[])
-const next = computed(()=>Math.min(route.length,cleared.value+1))
+const next = computed(()=>nextStage(current.value??{}))
 const stage = ref(next.value)
 watch(next,n=>{ if (!fight.value) stage.value=n })
-const mission = computed(()=>mode.value==='story' ? point(stage.value) : undefined)
+const mission = computed(()=>mode.value==='story' ? point(stage.value,current.value) : undefined)
 const saving = ref(false)
 const paid = ref(false)
 function show(view:typeof screen.value) {
@@ -74,7 +76,7 @@ function open(n?:number) {
 }
 const map=ref<InstanceType<typeof Chapter>>()
 async function showFinal(){
-  open(lastCampaignStage)
+  open(cleared.value)
   show('map')
   await nextTick()
   await map.value?.showEnding()
@@ -144,7 +146,7 @@ function start(again=false) {
   try {
     paid.value = false
     const input = again && fight.value ? structuredClone(fight.value.input)
-      : mission.value ? challenge(stage.value,teamOf(book.value,slots.value),manual.value)
+      : mission.value ? challenge(stage.value,teamOf(book.value,slots.value),manual.value,[],current.value)
       : training(book.value,slots.value,encounter.value,manual.value,crypto.getRandomValues(new Uint32Array(1))[0])
     fight.value = new ExpeditionFight(input)
     if(mission.value){
@@ -256,7 +258,7 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
       </template>
       <button v-else-if="screen==='editor'" class="gold done" @click="back">Готово</button>
       <template v-else>
-        <button v-if="mission && finished && !current?.destination" class="done gold" @click="showFinal">Выбрать путь</button>
+        <button v-if="mission && pendingChoice" class="done gold" @click="showFinal">{{cleared===firstActEnd?'Выбрать путь':'План штурма'}}</button>
         <div class="options">
           <button class="auto" role="switch" aria-label="Автоульты" :aria-checked="!manual" :disabled="fight?.outcome==='playing'" @click="manual=!manual">
             <i></i>Автоульты

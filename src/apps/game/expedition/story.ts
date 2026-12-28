@@ -1,10 +1,10 @@
 import {castIds} from '../../../core/cast'
-import {chapterOf,withinChapter} from '../../progress/campaign'
-import type {Hero} from '../../../core/cast'
+import {seaScene} from './voyage'
+import {chapterOf,withinChapter,firstActEnd,lastCampaignStage,type Journey} from '../../progress/campaign'
+import type {Leg,Passage} from './narrative'
 import type {Destination} from '../../progress/campaign'
 
-export type Passage = {title:string, text:string, speaker?:Hero, line?:string}
-export const chapters: {name:string, scenes:Passage[]}[] = [
+export const chapters: {name:string, scenes:Leg}[] = [
   {name:"Огни за лесом", scenes:[
     {title:"Медный шар", text:"Уже несколько ночей над лесом вспыхивает белый луч. Мы отправляемся к нему по берегу реки. В гнезде Скакуна среди веток находим медный шар с необычным знаком. Такой же знак высечен на полуразрушенных столбах вдоль берега.", speaker:"tiger", line:"Если там сокровищница, я первая выбираю добычу!"},
     {title:"Забытый водовод", text:"В полночь река начинает течь вспять. Под корнями открывается вход в древнее сооружение. Рядом из воды поднимаются механические стражи, словно ждали, пока кто-нибудь приблизится. Отряд пробивает дорогу к решётке.", speaker:"ssr12", line:"Какая красота! Интересно, сколько лет никто сюда не заглядывал?"},
@@ -71,9 +71,11 @@ export const roads: Record<Destination,Passage> = {
   mountains:{title:"В горы",text:"Поворачиваю рукоять к снежным вершинам. В одной из них медленно открывается дверь. Достаточно большая, чтобы впустить летучий корабль. Пока я ищу её на карте, изнутри кто-то гасит свет."},
 }
 
-export function sceneAt(n:number,party:readonly number[]){
+export const actName=(n:number)=>n>firstActEnd?'Море над облаками':'Белая башня'
+export function sceneAt(n:number,party:readonly number[],journey:Journey={}){
+  if(n>lastCampaignStage)return
   if(!Number.isInteger(n)||n<1||n%5!==0)return
-  const scene=chapters[chapterOf(n)-1]?.scenes[withinChapter(n)/5-1]
+  const scene=n>firstActEnd?seaScene(n,journey):chapters[chapterOf(n)-1]?.scenes[withinChapter(n)/5-1]
   if(!scene)return
   return scene.speaker && party.includes(castIds.indexOf(scene.speaker))
     ?scene:{title:scene.title,text:scene.text}

@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import type { Progress } from '../../progress/session'
-import { chapters } from './story'
+import { chapters,actName } from './story'
+import {seaChapter} from './sea'
 import Passage from './Passage.vue'
-import { point, rewardText, route } from './river'
-import { chapterSize } from '../../progress/campaign'
+import { point, rewardText } from './river'
+import { chapterSize, chaptersPerAct, firstActEnd, lastCampaignStage, nextStage } from '../../progress/campaign'
 
 const props = defineProps<{cleared:number,selected:number,progress:Progress}>()
-defineEmits<{select:[stage:number],practice:[]}>()
-const last = route.length
-const next = computed(()=>Math.min(last,props.cleared+1))
+const last=lastCampaignStage
+const journey=computed(()=>props.progress.current.value)
+const next=computed(()=>nextStage(journey.value??{}))
 const n = ref(props.selected)
 const journal=ref<HTMLDialogElement>()
 const teams=ref<Record<number,number[]>>()
@@ -28,7 +29,18 @@ async function showEnding(){
   if(journal.value)journal.value.scrollTop=journal.value.scrollHeight
 }
 defineExpose({showEnding})
-const stage = computed(()=>point(n.value))
+const stage = computed(()=>point(n.value,journey.value))
+const second=computed(()=>n.value>firstActEnd)
+const visible=computed(()=>Array.from({length:chaptersPerAct},(_,i)=>{
+  const number=i+1+(second.value?chaptersPerAct:0)
+  const name=second.value?seaChapter(number,journey.value?.destination).name:chapters[i].name
+  return {number,name,locked:(number-1)*chapterSize>=next.value}
+}))
+const emit=defineEmits<{select:[stage:number],practice:[]}>()
+function continueJourney(){
+  journal.value?.close()
+  emit('select',next.value)
+}
 const offset=computed(()=>n.value-stage.value.local)
 const completed=computed(()=>Math.max(0,Math.min(chapterSize,props.cleared-offset.value)))
 function chooseChapter(index:number) {
@@ -39,16 +51,20 @@ const column = (i:number)=>Math.floor((i-1)/5)%2 ? 5-(i-1)%5 : (i-1)%5+1
 </script>
 <template>
   <section class="chapter">
-    <div class="land">
+    <div class="land" :class="{sea:second}">
       <div class="top">
-        <div>Акт I · Белая башня<h2>{{stage.chapterName}}</h2></div>
+        <div>{{second?'Акт II':'Акт I'}} · {{actName(n)}}<h2>{{stage.chapterName}}</h2></div>
         <button @click="$emit('practice')">Тренировка</button>
       </div>
+      <div v-if="journey?.destination" class="acts" role="group" aria-label="Акты">
+        <button :aria-pressed="!second" @click="n=firstActEnd">Акт I</button>
+        <button :aria-pressed="second" @click="n=next">Акт II · {{journey.destination==='coast'?'Побережье':'Горы'}}</button>
+      </div>
       <div class="chapters" role="group" aria-label="Главы">
-        <button :aria-label="'Глава '+(index+1)+(index*chapterSize>=next?' · закрыта':'')" :title="chapter.name"
-          v-for="(chapter,index) in chapters" :key="chapter.name" :disabled="index*chapterSize>=next"
-          :aria-pressed="stage.chapter===index+1" @click="chooseChapter(index)">
-          {{index+1}}
+        <button v-for="chapter in visible" :key="chapter.number" :disabled="chapter.locked"
+          :aria-label="'Глава '+chapter.number+(chapter.locked?' · закрыта':'')" :title="chapter.locked?'':chapter.name"
+          :aria-pressed="stage.chapter===chapter.number" @click="chooseChapter(chapter.number-1)">
+          {{chapter.number}}
         </button>
       </div>
       <div class="track" aria-label="Этапы главы">
@@ -74,7 +90,7 @@ const column = (i:number)=>Math.floor((i-1)/5)%2 ? 5-(i-1)%5 : (i-1)%5+1
       <div class="prize">{{n<=cleared?'Повторный бой без награды':rewardText(n)}}</div>
       <button class="go" @click="$emit('select',n)">Выбрать этап</button>
       <button v-if="n!==next" class="resume" @click="n=next">{{cleared===last?'К финалу':'К текущему этапу'}}</button>
-      <p v-else-if="cleared===last">Белая башня пройдена · ×4 открыта</p>
+      <p v-else-if="cleared===last">Море над облаками · Акт II завершён</p>
     </article>
     <dialog class="journal" ref="journal" aria-label="Журнал главы">
       <div class="top">
@@ -85,17 +101,24 @@ const column = (i:number)=>Math.floor((i-1)/5)%2 ? 5-(i-1)%5 : (i-1)%5+1
       <template v-else>
         <Passage v-for="i in Math.floor(completed/5)" :key="offset+i*5" :stage="offset+i*5"
           :team="teams[offset+i*5]??[]" :progress="progress"/>
+        <button v-if="offset+completed===cleared && next>cleared" class="go" @click="continueJourney">
+          {{cleared===firstActEnd?'Начать акт II':'К текущему этапу'}}
+        </button>
       </template>
     </dialog>
   </section>
 </template>
 <style scoped>
+.land.sea{background:radial-gradient(ellipse at 90% 48%,#e99b673d,transparent 53%),linear-gradient(#0b2739,#124a60 48%,#091e2b)}
 .land{padding:14px 18px 10px;background:linear-gradient(#041928ee, #102e3452 40%,#091e2b),var(--field) center/cover}
 .top{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:#ffdd9f;text-shadow:0 2px 3px #001421}
 h2{font:23px Georgia;margin:3px 0;color:#fff0cc}
 button{border:1px solid #b39056;border-radius:12px;background:#0b2434dc;font:inherit;color:#ffe5ac;min-height:44px;padding:0 12px;cursor:pointer}
 .chapters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}
-.chapters [aria-pressed=true]{border-color:#edc27a;background:#224644;color:#ffe5ab}
+.acts{display:flex;gap:6px;margin-top:8px}
+.acts button{flex:auto;padding:4px;font-size:13px}
+.journal .go{display:block;margin:12px;width:calc(100% - 24px)}
+.acts [aria-pressed=true],.chapters [aria-pressed=true]{border-color:#edc27a;background:#224644;color:#ffe5ab}
 .chapters :disabled{opacity:.75;cursor:default}
 button:disabled{opacity:.65;cursor:default}
 dialog{width:min(94%,450px);max-height:90dvh;padding:0;background:#0d2432;color:#ffdf9d;border:1px solid #9e8054;border-radius:16px;overscroll-behavior:contain}

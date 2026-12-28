@@ -1,4 +1,4 @@
-// Run with node scripts/campaign-balance.mjs [sample size]. Synthetic profiles only.
+// Run with node scripts/campaign-balance.mjs [sample size] [coast|mountains] [bridge|cables]. Synthetic profiles only.
 import {createServer} from 'vite'
 const count=Number(process.argv[2]??100)
 if(!Number.isSafeInteger(count)||count<1)throw Error('Specify a positive sample size')
@@ -6,8 +6,8 @@ const server=await createServer({configFile:false,server:{middlewareMode:true,hm
 try{
   const load=path=>server.ssrLoadModule('/src/'+path+'.ts')
   const {arrange,teamOf}=await load('apps/game/expedition/formation')
-  const {route,challenge,prize}=await load('apps/game/expedition/river')
-  const {chapterSize,chapterOf}=await load('apps/progress/campaign')
+  const {challenge,prize}=await load('apps/game/expedition/river')
+  const {chapterSize,chapterOf,firstActEnd,lastCampaignStage}=await load('apps/progress/campaign')
   const {claimStarter}=await load('apps/progress/starter')
   const {recruit}=await load('apps/progress/recruit')
   const {train,plan}=await load('apps/progress/training')
@@ -15,6 +15,10 @@ try{
   const {simulate}=await load('modules/battle/index')
   const {quote}=await load('modules/economy/earned')
 
+  const [destination,assault='bridge']=process.argv.slice(3)
+  if((destination&&!['coast','mountains'].includes(destination))||!['bridge','cables'].includes(assault))
+    throw Error('Choose coast or mountains, then bridge or cables')
+  const end=destination?lastCampaignStage:firstActEnd
   // Same first twenty pulls, fixed roster, auto ultimates. Bank later tickets.
   function run(seed,profile){
     const s={wallet:{}}
@@ -24,8 +28,8 @@ try{
     const book=s.party.book,slots=arrange(book)
     const ids=slots.filter(Boolean)
     for(const id of ids)train(s,id,1,0,'max')
-    let firstBlock=route.length
-    for(let n=1;n<=route.length;n++){
+    let firstBlock=end
+    for(let n=1;n<=end;n++){
       const chapter=chapterOf(n)
       if(profile && (n-1)%chapterSize===0){
         const events=profile===1?['sleep','task','task','task']:
@@ -45,7 +49,7 @@ try{
         train(s,id,chapter,0)
       }
       // If auto-formation loses, try one pair swap. Restore the original lineup at the next stage.
-      const wins=team=>simulate(challenge(n,team,false)).winner==='A'
+      const wins=team=>simulate(challenge(n,team,false,[],{destination,assault})).winner==='A'
       const team=teamOf(book,slots)
       if(!wins(team)){
         firstBlock=Math.min(firstBlock,n-1)
@@ -60,7 +64,7 @@ try{
       }
       s.wallet=credit(s.wallet,prize(n))
     }
-    return {cleared:route.length,firstBlock}
+    return {cleared:end,firstBlock}
   }
   for(const profile of [0,1,2]){
     const stops={}
@@ -68,9 +72,9 @@ try{
     for(let i=1;i<=count;i++){
       const {cleared,firstBlock}=run(Math.imul(i,0x9e3779b1)>>>0,profile)
       if(firstBlock>=chapterSize)autoFirst++
-      if(firstBlock===route.length)autoBoth++
+      if(firstBlock===end)autoBoth++
       if(cleared>=chapterSize)first++
-      if(cleared===route.length)both++
+      if(cleared===end)both++
       else stops[cleared+1]=(stops[cleared+1]??0)+1
     }
     console.log({profile,count,autoFirst,autoBoth,first,both,stops})
