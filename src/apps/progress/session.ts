@@ -7,7 +7,7 @@ import {train,trainingKey,type Quantity,type Training} from './training'
 import type {Id} from '../../modules/heroes'
 import {recruit,signature,type Source,type Recruitment} from './recruit'
 import {entries} from "./history"
-import {manage,type Command,type HouseReceipt} from './house'
+import {manage,houseKey,type Command,type HouseReceipt} from './house'
 import {shallowRef} from 'vue'
 import {calendarDate} from '../../core/time'
 import {decode,encode,journal,type Session} from '../../modules/special/ui'
@@ -67,14 +67,14 @@ export function progress({name,read,now,seed,chapter,win}:Options){
   tail=job.then(()=>{})
   return job
  }
- function building(kind:Command){
+ function building(kind:Command,hero?:Id){
   const at=Math.floor(now()),id=crypto.randomUUID(),expected=current.value?.house?.level
   const job=tail.then(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
-   const signature='house/1/'+kind+'/'+at
+   const signature=houseKey(kind,at,hero)
    const outcome=await commit<Game,HouseReceipt>(db,read,{id,...stamp(current.value),signature},s=>{
     if(s.house?.level!==expected)throw Error('Уровень дома изменился')
-    return manage(s,kind,at)
+    return manage(s,kind,at,hero)
    })
    current.value=outcome.state
    return outcome.result

@@ -45,7 +45,7 @@ export function validateGame(s:Game,today:string){
     !s.party||(s.campaignStage===20&&s.maxReachedChapter<2)))throw Error('Повреждён прогресс похода')
  validateParty(s.party)
  validateMeeting(s)
- validateHouse(s.house)
+ validateHouse(s.house,s.party)
  credit({},s.wallet)
  if(!Array.isArray(s.recent)||!s.limits?.paid||!s.limits.baseline||!s.rates?.carry||!s.rates.reps||
   !Number.isSafeInteger(s.limits.lastId)||s.limits.lastId<(s.rows.at(-1)?.id??0)||

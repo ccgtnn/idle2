@@ -91,3 +91,55 @@ it('collecting partial units keeps the exact upgrade deadline',()=>{
 it('keeps counters short without rounding up to the next unit',()=>{
  expect([9999,10000,999999,1240000,Number.MAX_SAFE_INTEGER].map(compact)).toEqual(['9999','10К','999К','1,2М','9P'])
 })
+
+import {validateHouse} from '../src/apps/progress/house'
+import {start} from '../src/modules/heroes'
+import {initial} from '../src/modules/summon'
+function staffedFixture():Holding{
+ return {wallet:{},party:{cursor:initial(),chestSeed:1,book:{cel:start(),tiger:start(),fox:start()}}}
+}
+it('settles each prior shift once, keeps fractions and applies the offline cap',()=>{
+ const s=staffedFixture()
+ manage(s,'build',t)
+ expect(manage(s,'assign',t+hour,'cel').earned).toEqual({gold:120,wood:10})
+ expect(upgradeWait(s.wallet,pending(s.house!,t+hour),1)).toBe(2.5*hour)
+ manage(s,'upgrade',t+3.5*hour)
+ expect(s.wallet).toEqual({gold:0,wood:0})
+ manage(s,'assign',t+3.5*hour,'tiger')
+ expect(manage(s,'release',t+4.5*hour,'cel').earned).toEqual({gold:210,wood:17})
+ expect(manage(s,'release',t+5.5*hour,'tiger').earned).toEqual({gold:180,wood:15})
+ expect(manage(s,'collect',t+6.5*hour).earned).toEqual({gold:150,wood:13})
+ manage(s,'assign',t+6.5*hour,'cel')
+ expect(manage(s,'collect',t+500*hour).earned).toEqual({gold:30240,wood:2520})
+})
+it('refuses unowned, non-SSR, repeated, over-capacity and stale changes atomically',()=>{
+ const s=staffedFixture()
+ manage(s,'build',t)
+ for(const id of ['ssr01','fox'] as const)expect(()=>manage(s,'assign',t,id)).toThrow()
+ manage(s,'assign',t,'cel')
+ const before=structuredClone(s)
+ expect(()=>manage(s,'assign',t+hour,'tiger')).toThrow()
+ expect(()=>manage(s,'assign',t+hour,'cel')).toThrow()
+ expect(()=>manage(s,'release',t+hour,'tiger')).toThrow()
+ expect(()=>manage(s,'release',t-1,'cel')).toThrow()
+ expect(()=>validateHouse({...s.house!,level:2,staff:['cel','cel']},s.party)).toThrow()
+ expect(s).toEqual(before)
+})
+it('restores a staffed house from recruitment and rejects an edited roster',async()=>{
+ let at=t
+ const p=progress({name:'staff-archive',read:()=>null,now:()=>at,seed:()=>2})
+ await p.load()
+ try{
+  await p.starter()
+  await p.summon('normal',10)
+  await p.summon('normal',10)
+  await p.building('build')
+  await p.building('assign','ssr48')
+  at+=hour
+  await p.building('collect')
+  const {copy}=await unpack(await pack(await p.archive()),at)
+  expect(copy.current.house?.staff).toEqual(['ssr48'])
+  copy.current.house!.staff=['ssr50']
+  await expect(unpack(await pack(JSON.stringify(copy)),at)).rejects.toThrow()
+ }finally{p.close()}
+})
