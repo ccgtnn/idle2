@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import clearing from '../../fellaria.webp'
 import forest from '../forest.webp'
 import { castIds, type Hero } from '../../../core/cast'
@@ -13,6 +13,8 @@ import { arrange, encounters, formationKey, place, restore, teamOf, training, ty
 
 import UpgradeSheet from './UpgradeSheet.vue'
 import Briefing from './Briefing.vue'
+import Passage from './Passage.vue'
+import {chapterSize,lastCampaignStage} from '../../progress/campaign'
 import Chapter from './Chapter.vue'
 import { challenge, point, rewardText, route } from './river'
 
@@ -45,6 +47,8 @@ const details = ref<HTMLElement>()
 const screen = ref<'overview'|'map'|'editor'>('overview')
 const mode = ref<'story'|'training'>('story')
 const cleared = computed(()=>current.value?.campaignStage ?? 0)
+const finished=computed(()=>cleared.value>=lastCampaignStage)
+const winningTeam=computed(()=>fight.value?.input.teams[0].flatMap(u=>u?[u.id]:[])??[])
 const next = computed(()=>Math.min(route.length,cleared.value+1))
 const stage = ref(next.value)
 watch(next,n=>{ if (!fight.value) stage.value=n })
@@ -67,6 +71,13 @@ function open(n?:number) {
   mode.value = n ? 'story' : 'training'
   if (n) stage.value = n
   show('overview')
+}
+const map=ref<InstanceType<typeof Chapter>>()
+async function showFinal(){
+  open(lastCampaignStage)
+  show('map')
+  await nextTick()
+  await map.value?.showEnding()
 }
 function back() {
   if (saving.value) return
@@ -136,6 +147,10 @@ function start(again=false) {
       : mission.value ? challenge(stage.value,teamOf(book.value,slots.value),manual.value)
       : training(book.value,slots.value,encounter.value,manual.value,crypto.getRandomValues(new Uint32Array(1))[0])
     fight.value = new ExpeditionFight(input)
+    if(mission.value){
+      const names=mission.value.names
+      for(const unit of fight.value.units)if(unit.side)unit.name=names[unit.slot]
+    }
     replay.value = again
     report.value = false
     viewing.value = true
@@ -165,12 +180,9 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
     </div>
     <div ref="details" class="scroll">
       <template v-if="report && fight">
+        <Passage v-if="mission && paid && stage%5===0" :stage="stage" :team="winningTeam" :progress="progress"/>
         <Recap :fight="fight" :owned="owned.length" :title="mission?.title ?? foe.name" @edit="edit"/>
-        <section v-if="mission?.ending && fight.outcome==='A' && cleared>=stage" class="ending">
-          <strong>Глава {{mission.chapter}} пройдена</strong>
-          <p>{{mission.ending}}</p>
-          <small v-if="stage===route.length">Продолжение в разработке. Скорость ×4 откроется после первого акта.</small>
-        </section>
+        <p v-if="mission && paid && stage%chapterSize===0">Глава {{mission.chapter}} пройдена</p>
         <div v-for="side in [0,1]" :key="side" class="results">
           <h3>{{side?'Противник':'Ваш отряд'}}</h3>
           <div class="columns"><span>Боец</span><span>Урон</span><span>Лечение</span><span>Щиты</span></div>
@@ -192,7 +204,7 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
         <button v-if="!current.starterClaimed" class="gold" @click="$emit('notifications')">К уведомлениям</button>
         <button :class="{gold:current.starterClaimed}" @click="$emit('crew','Алтарь')">К алтарю</button>
       </div>
-      <Chapter v-else-if="screen==='map'" :cleared="cleared" :selected="stage" @select="open" @practice="open()"/>
+      <Chapter ref="map" :progress="progress" v-else-if="screen==='map'" :cleared="cleared" :selected="stage" @select="open" @practice="open()"/>
       <Briefing v-else-if="screen==='overview'" :slots="slots" :book="book" :mission="mission"
         :cleared="cleared" v-model:encounter="encounter" @edit="edit"/>
       <template v-else>
@@ -240,16 +252,17 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
       <template v-if="report">
         <button v-if="mission && error && fight?.outcome==='A' && !replay" @click="complete">Сохранить победу</button>
         <button v-else :disabled="saving" @click="start(true)">Повтор</button>
-        <button :disabled="saving" class="gold" @click="back">{{mission && stage<=cleared && next!==stage?(mission.ending && stage+1===next?'К главе '+(mission.chapter+1):'Следующий этап'):'К подготовке'}}</button>
+        <button :disabled="saving" class="gold" @click="back">{{mission && stage<=cleared && next!==stage?(mission.local===chapterSize && stage+1===next?'К главе '+(mission.chapter+1):'Следующий этап'):'К подготовке'}}</button>
       </template>
       <button v-else-if="screen==='editor'" class="gold done" @click="back">Готово</button>
       <template v-else>
+        <button v-if="mission && finished && !current?.destination" class="done gold" @click="showFinal">Выбрать путь</button>
         <div class="options">
           <button class="auto" role="switch" aria-label="Автоульты" :aria-checked="!manual" :disabled="fight?.outcome==='playing'" @click="manual=!manual">
             <i></i>Автоульты
           </button>
           <div class="pace" role="group" aria-label="Скорость боя">
-            <button v-for="rate in [1,2]" :key="rate" :aria-pressed="speed===rate" @click="speed=rate">×{{rate}}</button>
+            <button v-for="rate in finished?[1,2,4]:[1,2]" :key="rate" :aria-pressed="speed===rate" @click="speed=rate">×{{rate}}</button>
           </div>
         </div>
         <span class="timer">{{filled?'До 90 секунд':'Отряд пуст'}}</span>
@@ -260,7 +273,7 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
     </div>
     <UpgradeSheet v-if="enhancing && chosen" :hero="chosen" :progress="progress" @close="enhancing=false"/>
   </dialog>
-  <Player v-if="viewing && fight" :fight="fight" :cleared="false" :replay="replay" v-model:speed="speed" @close="leave" @complete="complete"/>
+  <Player v-if="viewing && fight" :fight="fight" :cleared="finished" :replay="replay" v-model:speed="speed" @close="leave" @complete="complete"/>
 </template>
 <style scoped>
 .expedition{width:min(100%,490px);height:100dvh;max-height:100dvh;max-width:100%;border:0;padding:0;color:#fff4da;background:#091e2b;font:14px/1.35 system-ui;container-type:inline-size}
@@ -321,10 +334,6 @@ button:disabled{opacity:.53;cursor:default}
 .empty{text-align:center;min-height:100%;padding:25dvh 10px 28px;text-shadow:0 2px 4px #000}
 .empty p{background:#061f2ad9;padding:16px;border-radius:14px;color:#fff4da}
 .empty button{width:68%;margin-bottom:10px}
-.ending{margin:12px;border:1px solid #826e50;border-radius:14px;padding:14px;background:linear-gradient(120deg,#183c40,#112739)}
-.ending strong{font:21px Georgia;color:#ffda98}
-.ending p{font:16px/1.4 Georgia;color:#fff4da;margin:8px 0 0;text-align:left}
-.ending small{display:block;letter-spacing:normal;margin-top:8px;color:#c9dcdd;font-size:13px}
 .results{margin:16px 12px}
 .results h3{font:18px Georgia;margin:0 0 10px;color:#ffda98}
 .columns{display:grid;grid-template-columns:1.4fr repeat(3,1fr);padding:7px 0;border-bottom:1px solid #28424b;font-size:clamp(11px,3.5cqw,14px);text-align:right;gap:3px;overflow-wrap:anywhere}

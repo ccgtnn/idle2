@@ -1,5 +1,5 @@
 import {claimStarter,starterId,starterKey,type StarterReceipt} from './starter'
-import {campaignKey,type CampaignReceipt,type CampaignWin} from './campaign'
+import {routeKey,chooseDestination,type Destination,type RouteReceipt,campaignKey,type CampaignReceipt,type CampaignWin} from './campaign'
 import {completed,lastStage} from '../../core/territories'
 import {meet,meetingKey,type MeetingReceipt} from './meeting'
 import type {Answer} from '../../modules/bonds'
@@ -213,6 +213,26 @@ export function progress({name,read,now,seed,chapter,win}:Options){
   tail=job.then(()=>{},()=>{})
   return job
  }
+ async function campaignTeams(){
+  await tail
+  if(!db||!current.value||closed)throw Error('Журнал недоступен')
+  const teams:Record<number,number[]>={}
+  const ops=await readOperations<{result?:CampaignReceipt}>(db,current.value.revision,current.value.generation)
+  for(const {result:r} of ops)if(r?.type==='campaign'&&r.stage%5===0)
+   teams[r.stage]=r.input.teams[0].flatMap(u=>u?[u.id]:[])
+  return teams
+ }
+ function setDestination(destination:Destination){
+  const id=crypto.randomUUID()
+  const job=tail.then(async()=>{
+   if(!db||!current.value||closed)throw Error('Сохранение недоступно')
+   const op={id,signature:routeKey(destination),...stamp(current.value)}
+   const outcome=await commit<Game,RouteReceipt>(db,read,op,s=>chooseDestination(s,destination))
+   current.value=outcome.state
+  })
+  tail=job.then(()=>{},()=>{})
+  return job
+ }
  function clearForest(stage=1){
   const job=tail.then(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
@@ -246,6 +266,6 @@ export function progress({name,read,now,seed,chapter,win}:Options){
   return entries(await readOperations(db,current.value.revision,current.value.generation))
  }
  function close(){closed=true;db?.close()}
- return {reset,starter,victory,defenseCopies,clearForest,current,reward,warning,load,archive,close,building,history,summon,improve,answer}
+ return {reset,starter,victory,campaignTeams,setDestination,defenseCopies,clearForest,current,reward,warning,load,archive,close,building,history,summon,improve,answer}
 }
 export type Progress=ReturnType<typeof progress>

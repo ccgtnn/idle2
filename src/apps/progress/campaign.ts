@@ -10,7 +10,18 @@ export const campaignKey=(stage:number)=>'campaign/1/'+stage
 
 // Receipts use one permanent, consecutive stage number across all chapters.
 export const chapterSize=20
-export const chapterCount=2
+export const chapterCount=10
 export const lastCampaignStage=chapterCount*chapterSize
 export const chapterOf=(n:number)=>1+Math.floor((n-1)/chapterSize)
 export const withinChapter=(n:number)=>1+(n-1)%chapterSize
+
+export type Destination='coast'|'mountains'
+export type Journey={campaignStage?:number,destination?:Destination}
+export type RouteReceipt={type:'route',destination:Destination}
+export const routeKey=(destination:Destination)=>'route/1/'+destination
+export function chooseDestination(state:Journey,destination:Destination):RouteReceipt {
+  if(state.campaignStage!==lastCampaignStage || state.destination!==undefined ||
+     (destination!=='coast' && destination!=='mountains'))throw Error('Путь недоступен')
+  state.destination=destination
+  return {type:'route',destination}
+}

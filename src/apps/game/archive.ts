@@ -1,6 +1,6 @@
 import {claimStarter,starterId,starterKey,type StarterReceipt,type StarterState} from '../progress/starter'
 import {win} from './expedition/river'
-import {campaignKey,type CampaignReceipt} from '../progress/campaign'
+import {chooseDestination,routeKey,type Journey,type RouteReceipt,campaignKey,type CampaignReceipt} from '../progress/campaign'
 import {lastStage} from '../../core/territories'
 import {meet,meetingKey,type MeetingReceipt} from '../progress/meeting'
 import {train,trainingKey,type Training} from '../progress/training'
@@ -14,7 +14,7 @@ import {credit,type Wallet} from '../../modules/inventory/wallet'
 import {validateGame,type Game,type Receipt} from '../progress/settle'
 import type {Operation} from '../progress/storage'
 
-type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:StarterReceipt|CampaignReceipt|{type:"forest"}|Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt})[]}
+type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:StarterReceipt|CampaignReceipt|RouteReceipt|{type:"forest"}|Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt})[]}
 function check(ok:unknown):asserts ok{
  if(!ok)throw Error('Копия повреждена или несовместима')
 }
@@ -39,7 +39,7 @@ function verifyHistory({current:s,operations}:Copy){
  const seen=new Set<string>(),paid:Record<string,number>={}
  let revision=s.revision-operations.length
  check(revision===0||revision===1)
- const holding:Holding&StarterState&{party?:Party,meeting?:Game['meeting'],campaignStage?:number,maxReachedChapter:number}={wallet:{},maxReachedChapter:1}
+ const holding:Holding&StarterState&Journey&{party?:Party,meeting?:Game['meeting'],maxReachedChapter:number}={wallet:{},maxReachedChapter:1}
  let forest=0
  let recent:Receipt[]=[]
  const rates:RateState={seed:1,reps:{},carry:{}}
@@ -58,6 +58,10 @@ function verifyHistory({current:s,operations}:Copy){
   check(/^[a-f0-9-]{36}$/i.test(op.id))
   if(!Array.isArray(op.result)){
    const r=op.result
+   if(r?.type==='route'){
+    check(op.signature===routeKey(r.destination)&&same(chooseDestination(holding,r.destination),r))
+    continue
+   }
    if(r?.type==='campaign'){
     check(r.version===1&&op.signature===campaignKey(r.stage))
     check(same(win(holding,r.stage,r.input,r.at),r))
@@ -106,6 +110,7 @@ function verifyHistory({current:s,operations}:Copy){
   recent=[...op.result,...recent].slice(0,60)
  }
  check(holding.starterClaimed===s.starterClaimed)
+ check(holding.destination===s.destination)
  check(holding.campaignStage===s.campaignStage&&holding.maxReachedChapter===s.maxReachedChapter)
  check(forest===(s.forestStage??(s.forestCleared?1:0)))
  check(same(holding.meeting,s.meeting))
