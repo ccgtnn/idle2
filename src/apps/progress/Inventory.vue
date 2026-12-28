@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import GearIcon from './GearIcon.vue'
+import {gearName,roster,tiers,bonus,statNames,type Gear} from '../../modules/heroes'
 import {ref,computed} from 'vue'
 import {catalog,details,grades,groups,owned,icon,type Item,type Wallet} from '../../modules/inventory/wallet'
 import {compact} from './resources'
-const props=defineProps<{wallet:Wallet,focus?:Item}>()
+const props=defineProps<{wallet:Wallet,focus?:Item,gear?:Gear[]}>()
 const emit=defineEmits<{history:[id:Item],use:[id:Item]}>()
 const group=ref(0)
 const selected=ref<Item|undefined>(props.focus)
@@ -35,8 +37,21 @@ const tint=(id:Item)=>({'--tint':colors[details[id][1]]})
   <button v-if="['chest_ssr','chest_sr','ticket_gold','ticket_normal'].includes(item)" @click="emit('use',item)">К алтарю ›</button>
   <button @click="emit('history',item)">История предмета ›</button>
  </section>
+ <details v-if="gear?.length&&!group" class="equipment">
+  <summary>Экипировка · {{gear.length}}</summary>
+  <div v-for="x in gear" :key="x.id">
+   <GearIcon :slot="x.slot" :tier="x.tier"/>
+   <span>{{gearName(x)}} · №{{x.id}}<small>{{tiers[x.tier]}} · {{x.owner?roster[x.owner].name:'Свободно'}}</small>
+    <small v-for="(v,i) in bonus(x)" v-show="v" :key="i">{{statNames[i]}} +{{v/10}}%</small>
+   </span>
+  </div>
+ </details>
 </template>
 <style scoped>
+.equipment{padding:12px 0;text-align:left}
+.equipment summary{cursor:pointer;color:#ffdb98;padding:10px}
+.equipment div{display:flex;gap:11px;align-items:center;border-top:1px solid #b5c6df35;padding:10px}
+.equipment small{display:block;color:#bfd3d9}
 small{letter-spacing:0;font-size:12px}
 .filters{display:flex;gap:3px;margin-bottom:20px}
 .filters button{padding:2px;flex:auto;font-size:clamp(11px,3.2vw,14px)}

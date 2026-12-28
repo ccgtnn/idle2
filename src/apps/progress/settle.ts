@@ -1,3 +1,4 @@
+import {validateForge,type Forge} from './forge'
 import {type Journey,validateJourney,chapterOf,lastCampaignStage} from './campaign'
 import type {StarterState} from './starter'
 import {lastStage} from '../../core/territories'
@@ -17,7 +18,7 @@ export type Receipt=Fact&ReturnType<typeof quote>&{
  from:number,at:number,day:string,chapter:number,rate:string,operation:string,revision:number
 }
 export type Game=Snapshot&StarterState&Journey&{
- forestCleared?:true,forestStage?:number,meeting?:Encounter,party?:Party,house?:Building,rows:Diary,limits:Limits,maxReachedChapter:number,rates:RateState,recent:Receipt[]
+ forge?:Forge,forestCleared?:true,forestStage?:number,meeting?:Encounter,party?:Party,house?:Building,rows:Diary,limits:Limits,maxReachedChapter:number,rates:RateState,recent:Receipt[]
 }
 export function initialGame(rows:Diary,seed:number):Game{
  const limits=emptyLimits()
@@ -46,6 +47,7 @@ export function validateGame(s:Game,today:string){
     !s.party||s.maxReachedChapter<chapterOf(s.campaignStage+1)))throw Error('Повреждён прогресс похода')
  validateJourney(s)
  validateParty(s.party)
+ validateForge(s)
  validateMeeting(s)
  validateHouse(s.house)
  credit({},s.wallet)

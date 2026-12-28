@@ -1,6 +1,6 @@
 import { castIds, type Hero } from '../../../core/cast'
 import { Unit, example, validate, version, type Input, type Team } from '../../../modules/battle'
-import { roster } from '../../../modules/heroes'
+import { roster, equipped, type Gear } from '../../../modules/heroes'
 import type { Party } from '../../progress/recruit'
 
 export const formationKey='idle2.game.formation.v1'
@@ -51,18 +51,19 @@ export const encounters = [
 ]
 
 // Only copy combat inputs. Never pass a reference to a mutable hero or a reward cursor.
-export function teamOf(book:Book, slots:Formation):Team {
+export function teamOf(book:Book, slots:Formation, items?:Gear[]):Team {
   return slots.map(id=>{
     if (id === null) return null
     if (!known(book,id)) throw Error('Героиня недоступна')
     const {level,stars} = book[id]!
-    return {id:castIds.indexOf(id),level,stars}
+    const gear=equipped(items,id)
+    return {id:castIds.indexOf(id),level,stars,...(gear?{gear}:{})}
   })
 }
 
-export function training(book:Book, slots:Formation, encounter:number, manual:boolean, seed:number):Input {
+export function training(book:Book, slots:Formation, encounter:number, manual:boolean, seed:number, items?:Gear[]):Input {
   if (slots.length !== 5 || !encounters[encounter]) throw Error('Проверьте отряд и противника')
-  const team = teamOf(book,slots)
+  const team = teamOf(book,slots,items)
   const foe = encounters[encounter]
   const input:Input = {version,seed,manual,commands:[],teams:[team,example(foe.ids,foe.level)]}
   validate(input)

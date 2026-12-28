@@ -53,3 +53,10 @@ export function combatStats(id: number, role: string, rank: string, level: numbe
   const [health, strength] = tuning[id] ?? [1, 1]
   return { g, hp: Math.round(hp * m * health), atk: Math.round(atk * m * strength), def: def * g, speed }
 }
+
+export type GearBonus=[number,number,number,number]
+export function outfit(base:ReturnType<typeof combatStats>,gear?:GearBonus){
+ if(!gear)return base
+ const scale=(i:number)=>1+gear[i]/1000
+ return {...base,hp:Math.round(base.hp*scale(0)),atk:Math.round(base.atk*scale(1)),def:base.def*scale(2),speed:base.speed*scale(3)}
+}

@@ -1,7 +1,7 @@
-import { combatStats, roles } from '../../core/combat-stats'
+import { combatStats, roles, outfit, type GearBonus } from '../../core/combat-stats'
 export { roles }
 export const version = '06.4'
-export type PickSlot = { id: number; level: number; stars: number; power?: number; health?: number }
+export type PickSlot = { id: number; level: number; stars: number; power?: number; health?: number; gear?: GearBonus }
 export type Team = (PickSlot | null)[]
 export type Input = {
   version: string
@@ -164,6 +164,8 @@ export function validate(p: Input) {
           !Number.isInteger(u.id) ||
           !catalog[u.id] ||
           [u.power,u.health].some(v=>v!==undefined && (u.id<70 || !Number.isInteger(v) || v<100 || v>2000)) ||
+          (u.gear!==undefined && (u.id>=70 || !Array.isArray(u.gear) || u.gear.length!==4 ||
+            ![0,1,2,3].every(i=>Number.isInteger(u.gear![i])&&u.gear![i]>=0&&u.gear![i]<=400))) ||
           !Number.isSafeInteger(u.level) ||
           u.level < 1 ||
           u.level > cap(u.stars) ||
@@ -224,7 +226,7 @@ export class Unit {
     this.id = p.id
     this.name = name
     this.role = role
-    const stats = combatStats(p.id, role, rank, p.level, p.stars)
+    const stats = outfit(combatStats(p.id, role, rank, p.level, p.stars),p.gear)
     this.g = stats.g
     this.max = this.hp = Math.round(stats.hp * ((p.health ?? 1000) / 1000))
     this.atk = Math.round(stats.atk * ((p.power ?? 1000) / 1000))

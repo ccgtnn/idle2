@@ -1,3 +1,4 @@
+import {smith,smithKey,type SmithReceipt,type Forge} from '../progress/forge'
 import {claimStarter,starterId,starterKey,type StarterReceipt,type StarterState} from '../progress/starter'
 import {win} from './expedition/river'
 import {chooseDestination,routeKey,type Journey,type RouteReceipt,campaignKey,type CampaignReceipt} from '../progress/campaign'
@@ -14,7 +15,7 @@ import {credit,type Wallet} from '../../modules/inventory/wallet'
 import {validateGame,type Game,type Receipt} from '../progress/settle'
 import type {Operation} from '../progress/storage'
 
-type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:StarterReceipt|CampaignReceipt|RouteReceipt|{type:"forest"}|Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt})[]}
+type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:SmithReceipt|StarterReceipt|CampaignReceipt|RouteReceipt|{type:"forest"}|Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt})[]}
 function check(ok:unknown):asserts ok{
  if(!ok)throw Error('Копия повреждена или несовместима')
 }
@@ -39,7 +40,7 @@ function verifyHistory({current:s,operations}:Copy){
  const seen=new Set<string>(),paid:Record<string,number>={}
  let revision=s.revision-operations.length
  check(revision===0||revision===1)
- const holding:Holding&StarterState&Journey&{party?:Party,meeting?:Game['meeting'],maxReachedChapter:number}={wallet:{},maxReachedChapter:1}
+ const holding:Holding&StarterState&Journey&{forge?:Forge,party?:Party,meeting?:Game['meeting'],maxReachedChapter:number}={wallet:{},maxReachedChapter:1}
  let forest=0
  let recent:Receipt[]=[]
  const rates:RateState={seed:1,reps:{},carry:{}}
@@ -58,6 +59,10 @@ function verifyHistory({current:s,operations}:Copy){
   check(/^[a-f0-9-]{36}$/i.test(op.id))
   if(!Array.isArray(op.result)){
    const r=op.result
+   if(r?.type==='smith'){
+    check(r.version===1&&op.signature===smithKey(r.action,r.at)&&same(smith(holding,r.action,r.at),r))
+    continue
+   }
    if(r?.type==='route'){
     check(op.signature===routeKey(r.destination)&&same(chooseDestination(holding,r.destination),r))
     continue
@@ -109,6 +114,7 @@ function verifyHistory({current:s,operations}:Copy){
   }
   recent=[...op.result,...recent].slice(0,60)
  }
+ check(same(holding.forge,s.forge))
  check(holding.starterClaimed===s.starterClaimed)
  check(holding.destination===s.destination&&holding.assault===s.assault)
  check(holding.campaignStage===s.campaignStage&&holding.maxReachedChapter===s.maxReachedChapter)

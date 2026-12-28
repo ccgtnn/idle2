@@ -5,6 +5,7 @@ import {roster,maxStars,ceiling,starLabel,starColor} from '../../modules/heroes'
 import {factions} from './album'
 import Album from './Album.vue'
 import {portrait} from './album'
+import GearPanel from './GearPanel.vue'
 import Upgrade from './Upgrade.vue'
 import type {Progress} from './session'
 import type {Game} from './settle'
@@ -24,7 +25,7 @@ const cards=computed(()=>{
 })
 const unit=computed(()=>book.value?.[selected.value])
 const info=computed(()=>roster[selected.value])
-const busy=ref(false)
+const busy=ref(false),dressing=ref(false)
 </script>
 <template>
  <div class="lineup">
@@ -48,6 +49,8 @@ const busy=ref(false)
    <h3>{{info.name}} · {{info.rarity}}</h3>
    <p>{{pool[selected].faction}} · {{info.kind}} · {{info.role}}</p>
    <template v-if="unit">
+    <button class="wardrobe" :aria-expanded="dressing" :disabled="busy" @click="dressing=!dressing">Экипировка · {{game.forge?.items.filter(x=>x.owner===selected).length??0}} / 4 {{dressing?'⌃':'⌄'}}</button>
+    <GearPanel v-if="dressing" :key="selected" :hero="selected" :progress="progress" @busy="busy=$event"/>
     <Upgrade :key="selected" :hero="selected" :game="game" :progress="progress" @busy="busy=$event"/>
     <p>{{unit.stars===maxStars(selected)?'Следующая копия даст один осколок.':'Следующая копия → '+starLabel(unit.stars+1)+' · предел '+(ceiling(unit.stars+1)===Infinity?'∞':ceiling(unit.stars+1))}}</p>
    </template>
@@ -70,5 +73,5 @@ const busy=ref(false)
 b{display:block;font-size:11px}
 section{text-align:center}h3{margin:0;color:#ffe5ac}
 p{margin:6px 0 12px;color:#c8d7e7}
-section button{width:100%}
+section button{width:100%}.wardrobe{margin-bottom:10px}
 </style>

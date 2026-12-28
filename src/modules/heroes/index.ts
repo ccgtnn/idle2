@@ -1,6 +1,7 @@
 import {pool,castIds,type Hero} from '../../core/cast'
 import {kits} from './kits'
-import {combatStats,roles} from '../../core/combat-stats'
+export * from './gear'
+import {combatStats,roles,outfit,type GearBonus} from '../../core/combat-stats'
 function profile(id:Hero){
  const {name,kind,role,rank}=pool[id]
  const combatRole=kits[name][0]
@@ -62,10 +63,10 @@ export function stages(id:Id,stars:number,page=0){
  }
  return all
 }
-export function stats(id:Id,p:Progress){
+export function stats(id:Id,p:Progress,gear?:GearBonus){
  validate(id,p)
  const {combatRole,rarity}=roster[id]
- const unit=combatStats(castIds.indexOf(id),combatRole,rarity,p.level,p.stars)
+ const unit=outfit(combatStats(castIds.indexOf(id),combatRole,rarity,p.level,p.stars),gear)
  return [unit.hp,unit.atk,unit.def,unit.speed]
 }
 

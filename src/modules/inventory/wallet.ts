@@ -1,6 +1,7 @@
 import {items as atlas,skillBook} from './art'
 // Only earned quantities. The sandbox's opening amounts and copy counters stay outside.
 export const catalog={
+ ore:['Руда',14],ingot:['Слиток',16],
  crystals:['Кристаллы',11],gold:['Золото',10],xp:['Опыт героинь',9],essence:['Эссенция',13],wood:['Древесина',15],
  shard:['Осколок героини',null],gift:['Подарок',24],capsule:['Капсула времени',4],ticket_normal:['Билет призыва',6],
  ticket_gold:['Золотой билет',5],skill_book:['Книга навыков',null],chest_sr:['Сундук SR',1],chest_ssr:['Сундук SSR',0]
@@ -37,6 +38,8 @@ export function pay(wallet:Wallet,cost:Wallet):Wallet{
 export const groups=['Все','Ресурсы','Сундуки','Билеты','Прочее'] as const
 export const grades=['Обычный','Необычный','Редкий','Эпический','Легендарный']
 export const details:Record<Item,[1|2|3|4,0|1|2|3|4,string,string]>={
+ ore:[1,2,'Сырьё для ковки, улучшения и переплавки.','Кузница в поселении'],
+ ingot:[1,3,'Для повышения редкости экипировки.','Переплавка руды в кузнице'],
  gold:[1,4,'Оплата улучшений в поселении.','Главный дом и Pip-Boy'],
  wood:[1,0,'Строительный материал для улучшения дома.','Главный дом и Pip-Boy'],
  crystals:[1,2,'Валюта Фелларии. Пока можно только копить.','Pip-Boy'],

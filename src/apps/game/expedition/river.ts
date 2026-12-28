@@ -1,3 +1,4 @@
+import {equipped} from '../../../modules/heroes'
 // Campaign v1. Keep the enemies and rewards stable for saved victories.
 import { castIds } from '../../../core/cast'
 import { simulate, type Input, type Team, version } from '../../../modules/battle'
@@ -43,7 +44,8 @@ export function win(state:CampaignState,n:number,input:Input,at:number):Campaign
     if(!u)return null
     const hero=state.party?.book[castIds[u.id]]
     if(!hero)throw Error('Героиня недоступна')
-    return {id:u.id,level:hero.level,stars:hero.stars}
+    const gear=equipped(state.forge?.items,castIds[u.id])
+    return {id:u.id,level:hero.level,stars:hero.stars,...(gear?{gear}:{})}
   }),input.manual,input.commands,state)
   if(JSON.stringify(expected)!==JSON.stringify(input)||simulate(expected).winner!=='A')
     throw Error('Победа не подтверждена')

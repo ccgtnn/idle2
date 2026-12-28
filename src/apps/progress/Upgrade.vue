@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed,onUnmounted,ref} from 'vue'
-import {action,cap,maxStars,starColor,starLabel,stats,type Id} from '../../modules/heroes'
+import {equipped,action,cap,maxStars,starColor,starLabel,stats,type Id} from '../../modules/heroes'
 import {catalog,icon,type Item} from '../../modules/inventory/wallet'
 import {preview,quantities,type Quantity} from './training'
 import type {Progress} from './session'
@@ -8,13 +8,14 @@ import type {Game} from './settle'
 
 const props=defineProps<{hero:Id,game:Game,progress:Progress}>()
 const emit=defineEmits<{busy:[value:boolean]}>()
+const gear=computed(()=>equipped(props.game.forge?.items,props.hero))
 const unit=computed(()=>props.game.party!.book[props.hero]!)
 const quantity=ref<Quantity>(1)
 const busy=ref(false),cooling=ref(false),message=ref(''),error=ref('')
 let unlock:ReturnType<typeof setTimeout>|undefined
 onUnmounted(()=>clearTimeout(unlock))
 const step=computed(()=>preview(props.hero,unit.value,props.game.maxReachedChapter,props.game.wallet,quantity.value))
-const future=computed(()=>step.value?.kind==='level'?stats(props.hero,step.value.next):undefined)
+const future=computed(()=>step.value?.kind==='level'?stats(props.hero,step.value.next,gear.value):undefined)
 const price=computed(()=>Object.entries(step.value?.cost??{}).map(([key,n])=>{
  const id=key as Item,have=props.game.wallet[id]??0
  return {id,n,have,missing:Math.max(0,n-have)}
@@ -43,9 +44,9 @@ async function improve(){
  <div class="upgrade">
   <strong><span :style="{color:starColor(unit.stars)}">{{starLabel(unit.stars)}}</span> · Ур. {{unit.level}} / {{cap(unit)===Infinity?'∞':cap(unit)}}</strong>
   <dl>
-   <div v-for="(n,i) in stats(hero,unit)" :key="i">
+   <div v-for="(n,i) in stats(hero,unit,gear)" :key="i">
     <dt>{{['Здоровье','Атака','Защита','Скорость атаки'][i]}}</dt>
-    <dd>{{n.toLocaleString('ru')}} <em v-if="future && future[i] !== n">→ {{future[i].toLocaleString('ru')}}</em></dd>
+    <dd>{{n.toLocaleString('ru')}} <small v-if="gear?.[i]" style="color:#88e4bc">+{{gear[i]/10}}%</small> <em v-if="future && future[i] !== n">→ {{future[i].toLocaleString('ru')}}</em></dd>
    </div>
   </dl>
   <template v-if="step">

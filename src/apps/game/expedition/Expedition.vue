@@ -146,8 +146,8 @@ function start(again=false) {
   try {
     paid.value = false
     const input = again && fight.value ? structuredClone(fight.value.input)
-      : mission.value ? challenge(stage.value,teamOf(book.value,slots.value),manual.value,[],current.value)
-      : training(book.value,slots.value,encounter.value,manual.value,crypto.getRandomValues(new Uint32Array(1))[0])
+      : mission.value ? challenge(stage.value,teamOf(book.value,slots.value,current.value?.forge?.items),manual.value,[],current.value)
+      : training(book.value,slots.value,encounter.value,manual.value,crypto.getRandomValues(new Uint32Array(1))[0],current.value?.forge?.items)
     fight.value = new ExpeditionFight(input)
     if(mission.value){
       const names=mission.value.names
@@ -207,7 +207,7 @@ const row = (i:number)=>i<2?'Фронт':'Тыл'
         <button :class="{gold:current.starterClaimed}" @click="$emit('crew','Алтарь')">К алтарю</button>
       </div>
       <Chapter ref="map" :progress="progress" v-else-if="screen==='map'" :cleared="cleared" :selected="stage" @select="open" @practice="open()"/>
-      <Briefing v-else-if="screen==='overview'" :slots="slots" :book="book" :mission="mission"
+      <Briefing :items="current?.forge?.items" v-else-if="screen==='overview'" :slots="slots" :book="book" :mission="mission"
         :cleared="cleared" v-model:encounter="encounter" @edit="edit"/>
       <template v-else>
         <div class="field">
