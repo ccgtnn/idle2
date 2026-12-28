@@ -9,6 +9,11 @@ export async function recruitFlow(browser,base){
     const random=crypto.getRandomValues.bind(crypto)
     crypto.getRandomValues=a=>a instanceof Uint32Array&&a.length===1?a.fill(value):random(a)
     Date.now=()=>1797997320000+performance.now()
+    window.summonContexts=0
+    const Native=window.AudioContext
+    window.AudioContext=class extends Native{
+     constructor(...args){super(...args);window.summonContexts++}
+    }
    },seed)
    await page.goto(base)
    const click=name=>page.getByRole('button',{name,exact:true}).click()
@@ -28,13 +33,24 @@ export async function recruitFlow(browser,base){
    await dialog.locator('.bag [data-item='+item+']').click()
    await dialog.getByText('К алтарю ›').click()
    assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1))
+   const sound=dialog.getByRole('button',{name:'Звук призыва'})
+   assert.equal(await sound.getAttribute('aria-pressed'),'true')
+   if(item==='ticket_normal'){
+    await sound.click()
+    assert.equal(await sound.getAttribute('aria-pressed'),'false')
+    assert.equal(await page.evaluate(()=>localStorage.getItem('idle2.altar.sound')),'off')
+   }
    await click(action+' ×1')
    if(item==='chest_ssr'){
     await click('Отмена')
+    assert.equal(await page.evaluate(()=>window.summonContexts),0)
     await click(action+' ×1')
     await click('Подтвердить')
+    await dialog.locator('.gate .corona').waitFor({state:'attached'})
+    assert.equal(await dialog.locator('.corona i').count(),3)
    }
    await dialog.getByText('Получено · 1').waitFor()
+   assert.equal(await page.evaluate(()=>window.summonContexts),item==='chest_ssr'?1:0)
    if(item==='chest_ssr')assert.match(await dialog.locator('.drops strong').innerText(),/SSR/)
    await dialog.locator('.drops button').click()
    await dialog.getByText('Коллекция · 1 / 70').waitFor()
@@ -60,6 +76,13 @@ export async function recruitFlow(browser,base){
    await dialog.locator('.cost [data-item='+item+']').waitFor()
    await dialog.locator('.cost [data-item=xp]').waitFor()
    assert.equal(await dialog.locator('article').count(),2)
+   if(item==='ticket_normal'){
+    await dialog.locator('nav').getByRole('button',{name:'Алтарь',exact:true}).click()
+    assert.equal(await sound.getAttribute('aria-pressed'),'false')
+    await sound.click()
+    assert.equal(await sound.getAttribute('aria-pressed'),'true')
+    await dialog.locator('nav').getByRole('button',{name:'История',exact:true}).click()
+   }
    await click('Прокачка')
    assert.equal(await dialog.locator('article').count(),1)
    await practice(page)
