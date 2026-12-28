@@ -867,6 +867,7 @@ function fourth(w: any, h: any, T: any) {
             break;
         }
         case 32: {
+            h.sabreX = e.x; // Primary slash direction, independent of multi-hit and line budget.
             const spin = z >= 2 && n % (z >= 5 ? 2 : z >= 3 ? 3 : 4) === 0;
             for (const q of T.slice(0, spin ? z >= 5 ? 99 : 8 : z >= 4 ? 6 : z ? 4 : 2)) {
                 shoot(q, v * (spin && z >= 5 ? 1.8 : 1) * (T.length === 1 && a ? a >= 3 ? 2 : 1.35 : 1), a >= 4);
