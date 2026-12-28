@@ -13,7 +13,7 @@ export function record(p:Mastery,run:Watch){
  return true
 }
 export type Recruit=Hero&{i:number}
-type Post={i:number,l:number[],paid:number,last:number,shots:number,acid:number,wait:number,damage:number,repairAt?:number,goldAt?:number,cleanAt?:number,cleanTo?:number,trapAt?:number,trapX?:number,tailX?:number,bellX?:number,pollenX?:number,harpoonX?:number,sabreX?:number,daggerX?:number,markAt?:number,markX?:number}
+type Post={i:number,l:number[],paid:number,last:number,shots:number,acid:number,wait:number,damage:number,repairAt?:number,goldAt?:number,cleanAt?:number,cleanTo?:number,trapAt?:number,trapX?:number,tailX?:number,bellX?:number,pollenX?:number,harpoonX?:number,sabreX?:number,sniperX?:number,daggerX?:number,markAt?:number,markX?:number}
 type World=Omit<ReturnType<typeof createWorld>,'units'|'enemies'|'fx'|'phase'|'traps'|'lines'|'zones'>&{
  units:(Post|null)[],enemies:Battle['enemies'],fx:Battle['fx'],phase:Battle['phase'],
  traps:{x:number,y:number}[],zones:{d:number,r:number,kind:string}[],lines:{x:number,y:number,tx?:number,ty?:number,age:number,color:string,r?:number}[]

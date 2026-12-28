@@ -1795,6 +1795,7 @@ function secondGroup(e: any, A: any, t: any) {
                 f >= 2 && (s.brake = 50), a(s, l * [1, 0.65, 0.5, 0.7, 0.7, 1][c] * (f && s.k === 1 ? f >= 3 ? 2 : 1.35 : 1) * (f >= 2 ? 2 : 1) * (f >= 5 && s.d >= K * 0.75 ? 3 : 1));
             break;
         case 13: {
+            A.sniperX = B.x; // Aim at the actual lowest health ratio, including executions.
             let s = B.hp / B.max, i = f >= 2 && !B.brood && s < [0, 0, 0.15, 0.15, 0.25, 0.4][f];
             c && (B.bleed = c >= 4 ? 120 : 60, B.cut = A, c >= 2 && !B.wound && (B.wound = { u: A, next: B.d + 60 })), a(B, i ? B.hp : l * (f && s < (f >= 3 ? 0.5 : 0.3) ? 1.5 : 1) * (f >= 2 && B.brood && s < 0.3 ? 1.7 : 1) + (f >= 5 && B.brood && s < 0.5 ? 100 : 0), i);
             break;
