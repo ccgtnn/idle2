@@ -466,3 +466,39 @@ it('Silva casts on actual three-target waves and preserves the wet status upgrad
  expect(wet).toBeGreaterThan(0)
  expect([...frames].sort()).toEqual([0,1,2,3,4,5,6,7])
 })
+it('Brina aligns the lens shot to the real sniper attack',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(rosterSheet(14)).toBeTruthy()
+ expect(w.place(2,14)).toBe(true)
+ expect(motion.pose(w,2)?.frame).toBe(0)
+ expect(w.launch()).toBe(true)
+ const frames=new Set<number>();let shots=0
+ for(let t=0;t<1600&&w.view.phase==='fight';t++){
+  w.step()
+  const p=w.world.units[2]!,before=[p.last,p.wait,p.shots,p.damage],pose=motion.pose(w,2)!
+  expect([p.last,p.wait,p.shots,p.damage]).toEqual(before)
+  frames.add(pose.frame)
+  if(p.last===w.world.t){
+   shots++
+   expect(pose.frame).toBe(3)
+   const line=w.world.lines.find(l=>l.age===0&&l.x===pads[2].x&&l.y===pads[2].y-50&&l.tx!==undefined)
+   if(line)expect(pose.side).toBe(line.tx!<pads[2].x?-1:1)
+  }
+ }
+ expect(shots).toBeGreaterThan(5)
+ expect([...frames].sort()).toEqual([0,1,2,3,4,5,6,7])
+})
+it('Brina prepares to target greatest maximum health, ignoring dead and out-of-range bugs',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(w.place(2,14)).toBe(true)
+ expect(w.launch()).toBe(true)
+ w.step()
+ const e=w.world.enemies[0]!,pad=pads[2],p=w.world.units[2]!
+ w.world.enemies=[{...e,max:150,hp:150,x:pad.x-100,y:pad.y},{...e,max:800,hp:20,x:pad.x+100,y:pad.y},{...e,max:1000,hp:1000,x:pad.x-2000,y:pad.y},{...e,max:2000,hp:0,x:pad.x-100,y:pad.y}]
+ p.wait=4;p.last=-100000
+ expect(motion.pose(w,2)).toMatchObject({frame:1,side:1})
+ p.wait=2
+ expect(motion.pose(w,2)).toMatchObject({frame:2,side:1})
+ w.world.enemies[1].hp=0
+ expect(motion.pose(w,2)).toMatchObject({frame:2,side:-1})
+})
