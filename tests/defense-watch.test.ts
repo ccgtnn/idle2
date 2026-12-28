@@ -261,3 +261,28 @@ it('repair gesture finishes in the break without replaying on the next wave',()=
  w.step()
  expect(motion.pose(w,1)?.frame).toBe(0)
 })
+it('Bonita animates each throw without modifying fifth-shot control',()=>{
+ const bonita=full.find(h=>h.name==='Бонита')!
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(rosterSheet(bonita.i)).toBeTruthy()
+ expect(w.place(2,bonita.i)).toBe(true)
+ expect(motion.pose(w,2)?.frame).toBe(0)
+ expect(w.launch()).toBe(true)
+ const frames=new Set<number>();let shots=0,stuns=0
+ for(let t=0;t<1600&&w.view.phase==='fight';t++){
+  w.step()
+  const p=w.world.units[2]!,before=[p.last,p.wait,p.shots,p.damage],pose=motion.pose(w,2)!
+  expect([p.last,p.wait,p.shots,p.damage]).toEqual(before)
+  frames.add(pose.frame)
+  if(p.last===w.world.t){
+   shots++
+   expect(pose.frame).toBe(3)
+   const line=w.world.lines.find(l=>l.age===0&&l.x===pads[2].x&&l.y===pads[2].y-50&&l.tx!==undefined)
+   if(line)expect(pose.side).toBe(line.tx!<pads[2].x?-1:1)
+   if(w.world.enemies.some(q=>q.stop===7)){stuns++;expect(p.shots%5).toBe(0)}
+  }
+ }
+ expect(shots).toBeGreaterThanOrEqual(5)
+ expect(stuns).toBeGreaterThan(0)
+ expect([...frames].sort()).toEqual([0,1,2,3,4,5,6,7])
+})
