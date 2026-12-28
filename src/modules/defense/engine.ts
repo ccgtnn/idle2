@@ -93,6 +93,7 @@ function startWave(e: any) {
             unit.lastKind = -1;
             unit.stolen = new Set();
             unit.nextPulse = unit.nextWave = unit.stealTime = 0;
+            if (unit.i === 53) delete unit.pulseAt;
         }
     e.phase = "fight", e.t = e.spawn = e.bonus = 0, e.breach = false, e.report = "";
     for (let A of e.units)
@@ -1291,6 +1292,8 @@ function talent(w: any, h: any, targets: any) {
             break;
         }
         case 53:
+            h.pulseAt = now;
+            h.pulseX = e.x;
             if (a)
                 for (const q of casters.slice(0, a >= 2 ? 99 : 1))
                     silence(w, q, a >= 3 ? 80 : a >= 2 ? 40 : 20);
@@ -1612,6 +1615,10 @@ function field(w: any) {
     for (const pulse of w.pulses)
         if (pulse.at === now && w.units[pulse.h.p] === pulse.h) {
             const h = pulse.h, s = h.l[1];
+            // A resonance is a real pulse even with no surviving targets.
+            h.pulseAt = now;
+            const aim = w.enemies.find((q: any) => q.hp > 0 && D(h, q) <= radius(h));
+            if (aim) h.pulseX = aim.x;
             drawPulse(w, h, u[h.i].color, radius(h));
             for (const q of w.enemies)
                 if (D(h, q) <= radius(h)) {

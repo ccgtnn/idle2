@@ -36,6 +36,26 @@ export function rosterMotion(beat:()=>number=()=>0){
    return {sheet,frame,side:facing}
   }
   if(w.phase!=='fight')return {sheet,frame:0,side}
+  if(key==='SSR-13'){
+   // Each real resonance releases, including repeats after the enemy group moves.
+   // A repeated pulse is not a new attack or cooldown.
+   const age=p.pulseAt===undefined?-1:w.clock-p.pulseAt
+   if(age>=0&&age<10){
+    const facing=p.pulseX===undefined?side:p.pulseX<pad.x?-1:1
+    sides.set(p,facing)
+    return {sheet,frame:3+Math.floor(age/2),side:facing}
+   }
+   if(p.wait<=5){
+    const range=run.range(p.i,p)
+    const target=w.enemies.find(e=>e.hp>0&&Math.hypot(e.x-pad.x,e.y-pad.y)<=range)
+    if(target){
+     const facing=target.x<pad.x?-1:1
+     sides.set(p,facing)
+     return {sheet,frame:p.wait>2?1:2,side:facing}
+    }
+   }
+   return {sheet,frame:0,side}
+  }
   if(key==='SSR-06'){
    // Marking is a continuous aura; only newly assigned marks gesture.
    const age=p.markAt===undefined?-1:w.clock-p.markAt
