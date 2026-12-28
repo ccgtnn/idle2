@@ -1241,6 +1241,7 @@ function talent(w: any, h: any, targets: any) {
     switch (h.i) {
         case 50: {
             e = casters[0] || targets.find((q: any) => q.shield) || e;
+            h.daggerX = e.x; // Primary target, independent of shield-break splash and line budget.
             if (a && casters.length && now >= (h.spell || 0)) {
                 h.spell = now + (a >= 3 ? 100 : 160);
                 for (const q of casters.slice(0, a >= 5 ? 99 : a >= 4 ? 4 : a >= 2 ? 2 : 1)) {
