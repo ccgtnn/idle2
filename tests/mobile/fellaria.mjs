@@ -1,4 +1,4 @@
-import {forgeFlow} from './forge.mjs'
+import {forgeFlow,forgeLab} from './forge.mjs'
 import {chaptersFlow} from './chapters.mjs'
 import {starterFlow} from './starter.mjs'
 import {albumFlow} from './album.mjs'
@@ -21,6 +21,7 @@ try{
  await transfer(browser,base)
  await starterFlow(browser,base)
  await forgeFlow(browser,base)
+ await forgeLab(browser,sandbox)
  await chaptersFlow(browser,base)
  await recruitFlow(browser,base)
  await meetingFlow(browser,base)

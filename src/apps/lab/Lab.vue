@@ -48,7 +48,7 @@ function reset(){
  </nav>
 </template>
 <style scoped>
-section{height:calc(100dvh - 52px);overflow:auto;--scene-height:calc(100dvh - 52px)}
+section{position:relative;height:calc(100dvh - 52px);overflow:auto;--scene-height:calc(100dvh - 52px)}
 section :deep(main){height:var(--scene-height);min-height:0}
 nav{margin:0;padding:4px 5px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:2px;overflow:auto}
 nav button{flex:0 0 auto;font-size:12px;padding:8px 4px}

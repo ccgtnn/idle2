@@ -48,3 +48,18 @@ export async function forgeFlow(browser,base){
   await page.getByText('Вещей пока нет').waitFor()
  }finally{await page.close()}
 }
+
+export async function forgeLab(browser,sandbox){
+ const page=await browser.newPage({viewport:{width:320,height:640},isMobile:true,hasTouch:true})
+ page.setDefaultTimeout(8000)
+ const tap=name=>page.getByRole('button',{name,exact:true}).tap()
+ try{
+  await page.goto(sandbox)
+  await tap('Кузница')
+  await tap('Открыть бесплатно · 100 руды в подарок')
+  await tap('+1 час')
+  await tap('Собрать · 20')
+  await page.getByText('Добыча руды',{exact:true}).waitFor()
+  assert.ok(await page.evaluate(()=>document.body.scrollWidth<=320))
+ }finally{await page.close()}
+}
