@@ -1,6 +1,15 @@
 import {debris,fracture,reaction} from './reactions'
 import type {Battle} from '../../../modules/defense'
-type Bug=Battle['enemies'][number]
+type Bug=Battle['enemies'][number]&{venom?:number,fire?:number,ice?:number,frostEnd?:number,curse?:number,exposed?:number,bleed?:number}
+const statusTints={poison:'#75d64d80',burn:'#ff9d357b',frost:'#79dfff80',weaken:'#bf78ff80'} as const
+export function statusColors(e:Bug,clock:number){
+ const active:string[]=[]
+ if(e.venom)active.push(statusTints.poison)
+ if(e.fire)active.push(statusTints.burn)
+ if(e.ice||(e.frostEnd??0)>clock)active.push(statusTints.frost)
+ if(e.curse||(e.exposed??0)>clock||e.bleed)active.push(statusTints.weaken)
+ return active
+}
 const widths=[88,82,116,134,104,121,190]
 const feet=[.70,.65,.71,.70,.71,.69,.81]
 const colors=['#b884ff','#ff704c','#80b8f7','#f7ac58','#a9ec61','#ef80c6','#cf77ff']
@@ -23,12 +32,14 @@ export function swarmLayer(sheet:HTMLImageElement){
   let row=strips.get(key)
   if(!row){
    row=document.createElement('canvas')
-   row.width=16*cell;row.height=cell
+   // Status variants use half-resolution mobile strips. Red hit strips stay intact.
+   const tile=Object.values(statusTints).some(c=>c===color)?Math.floor(cell/2):cell
+   row.width=16*tile;row.height=tile
    const ctx=row.getContext('2d')!
-   ctx.drawImage(sheet,0,k*cell,row.width,cell,0,0,row.width,cell)
+   ctx.drawImage(sheet,0,k*cell,16*cell,cell,0,0,row.width,tile)
    ctx.globalCompositeOperation='source-atop'
    ctx.fillStyle=color
-   ctx.fillRect(0,0,row.width,cell)
+   ctx.fillRect(0,0,row.width,row.height)
    strips.set(key,row)
   }
   return row
@@ -51,14 +62,17 @@ export function swarmLayer(sheet:HTMLImageElement){
   for(const f of fx)if(f.ticks>7&&!f.kill)hits.add(f.id)
   for(const e of before)if(e.hp<=0)fallen.add(e)
  }
- function draw(g:CanvasRenderingContext2D,dt:number,b:Battle,fraction:number){
+ function draw(g:CanvasRenderingContext2D,dt:number,b:Battle,fraction:number,clock=b.tick){
   fallen.draw(g,dt)
   for(const e of b.enemies){
    const p=previous.get(e)??e
    const x=p.x+(e.x-p.x)*fraction,y=p.y+(e.y-p.y)*fraction
-   const {size,flip,tilt,offset}=layout(e.k,e.angle)
+   const kind=e.elite??e.k
+   const {size:base,flip,tilt,offset}=layout(kind,e.angle)
+   const size=e.elite?base*1.55:base
    const frame=Math.floor(e.d/(e.brood?2.6:2.8))%16
-   const color=hits.has(e.id)?'#ff644d80':e.slow?'#5ceeff55':e.stop?'#ffbe5270':e.brood?.rage?'#fa382d66':''
+   const active=statusColors(e,clock)
+   const color=hits.has(e.id)?'#ff644d80':active[0]??(e.slow?'#5ceeff55':e.stop?'#ffbe5270':e.brood?.rage?'#fa382d66':'')
    g.save()
    g.translate(x,y)
    g.fillStyle='#250f263d'
@@ -71,8 +85,14 @@ export function swarmLayer(sheet:HTMLImageElement){
     g.fillStyle='#331326';g.fillRect(-size*.5,-size*.67,size,10)
     g.fillStyle='#ff594e';g.fillRect(-size*.5,-size*.67,size*e.hp/e.max,7)
    }
+   // Separate colored pips preserve simultaneous effects during red hit feedback.
+   for(let j=0;j<active.length;j++){
+    g.fillStyle=active[j].slice(0,7)
+    g.fillRect(-active.length*9+j*18,-size*.79,14,9)
+   }
    g.scale(flip,1);g.rotate(tilt)
-   g.drawImage(color?strip(e.k,color):sheet,frame*cell,color?0:e.k*cell,cell,cell,-size/2,-size*(.5+offset),size,size)
+   const source=color?strip(kind,color):sheet,tile=color?source.height:cell
+   g.drawImage(source,frame*tile,color?0:kind*cell,tile,tile,-size/2,-size*(.5+offset),size,size)
    g.restore()
   }
  }
@@ -100,7 +120,7 @@ export function deaths(sheet:HTMLImageElement){
  }
  function draw(g:CanvasRenderingContext2D,dt:number){
   for(let i=active.length-1;i>=0;i--){
-   const e=active[i],{x,y,k,angle}=e.bug
+   const e=active[i],{x,y,angle}=e.bug,k=e.bug.elite??e.bug.k
    const t=e.age/1000
    e.age+=dt
    if(t>=.72){active.splice(i,1);continue}

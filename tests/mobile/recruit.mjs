@@ -74,6 +74,8 @@ export async function recruitFlow(browser,base){
    await click('Уровень 1')
    await click('В бой')
    await page.locator('.base').first().waitFor({timeout:30000})
+   await page.locator('.mastery .branches').waitFor()
+   await click('Начать дозор')
    await click('Пауза')
    await click('К карте')
    await click('В окрестности')
