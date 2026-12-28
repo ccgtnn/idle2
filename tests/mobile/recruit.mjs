@@ -33,6 +33,7 @@ export async function recruitFlow(browser,base){
    await dialog.locator('.bag [data-item='+item+']').click()
    await dialog.getByText('К алтарю ›').click()
    assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1))
+   const contextsBefore=await page.evaluate(()=>window.summonContexts)
    const sound=dialog.getByRole('button',{name:'Звук призыва'})
    assert.equal(await sound.getAttribute('aria-pressed'),'true')
    if(item==='ticket_normal'){
@@ -43,14 +44,14 @@ export async function recruitFlow(browser,base){
    await click(action+' ×1')
    if(item==='chest_ssr'){
     await click('Отмена')
-    assert.equal(await page.evaluate(()=>window.summonContexts),0)
+    assert.equal(await page.evaluate(()=>window.summonContexts),contextsBefore)
     await click(action+' ×1')
     await click('Подтвердить')
     await dialog.locator('.gate .corona').waitFor({state:'attached'})
     assert.equal(await dialog.locator('.corona i').count(),3)
    }
    await dialog.getByText('Получено · 1').waitFor()
-   assert.equal(await page.evaluate(()=>window.summonContexts),item==='chest_ssr'?1:0)
+   assert.equal(await page.evaluate(()=>window.summonContexts),contextsBefore+(item==='chest_ssr'?1:0))
    if(item==='chest_ssr')assert.match(await dialog.locator('.drops strong').innerText(),/SSR/)
    await dialog.locator('.drops button').click()
    await dialog.getByText('Коллекция · 1 / 70').waitFor()
