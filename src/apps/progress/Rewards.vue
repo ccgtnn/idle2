@@ -7,7 +7,7 @@ import {credit,catalog,type Item,type Wallet} from '../../modules/inventory/wall
 import Altar from './Altar.vue'
 import Collection from './Collection.vue'
 import type {Source} from './recruit'
-import type {Hero} from '../../core/cast'
+import type {Hero,featured} from '../../modules/summon'
 import Inventory from './Inventory.vue'
 import Ledger from './Ledger.vue'
 import Loot from './Loot.vue'
@@ -16,11 +16,13 @@ const {current,reward,warning}=props.progress
 const panel=ref<HTMLDialogElement>()
 const page=ref('Предметы'),focus=ref<Item>(),historyItem=ref<Item>(),session=ref(0)
 const party=ref(false),source=ref<Source>('normal'),hero=ref<Hero>(),busy=ref(false)
+const target=ref<typeof featured[number]>('cel')
+watch(()=>current.value?.generation,()=>{target.value='cel'})
 function crew(name:string,id?:Item){
  party.value=true
  const w=current.value?.wallet
- source.value=id==='chest_sr'||id==='chest_ssr'?id:id==='ticket_gold'?'cel':id?'normal':
-  w?.ticket_normal?'normal':w?.ticket_gold?'cel':w?.chest_ssr?'chest_ssr':w?.chest_sr?'chest_sr':'normal'
+ source.value=id==='chest_sr'||id==='chest_ssr'?id:id==='ticket_gold'?target.value:id?'normal':
+  w?.ticket_normal?'normal':w?.ticket_gold?target.value:w?.chest_ssr?'chest_ssr':w?.chest_sr?'chest_sr':'normal'
  hero.value=undefined
  switchTo(name)
  if(!panel.value?.open)panel.value?.showModal()
@@ -68,7 +70,10 @@ onUnmounted(()=>clearTimeout(timer))
   <div class="vault-body">
   <p v-if="warning" role="alert">{{warning}}</p>
   <template v-if="current">
-   <Altar v-if="page==='Алтарь'" :progress="progress" :initial="source" @busy="busy=$event" @select="hero=$event;switchTo('Героини')"/>
+   <KeepAlive v-if="party && page!=='Предметы'">
+    <Altar v-if="page==='Алтарь'" :progress="progress" v-model:source="source" v-model:focus="target"
+      @top="panel && (panel.scrollTop=0)" @busy="busy=$event" @select="hero=$event;switchTo('Героини')"/>
+   </KeepAlive>
    <Collection :progress="progress" @busy="busy=$event" v-if="page==='Героини'" :game="current" :focus="hero" @altar="switchTo('Алтарь')"/>
    <div v-show="page==='Предметы'"><Inventory @use="crew('Алтарь',$event)" :key="session" :wallet="current.wallet" :focus="focus" @history="switchTo('История',$event)"/></div>
    <Ledger :altar="party" v-if="page==='История'" :progress="progress" :item="historyItem"/>
