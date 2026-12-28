@@ -896,6 +896,7 @@ function fourth(w: any, h: any, T: any) {
             break;
         }
         case 35: {
+            h.tailX = e.x; // Visual direction, even when the bounded line pool is full.
             const wake = h.prev == null || w.clock - h.prev >= u[h.i].cd + 10 || h.ready || a >= 3 && w.clock >= h.alarm;
             h.prev = w.clock;
             h.ready = false;

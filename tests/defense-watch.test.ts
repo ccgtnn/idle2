@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest'
-import {Watch,defenders,readMastery,spare,record,learn,watchWaves,passive,pads} from '../src/modules/defense'
+import {Watch,defenders,readMastery,spare,record,learn,watchWaves,passive,pads,onRoad,end} from '../src/modules/defense'
 import {collection} from '../src/apps/game/defense/collection'
 import {rosterMotion,rosterSheet} from '../src/apps/game/defense/watch-sprites'
 const full=collection([],true)
@@ -639,4 +639,48 @@ it('Melissa does not throw a phantom pot when her trap slots are full',()=>{
  expect(w.world.traps).toHaveLength(8)
  expect(p.trapAt).toBe(at)
  expect(motion.pose(w,9)?.frame).toBe(0)
+})
+it('Tasya wakes and swings toward the actual target, even after a kill or when the line pool is full',()=>{
+ for(const side of [-1,1]){
+  const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+  expect(rosterSheet(35)).toBeTruthy()
+  expect(w.place(1,35)).toBe(true)
+  expect(w.improve(1,0)).toBe(true)
+  expect(w.launch()).toBe(true)
+  w.step()
+  const p=w.world.units[1]!,pad=pads[1],q=w.world.enemies[0]!
+  const d=Array.from({length:Math.floor(end/10)},(_,i)=>i*10).find(d=>{
+   const pt=onRoad(d)
+   return (pt.x-pad.x)*side>50&&Math.hypot(pt.x-pad.x,pt.y-pad.y)<280
+  })!
+  expect(d).toBeDefined()
+  Object.assign(q,onRoad(d),{d,hp:1,shield:0})
+  p.wait=5
+  expect(motion.pose(w,1)).toMatchObject({frame:1,side})
+  p.wait=1
+  expect(motion.pose(w,1)).toMatchObject({frame:2,side})
+  w.world.lines=Array.from({length:42},()=>({x:0,y:0,tx:1,ty:1,age:0,color:'#fff'}))
+  w.step()
+  expect(p.last).toBe(w.world.t)
+  expect(q.hp).toBeLessThanOrEqual(0)
+  expect(p.damage).toBeGreaterThan(0)
+  expect(w.world.lines.every(l=>l.x===0)).toBe(true)
+  expect(motion.pose(w,1)).toMatchObject({frame:3,side})
+  for(let tick=1;tick<=9;tick++){
+   w.step()
+   expect(motion.pose(w,1)?.frame).toBe(tick===9?0:3+Math.floor(tick/2))
+  }
+ }
+})
+it('Tasya does not wind up for dead or out-of-range bugs',()=>{
+ const w=new Watch(full,readMastery(),0,true,10),motion=rosterMotion()
+ expect(w.place(1,35)).toBe(true)
+ expect(w.launch()).toBe(true)
+ w.step()
+ const p=w.world.units[1]!,q=w.world.enemies[0]!,pad=pads[1]
+ p.wait=2
+ q.x=pad.x+w.range(35,p)+20;q.y=pad.y
+ expect(motion.pose(w,1)?.frame).toBe(0)
+ q.x=pad.x-100;q.hp=0
+ expect(motion.pose(w,1)?.frame).toBe(0)
 })
