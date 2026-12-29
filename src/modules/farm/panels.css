@@ -1,0 +1,153 @@
+.shade{position:absolute;inset:0;background:#062221b8;z-index:10;display:grid;place-items:center}
+/* Never blur a continuously animating backdrop. The menu alone pauses the game. */
+main.paused .shade:not(.compact){background:#06222199;backdrop-filter:blur(5px)}
+article{width:92%;max-height:94cqh;overflow:auto;padding:4cqw;font-size:3.8cqw;line-height:1.4}
+article button{width:100%;padding:2cqw;margin-top:2cqw;min-height:11cqw}h2,[role=alert]{color:#ffdc90;margin:0}
+article header,.line{display:flex;gap:2cqw;align-items:center;justify-content:space-between}
+.line div{flex:1}.line button,article header button{width:auto;min-width:11cqw}
+article>button:not(:disabled):hover{background:#99561f}
+.shade.compact{background:#09292219;backdrop-filter:none}
+.compact article{position:absolute;display:flex;flex-direction:column;gap:5px;width:min(78%,300px);max-height:51cqh;padding:5px 9px 9px;font-size:14px;line-height:1.18;box-shadow:0 5px 18px #18241560;top:25%;overflow:hidden}
+.compact .well{left:3%;width:min(70%,262px)}
+.compact .cart{right:3%;width:min(88%,314px)}
+.compact .oven,.compact .dairy{right:2%;width:min(74%,286px)}
+.compact .mill{left:2%;width:min(74%,286px);top:29%}
+.compact .dairy{top:48%}
+.compact .dock{top:auto;bottom:16%;right:3%}
+.compact .shop{left:3%;width:min(75%,266px)}
+.compact header{padding-left:5px}
+.compact h2{font-size:17px}
+.compact button{border:1px solid #dcae5e;border-radius:11px;margin:0;min-height:44px;padding:4px 6px;font-size:14px}
+.compact header button,.compact .line button{width:44px;min-width:44px;font-size:22px}
+.compact header button{background:transparent;border:0;box-shadow:none}
+.compact p{margin:2px 4px}
+.compact i{width:34px;flex:none}
+.stock,.recipes{overflow:auto;min-height:0;overscroll-behavior:contain}
+.stock:empty{display:none}
+.stock .line{gap:5px;padding:3px 0;border-top:1px solid #ffffff28}
+.stock .line div{font-size:13px}
+.compact .upgrade,.recipes button{display:flex;justify-content:space-between;align-items:center;text-align:left;font-size:13px}
+.compact .upgrade{color:#ffe7ac;border-color:#efbd6070;background:#062e31;gap:4px}
+.upgrade strong{white-space:nowrap}
+.recipes button{justify-content:flex-start;gap:4px;min-height:49px}
+.recipes button+button{margin-top:5px}
+.recipes span{font-size:12px;color:#bcecdc}
+.animals{gap:5px}
+.animals i{display:block;width:52px;margin:auto}
+.compact .send:not(:disabled){background:#9a521e}
+.recipes span{display:inline-block;margin-right:6px;white-space:nowrap}
+.compact [role=alert]{font-size:13px}
+.compact .stock{scrollbar-width:thin}
+main:has(.compact) #hint{visibility:hidden}
+.animals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.animals span{display:block;font-size:12px;color:#bcecdc}
+.compact .shop{max-height:66cqh;overflow-y:auto}
+@container (height < 660px){.animals i{width:42px}}
+article:is(.win,.pause,.road,.journey,.calendar,.apiary){width:min(90%,390px);padding:3.6cqw;font-size:clamp(14px,3.7cqw,17px);box-shadow:0 12px 36px #05221f70}
+article:is(.win,.pause,.road,.journey,.calendar,.apiary) button{min-height:44px;border-width:1px}
+article:is(.win,.pause,.road,.journey,.calendar,.apiary) header button,.road .line button{min-width:44px}
+article:is(.win,.pause,.road,.journey,.calendar,.apiary) header button{margin:0;font-size:22px}
+article .continue{background:linear-gradient(#f8d578,#e1a445);color:#38220a;text-shadow:none;font-size:1.1em}
+.pauseTools{display:flex;gap:6px;font-size:.93em}
+article .reset{background:#963f24}
+.modeNote{font-size:.93em;font-weight:500;color:#bde4df;margin-bottom:0}
+article summary{padding:12px 0;cursor:pointer;color:#ffe89d}
+article details{margin-top:9px;border-block:1px solid #ffce772e}
+article details p{font-weight:500}
+.road .line{padding:6px 0;border-bottom:1px solid #ffffff26}
+.road .line button{color:#ffe89d;margin-top:0}
+.compact article{overflow-y:auto}
+.compact .line button{font-size:20px}
+.dispatch{display:grid;grid-template-columns:auto 1fr;gap:5px}
+.dispatch .auto{color:#ffe3a1;background:#104c4a}
+.dispatch .send{font-size:13px}
+.recipes .short{color:#ffba99}
+.recipes .margin{display:inline-block;font-size:12px;color:#adfc91}
+.recipes .margin.short{color:#ffaf8d}
+.recipes button.affordable{border-color:#9adc86;background:linear-gradient(#236558,#0b4237)}
+.recipes span i{width:18px;vertical-align:middle}
+.recipes span{margin-right:4px}
+.recipes .margin{white-space:nowrap}
+.recipes button>div{flex:1}
+@container (width < 350px){
+ .recipes button{padding-inline:3px;gap:2px}
+ .recipes button>i{width:28px}
+ .recipes span{margin-right:2px}
+}
+.recipes .margin{float:right;margin-left:3px;padding:1px 4px;background:#062e31;border-radius:6px}
+.compact .upgrade div{font-size:12px;text-wrap:balance}
+/* Keep the clock and manual pause accessible above live panels. */
+main.inspecting>header{z-index:12;pointer-events:none}
+main.inspecting>header button{pointer-events:auto}
+.inspecting :is(.road,.journey,.calendar,.apiary){max-height:76cqh;align-self:end;margin-bottom:3cqh}
+.dangerLink{position:absolute;top:calc(1.1% + 10cqw + 7px);left:50%;transform:translateX(-50%);z-index:11;white-space:nowrap;min-height:44px;background:linear-gradient(#a84b23,#702810);font-size:clamp(13px,3.8cqw,17px);padding-inline:4cqw}
+.compact [role=status]{color:#ffdf8a;font-size:13px}
+.tradeTabs{display:flex;gap:5px}
+.tradeTabs button{color:#c6ece3;background:#083537}
+.tradeTabs [aria-pressed=true]{background:linear-gradient(#ffde91,#e3ad54);color:#38220a;text-shadow:none}
+.orders{overflow:auto;min-height:0;display:grid;gap:5px}
+.orders button{display:flex;justify-content:space-between;align-items:center;text-align:left;background:linear-gradient(#22745d,#124939);font-size:13px}
+.orders button:disabled{opacity:1;background:#103d40;border-color:#497272;color:#bdd8cf}
+.orders strong{text-align:right;color:#ffdf8b}
+.orders em{font:normal 11px system-ui;color:#bce8c5}
+.orders .missing{color:#ffb397}
+.orders span i,.compact [role=status] i{width:21px}
+.compact .cart:has(.orders){max-height:59cqh}
+@container (height < 660px){
+ .compact .oven:has([role=status]){max-height:53.5cqh;gap:3px}
+ .oven .recipes button{min-height:46px;padding-block:2px;font-size:12px}
+ .oven .recipes button+button{margin-top:3px}
+ .oven .recipes span i{width:16px}
+}
+.compact .rarity{color:#ffe49b;display:flex;align-items:center;gap:6px;font-size:13px}
+.rarity progress{flex:1;width:0;height:9px;accent-color:#ffd057}
+
+/* Scroll the live panel as a whole, never hide recipes behind new controls. */
+.compact article>.stock,.compact article>.recipes,.compact article>.orders{flex-shrink:0;overflow:visible}
+.compact article>button,.compact article>header,.compact article>.dispatch,.compact article>.tradeTabs,.compact article>.routeBar{flex-shrink:0}
+.compact .perk-current{font-size:12px;color:#d3edb6;margin:0 3px 3px}
+.perk-next{display:block;font-size:11px;font-weight:normal;color:#b6e3cc;margin-top:3px;text-wrap:pretty}
+.compact .perk-switch{font-size:12px;color:#d6edc4;background:#105448;border-color:#86b876}
+.compact .perk-switch[aria-pressed=true]{background:#287040;border-color:#b0e675}
+.routeBar{display:flex;align-items:center;gap:6px;padding:4px 5px;border:1px solid #7aa965;border-radius:9px;background:#124c3b;font-size:12px}
+.routeBar div{flex:1;min-width:0;overflow-wrap:anywhere}
+.routeBar span{display:block;color:#c2e8cf;font-size:11px;margin-top:2px}
+.compact .route-stop{width:auto;font-size:12px;color:#ffdfaf;background:#7a4927}
+.recipes .recipeBonus{font-size:11px;color:#ffe39a}
+
+/* A visit is an optional, live interaction; it never blocks or pauses the field. */
+.encounter-entry{position:absolute;z-index:6;left:50%;translate:-50% 0;bottom:calc(2% + 22cqw + 5px);display:flex;align-items:center;gap:5px;min-height:44px;max-width:92%;padding:3px 9px;border:1px solid #ffdd89;border-radius:13px;background:linear-gradient(#825625,#3d2b15);box-shadow:0 3px 7px #132923b0;font-size:clamp(12px,3.5cqw,15px);white-space:nowrap}
+.encounter-entry i{width:29px;flex:none}
+.encounter-entry span{color:#fff2c2}
+.encounter-entry b{color:#ffe494;font-size:.9em;font-variant-numeric:tabular-nums}
+main.has-encounter #hint{bottom:calc(2% + 22cqw + 54px);left:42%;max-width:68%}
+.compact article.encounter{width:min(90%,340px);left:50%;top:25%;translate:-50% 0;max-height:62cqh;gap:5px}
+.compact article.encounter>.encounter-choices,.compact article.encounter>.encounter-head,.compact article.encounter>.encounter-time{flex-shrink:0}
+.encounter-jump{background:linear-gradient(#825625,#3d2b15);border-color:#ffdd89}
+
+.upgrade-control{flex-shrink:0;min-width:0}
+article .upgrade-control>.upgrade{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:5px;background:#073e3d;color:#ffe4a4;min-height:44px}
+article .upgrade-control>.upgrade div{font-size:12px;flex:1}
+.branch-options{display:grid;gap:5px;margin-top:5px}
+article .branch-option{display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:left;font-size:12px;background:linear-gradient(#2a6e50,#12443e);border-color:#9cce8a;padding:7px;min-height:54px;margin:0}
+.branch-option>span{min-width:0;flex:1}
+.branch-option>span>span{display:block;font-size:11px;font-weight:500;color:#cfe6cb;margin-top:2px}
+.branch-option strong{white-space:nowrap;font-size:11px;color:#ffe0a2}
+.branch-missing,.branch-note{font-size:11px;color:#ffc5a4;margin:3px 0}
+.branch-note{color:#c1dfcd}
+.active-paths{font-size:11px;font-weight:500;color:#c6e6d1;display:grid;gap:4px;padding:4px 5px;border-left:2px solid #a6c87b;flex-shrink:0}
+.active-paths b{color:#ffe2a7}
+.building-rank{position:absolute;right:4%;top:4%;z-index:2;border:1px solid #e7be70;background:#123f37;color:#ffdfa2;padding:1px 4px;border-radius:6px;font-size:clamp(10px,3cqw,14px);pointer-events:none;box-shadow:0 1px 2px #2a33156a}
+
+/* Keep the close control reachable when specialization options scroll into view. */
+.compact article>header{position:sticky;top:-5px;z-index:3;background:#125452;padding-bottom:2px;border-radius:6px}
+.compact article{scroll-padding-top:49px}
+
+article .path-details{flex-shrink:0;margin:0;font-size:11px;border-color:#a6c87b50}
+.path-details summary{padding:5px 2px;color:#c9e8cf;line-height:1.2}
+.compact .recipes button{min-height:48px}
+.compact article .production-status{flex-shrink:0}
+
+.building-rank.mastered{color:#fff0b1;border-color:#ffdb7f;background:#5c4828;box-shadow:0 0 4px #ffe0a1a3}
+
+article.apiary>header{position:sticky;top:-1px;z-index:2;background:#145453;border-radius:7px;padding-bottom:4px}

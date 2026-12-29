@@ -5,9 +5,10 @@
   "private": true,
   "scripts": {
     "dev": "vite",
+    "farm": "node scripts/check.mjs && vitest run tests/farm --maxWorkers=2 && node scripts/inline.mjs farm",
     "ctx": "node scripts/check.mjs ctx",
     "test": "vitest run",
-    "build": "vue-tsc --noEmit && npm run build:sandboxes && npm run build:game && npm run build:lab",
+    "build": "vue-tsc --noEmit && npm run build:sandboxes -- --skip-farm && npm run build:game && npm run build:lab",
     "verify": "node scripts/check.mjs && npm test && npm run build && node scripts/isolation.mjs",
     "mobile": "node scripts/browser.mjs && node tests/mobile/fellaria.mjs",
     "build:game": "node scripts/apps.mjs game",

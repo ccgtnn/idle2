@@ -1,0 +1,45 @@
+i.workArt{background-image:url(../../../art/farm/workshop.webp);background-size:200% 200%}
+.workshop,.effects,.effects *{pointer-events:none}
+.workshop{position:relative;width:100%;aspect-ratio:1}
+@keyframes mill-turn{to{transform:rotate(360deg)}}
+.workshop .vacant{position:absolute;left:15%;right:15%;bottom:8%;height:19%;background:radial-gradient(ellipse,#80653988,transparent 70%)}
+.wagon{position:absolute;inset:0;transition:transform .1s linear}
+.wagon .facade>i{animation:road .19s ease-in-out infinite alternate}
+@keyframes road{to{translate:0 -2%;rotate:1deg}}
+.steam,.spring,.fire{position:absolute;width:0;height:0;pointer-events:none}
+.steam span,.spring span{position:absolute;left:0;top:0;width:1.4cqw;aspect-ratio:1;border-radius:50%;translate:-50% -50%;animation:puff 1.8s infinite both}
+.steam span{background:#fffce0b8;box-shadow:0 0 .65cqw #fffce0a6}
+.spring span{background:#61eaff;border:.2cqw solid #defaff;animation:water-rise 1.15s infinite both}
+.steam span:nth-child(2),.spring span:nth-child(2){animation-delay:.43s}
+.steam span:last-child,.spring span:last-child{animation-delay:.86s}
+@keyframes puff{from{transform:scale(.45);opacity:0}25%{opacity:.8}to{transform:translate(210%,-460%) scale(1.8);opacity:0}}
+@keyframes water-rise{0%{transform:scale(.5);opacity:0}20%{opacity:1}50%{transform:translate(85%,-220%)}100%{transform:translate(150%,-260%) scale(.2);opacity:0}}
+.fire{width:28%;height:28%;translate:-50% -50%;background:radial-gradient(circle,#fff784b8,#ff82162c 46%,transparent 70%);animation:flicker .38s ease infinite alternate}
+@keyframes flicker{to{opacity:.35}}
+.sprout i,.crop i{transform-origin:50% 85%}
+.sprout i{animation:sprout .55s ease-out both}
+@keyframes sprout{0%{scale:.12}75%{scale:1.1}100%{scale:1}}
+.obj.crop i{transition:scale .1s linear,filter .1s linear}
+.effects{position:absolute;inset:0;z-index:7;overflow:hidden}
+.effects>div{width:11cqw;position:absolute;translate:-50% -50%}
+.effects i{width:100%;filter:drop-shadow(0 1px 3px #fff491)}
+.goods{animation:into-store .72s cubic-bezier(.43,0,.52,1) both}
+@keyframes into-store{
+ 0%{transform:scale(1)}
+ 35%{transform:translate(calc(var(--dx)*.28),calc(var(--dy)*.28 - 7cqh)) scale(1.25)}
+ 88%{transform:translate(var(--dx),var(--dy)) scale(.84)}
+ 100%{transform:translate(var(--dx),var(--dy)) scale(.25);opacity:0}
+}
+.water i{animation:pour .64s ease both}
+@keyframes pour{0%{opacity:0;transform:translate(70%,-45%)}30%,65%{opacity:1;transform:translate(58%,-80%) rotate(-32deg)}100%{opacity:0;transform:translate(73%,-90%)}}
+.water span{position:absolute;left:47%;top:0;width:1.4cqw;aspect-ratio:1;border-radius:70% 30% 60% 45%;background:#36dafa;border:1px solid white;animation:splash .45s ease-in calc(.12s + var(--i)*.036s) both}
+@keyframes splash{0%{opacity:0}15%{opacity:1}80%{transform:translate(calc((var(--i) - 4)*1.45cqw),6cqw)}100%{opacity:0;transform:translate(calc((var(--i) - 4)*2cqw),5cqw)}}
+main.paused *{animation-play-state:paused!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){
+ main *{animation:none!important;transition:none!important}
+ .effects,.steam,.spring{display:none}
+ .wagon{visibility:hidden}
+ .crop i{animation:none!important}
+}
+
+.effect-qty{position:absolute;right:0;bottom:0;font:bold 3.6cqw/1 system-ui;color:#ffe9a8;text-shadow:1px 1px 3px #153821,-1px -1px 2px #153821}

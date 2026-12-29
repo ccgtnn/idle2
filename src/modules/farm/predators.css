@@ -1,0 +1,33 @@
+/* Only the artwork moves inside the hit area. */
+.raider,.raider>span{display:block;pointer-events:none}
+.raider{transform:scaleX(-1);animation:arrive .26s ease-out}
+@keyframes arrive{from{translate:12cqw 0;opacity:.2}}
+@keyframes resist{to{transform:translateX(-4%) rotate(-4deg)}}
+.flinch{animation:recoil .28s ease-out}
+@keyframes recoil{25%{transform:translate(-9%,-8%) rotate(-12deg);filter:brightness(1.7)}65%{transform:rotate(5deg)}}
+.cage>i{animation:slam .4s ease-out}
+@keyframes slam{from{transform:translateY(-38%);opacity:.3}38%{transform:translateY(3%)}62%{transform:translateY(-7%) rotate(5deg)}82%{transform:rotate(-3deg)}}
+.effects>.escape{width:22cqw;animation:dash .9s ease-in forwards}
+.effects>.escape:has(.bear){width:26cqw}
+.escape i.loot{position:absolute;width:43%;right:0;bottom:6%;animation:snatch .27s ease-out}
+@keyframes snatch{from{transform:translate(-70%,-90%) scale(.3)}}
+@keyframes dash{0%{transform:scaleX(-1)}15%{transform:translateX(-5%) scaleX(-1)}24%{transform:scaleX(1)}100%{transform:translateX(60cqw)}}
+i.stride{
+ --row:0%;--next:33.333333%;--pace:.72s;
+ background:url(../../../art/farm/predators.webp) 0 var(--row)/400% 400% no-repeat;
+ animation:stride var(--pace) steps(1,end) infinite
+}
+i.stride.bear{--row:66.666667%;--next:100%;--pace:1.2s}
+.held .stride{animation:resist .38s ease-in-out alternate infinite}
+.escape i.stride{animation-duration:.48s;filter:drop-shadow(0 4px 2px #33240c50)}
+.escape i.stride.bear{animation-duration:.64s}
+@keyframes stride{
+ 0%,100%{background-position:0 var(--row)}
+ 12.5%{background-position:33.333333% var(--row)}
+ 25%{background-position:66.666667% var(--row)}
+ 37.5%{background-position:100% var(--row)}
+ 50%{background-position:0 var(--next)}
+ 62.5%{background-position:33.333333% var(--next)}
+ 75%{background-position:66.666667% var(--next)}
+ 87.5%{background-position:100% var(--next)}
+}

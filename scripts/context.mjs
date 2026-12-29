@@ -1,6 +1,8 @@
 import {globSync,readFileSync,statSync} from 'node:fs'
 import {resolve} from 'node:path'
 
+import {farmContext} from './farm-context.mjs'
+
 // Read the graph already validated by check.mjs. Never read a save or print artwork.
 export function context(edges,query='',root=process.cwd()){
  const files=[...edges.keys()]
@@ -8,6 +10,7 @@ export function context(edges,query='',root=process.cwd()){
  if(!query)return ['npm run ctx -- <модуль>[/подмодуль]',names.map(n=>n==='special'?'pip-boy':n).join(', '),'Примеры: economy/rewards, pip-boy/training, bonds/memory']
  const key=query.replace(/^pip-boy(?=\/|$)/i,'special').replace(/^(src\/)?modules\//,'').replace(/\/$/,'')
  const [name,part]=key.split('/')
+ if(name==='farm')return farmContext(edges,key,root)
  const prefix='modules/'+key
  const selected=files.filter(f=>f===prefix||f.startsWith(prefix+'/')||f.slice(0,f.lastIndexOf('.')).toLowerCase()===prefix.toLowerCase())
  if(!selected.length)throw Error('Нет такого модуля или файла: '+key+'. Доступны '+names.map(n=>n==='special'?'pip-boy':n).join(', '))

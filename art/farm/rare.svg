@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="120" viewBox="0 0 360 120">
+<defs>
+<linearGradient id="gold"><stop stop-color="#c15d0b"/><stop offset=".25" stop-color="#ffe653"/><stop offset=".52" stop-color="#fff9a9"/><stop offset=".74" stop-color="#ffbc13"/><stop offset="1" stop-color="#d56b08"/></linearGradient>
+<path id="seed" d="M0 0Q-24 -1 -20 -22Q1 -19 0 0Z" fill="url(#gold)" stroke="#964107" stroke-width="3"/>
+<path id="star" d="M0 -15L4 -4L14 0L4 4L0 15L-4 4L-14 0L-4 -4Z" fill="#fffed7" stroke="#ffb005" stroke-width="2"/>
+</defs>
+<g transform="translate(180 0)" stroke="#793708" stroke-linejoin="round" stroke-width="4">
+<path d="M-15 19V36Q-15 40 -29 51Q-34 55 -34 68V93Q-34 108 0 108Q34 108 34 93V68Q34 55 29 51Q15 40 15 36V19Z" fill="url(#gold)"/>
+<rect x="-20" y="12" width="40" height="15" rx="6" fill="#00a09a"/>
+<path d="M-16 34Q0 41 16 34M-33 65Q0 76 33 65V85Q0 96 -33 85Z" fill="#07756b"/>
+<path d="M0 56L14 76L0 95L-14 76Z" fill="#ffcb25"/><path d="M-23 60L-15 49" stroke="#fff" stroke-linecap="round" stroke-width="6"/>
+</g><use href="#star" x="211" y="32"/>
+<g transform="translate(303 70) rotate(27)">
+<path d="M0 -34V45" stroke="#87380c" stroke-width="10"/><path d="M0 -34V45" stroke="#ffc41e" stroke-width="5"/>
+<use href="#seed" y="16"/><use href="#seed"/><use href="#seed" y="-16"/>
+<g transform="scale(-1 1)"><use href="#seed" y="16"/><use href="#seed"/><use href="#seed" y="-16"/></g>
+<use href="#seed" transform="translate(0 -26) rotate(42)"/>
+<path d="M0 32Q-23 31 -34 4Q-8 8 0 32Q8 9 34 5Q23 31 0 32Z" fill="#87b819" stroke="#55500d" stroke-width="3"/>
+</g><use href="#star" x="280" y="30"/>
+</svg>
