@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed,ref} from 'vue'
-import {slots,statNames,tiers,bonus,gearName,roster,worn,levelCap,unlock,nextExtra,primary,type Id,type Gear} from '../../modules/heroes'
+import {slots,statNames,tiers,bonus,gearName,roster,worn,levelCap,unlock,nextExtra,primary,gearSetIds,gearSets,setProgress,equipped,type GearSet,type Id,type Gear} from '../../modules/heroes'
 import {costText,canPay,improvePrice,promotePrice,reforgePrice,type SmithAction} from './forge'
 import {icon,catalog} from '../../modules/inventory/wallet'
 import GildedFrame from './GildedFrame.vue'
@@ -9,24 +9,36 @@ import HeroStats from './HeroStats.vue'
 import {portrait} from './album'
 import type {Progress} from './session'
 import GearIcon from './GearIcon.vue'
+import GearSetCard from './GearSetCard.vue'
 const props=defineProps<{progress:Progress,hero:Id}>()
 const game=props.progress.current
 const items=computed(()=>game.value?.forge?.items??[])
 const resources=['ore','gold','ingot'] as const
 const slot=defineModel<number>('slot',{required:true})
 const pick=ref<number>(),message=ref(''),busy=ref(false)
+const attune=ref<GearSet>('bastion')
 const emit=defineEmits<{busy:[value:boolean],forge:[]}>()
 const current=(n:number)=>worn(items.value,props.hero,n)
-const signature=(item?:Gear)=>item&&[item.id,item.level,item.tier,item.extra].join('/')
+const signature=(item?:Gear)=>item&&[item.id,item.level,item.tier,item.extra,item.set].join('/')
 const inSlot=computed(()=>items.value.filter(i=>i.slot===slot.value))
 const options=computed(()=>inSlot.value.filter(i=>!i.owner||i.owner===props.hero)
  .sort((a,b)=>bonus(b)[primary[b.slot]]-bonus(a)[primary[a.slot]]||a.id-b.id))
 const others=computed(()=>inSlot.value.filter(i=>i.owner&&i.owner!==props.hero))
 const item=computed(()=>options.value.find(x=>x.id===pick.value)??current(slot.value)??options.value[0])
+const sets=computed(()=>setProgress(items.value,props.hero))
+const wornSets=computed(()=>sets.value.filter(s=>s.count>0))
+const projected=computed(()=>{
+ const selected=item.value
+ if(!selected||selected.owner===props.hero)return items.value
+ return [...items.value.filter(x=>x.id!==selected.id&&!(x.owner===props.hero&&x.slot===selected.slot)),{...selected,owner:props.hero}]
+})
+const projectedSets=computed(()=>setProgress(projected.value,props.hero))
+const setChanges=computed(()=>projectedSets.value.flatMap((s,i)=>s.count===sets.value[i].count?[]:[{...s,before:sets.value[i].count}]))
 const delta=computed(()=>{
- const old=current(slot.value)
  if(!item.value)return []
- return bonus(item.value).map((v,i)=>({i,v,d:v-(old?bonus(old)[i]:0)})).filter(x=>x.v||x.d)
+ const before=equipped(items.value,props.hero)??[0,0,0,0]
+ const after=equipped(projected.value,props.hero)??[0,0,0,0]
+ return bonus(item.value).map((v,i)=>({i,v,d:after[i]-before[i]})).filter(x=>x.v||x.d)
 })
 const label=(x:Gear)=>statNames[primary[x.slot]]+' +'+bonus(x)[primary[x.slot]]/10+'%'
 const wallet=computed(()=>game.value?.wallet??{})
@@ -60,28 +72,43 @@ async function act(action:SmithAction){
     <GildedFrame/>
    </div>
    <button v-for="(name,n) in slots" :key="n" :aria-label="name" :aria-description="current(n)?'Уровень '+current(n)!.level:'Пусто'" :aria-pressed="slot===n" :disabled="busy" @click="change(n)">
-    <GearIcon :slot="n" :tier="current(n)?.tier" :class="{empty:!current(n)}"/>
+    <GearIcon :slot="n" :tier="current(n)?.tier" :set="current(n)?.set" :class="{empty:!current(n)}"/>
     <HeroFlare :value="signature(current(n))"/>
     <b v-if="current(n)" :title="'Уровень '+current(n)!.level">{{current(n)!.level}}</b>
     <span>{{name}}</span>
    </button>
   </div>
   <HeroStats v-if="game" :hero="hero" :game="game"/>
+  <section v-if="wornSets.length" class="worn-sets" aria-label="Активные комплекты">
+   <GearSetCard v-for="s in wornSets" :key="s.id" :id="s.id" :count="s.count"/>
+  </section>
   <template v-if="items.length">
    <button class="auto" :disabled="busy||!items.some(x=>!x.owner)" @click="act({kind:'best',hero})">Автоподбор из свободных вещей</button>
    <div class="hint" aria-live="polite"><span v-if="message" :key="message">{{message}}</span></div>
    <h3>{{slots[slot]}} <small>Свободно · {{options.filter(x=>!x.owner).length}}</small></h3>
    <div v-if="options.length" class="options" :key="slot">
     <button v-for="x in options" :key="x.id" :aria-pressed="item?.id===x.id" :disabled="busy" @click="pick=x.id;message=''">
-     <GearIcon :tier="x.tier" :slot="x.slot"/>
-     <span>{{gearName(x)}} · №{{x.id}}<small>{{label(x)}}</small></span>
+     <GearIcon :tier="x.tier" :slot="x.slot" :set="x.set"/>
+     <span>{{gearName(x)}} · №{{x.id}}<small>{{label(x)}}{{x.set?' · '+gearSets[x.set].name:''}}</small></span>
      <b v-if="x.owner">Надето</b>
     </button>
    </div>
    <div v-if="item" class="detail">
-    <strong>{{tiers[item.tier]}} · ур. {{item.level}} / {{levelCap(item.tier)}}</strong>
-    <div v-for="{i,v,d} in delta" :key="i" class="bonus">{{statNames[i]}} +{{v/10}}%
+    <strong>{{tiers[item.tier]}} · ур. {{item.level}} / {{levelCap(item.tier)}}{{item.set?' · '+gearSets[item.set].name:''}}</strong>
+    <div v-for="{i,v,d} in delta" :key="i" class="bonus">{{statNames[i]}}{{v?" +"+v/10+"%":""}}
      <b v-if="!item.owner&&current(slot)&&d" :class="{loss:d<0}">{{d>0?'+':''}}{{d/10}} п.п.</b>
+    </div>
+    <div v-if="setChanges.length" class="preview-sets">
+     <small>Комплекты после надевания</small>
+     <GearSetCard v-for="s in setChanges" :key="s.id" :id="s.id" :count="s.count"/>
+    </div>
+    <div v-if="!item.set" class="set-choice">
+     <label>Комплект старой вещи<select v-model="attune" :disabled="busy" aria-label="Комплект старой вещи">
+      <option v-for="id in gearSetIds" :key="id" :value="id">{{gearSets[id].name}}</option>
+     </select></label>
+     <GearSetCard :id="attune"/>
+     <button :disabled="busy" @click="act({kind:'attune',id:item.id,set:attune})">Нанести печать · {{gearSets[attune].name}}</button>
+     <small>Бесплатно, один раз. Уровень и редкость сохранятся.</small>
     </div>
     <button class="gold" :disabled="busy" v-if="!item.owner" @click="act({kind:'equip',id:item.id,hero})">{{current(slot)?'Заменить':'Надеть'}}</button>
     <button v-else :disabled="busy" @click="act({kind:'remove',id:item.id})">Снять</button>
@@ -99,7 +126,7 @@ async function act(action:SmithAction){
     </button>
    </div>
    <div v-if="others.length" class="others">
-    <small v-for="x of others" :key="x.id">{{gearName(x)}} · №{{x.id}} · {{roster[x.owner!].name}}</small>
+    <small v-for="x of others" :key="x.id">{{gearName(x)}} · №{{x.id}}{{x.set?' · '+gearSets[x.set].name:''}} · {{roster[x.owner!].name}}</small>
    </div>
   </template>
   <p v-if="!options.length" class="empty-state">{{others.length?'Все вещи этого типа уже надеты.':'В этом слоте пока нет вещей.'}}<template v-if="!game?.forge"> При открытии кузницы ты получишь 100 руды.</template></p>
@@ -128,6 +155,7 @@ async function act(action:SmithAction){
 .empty{opacity:.63;filter:grayscale(.94)}
 .gear .paper [aria-pressed=true] .empty{opacity:.93;filter:sepia(.8)}
 .gear button{width:100%;font-size:14px;padding:8px 5px}
+.worn-sets,.preview-sets,.set-choice{display:grid;gap:6px;margin:9px 0}.set-choice label{display:grid;gap:4px;color:#cbdbee;font-size:12px}.set-choice select{width:100%;min-width:0;background:#102944;color:#ffe7b4;border:1px solid #8b9ba5;border-radius:8px;padding:8px}
 .gear button.auto,.gear button.forge-link{background:linear-gradient(#2b4565,#14253c 60%,#1f3246);border-color:#b49863;color:#ffebb8;font-weight:650;box-shadow:inset 0 0 0 2px #0a1427,inset 0 0 0 3px #c3ae753d}
 .gear .options{display:grid;gap:5px;max-height:172px;overflow:auto;margin:8px 0;scrollbar-width:thin}
 .gear .options button{display:flex;align-items:center;gap:8px;text-align:left;--size:36px;padding:8px}

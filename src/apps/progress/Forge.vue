@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import {computed,onUnmounted,ref} from 'vue'
 import {icon} from '../../modules/inventory/wallet'
-import {roster,slots,primary,nextExtra,tiers,unlock,bonus,statNames,gearName,type Gear} from '../../modules/heroes'
+import {roster,slots,primary,nextExtra,tiers,unlock,bonus,statNames,gearName,gearSets,gearSetIds,type GearSet,type Gear} from '../../modules/heroes'
 import {oreReady,recipe,recipeName,expandPrice,refund,costText,canPay,type SmithAction} from './forge'
 import type {Progress} from './session'
 import GearIcon from './GearIcon.vue'
+import GearSetCard from './GearSetCard.vue'
 const props=defineProps<{progress:Progress,now:()=>number,initialSlot?:number}>()
 const emit=defineEmits<{busy:[value:boolean]}>()
 const game=props.progress.current
@@ -15,7 +16,8 @@ const timer=setInterval(()=>clock.value=props.now(),500)
 onUnmounted(()=>clearInterval(timer))
 const slot=ref(props.initialSlot??0),tier=ref(0),count=ref(1),mode=ref('Ковка'),discard=ref<Gear>()
 const options=[...slots,'Слиток']
-const selected=computed(()=>({slot:slot.value,tier:slot.value===4?0:tier.value,count:count.value}))
+const set=ref<GearSet>('bastion')
+const selected=computed(()=>({slot:slot.value,tier:slot.value===4?0:tier.value,count:count.value,...(slot.value===4?{}:{set:set.value})}))
 const plan=computed(()=>recipe(forge.value?.level??1,selected.value))
 const sample=computed(()=>{
  const id=(forge.value?.last??0)+1
@@ -52,7 +54,7 @@ async function run(action:SmithAction){
     <button :disabled="busy||!ore" @click="run({kind:'mine'})">Собрать · {{ore}}</button>
    </div>
    <div class="plate job" v-if="forge.queue">
-    <GearIcon :slot="forge.queue.slot" :tier="forge.queue.tier"/>
+    <GearIcon :slot="forge.queue.slot" :tier="forge.queue.tier" :set="forge.queue.set"/>
     <div>{{recipeName(forge.queue)}}<small>{{remaining?'Готовится · '+remaining+' с':'Заказ готов'}}</small></div>
     <button :disabled="busy||!!remaining" class="gold" @click="run({kind:'collect'})">Забрать</button>
    </div>
@@ -63,11 +65,11 @@ async function run(action:SmithAction){
    <div class="plate" v-if="mode==='Ковка'">
     <div class="recipes">
      <button v-for="(name,i) in options" :key="i" :aria-pressed="slot===i" @click="slot=i">
-      <GearIcon :slot="i" :tier="i===4?0:tier"/>{{name}}
+      <GearIcon :slot="i" :tier="i===4?0:tier" :set="i===4?undefined:set"/>{{name}}
      </button>
     </div>
     <div class="feature">
-     <GearIcon :slot="slot" :tier="selected.tier"/>
+     <GearIcon :slot="slot" :tier="selected.tier" :set="selected.set"/>
      <div><h3>{{options[slot]}}</h3>
       <small v-if="slot===4">Переплавка руды для повышения редкости</small>
       <small v-else>{{statNames[primary[slot]]}} +{{bonus(sample)[primary[slot]]/10}}%{{tier?' · доп. свойство':''}}</small>
@@ -79,6 +81,12 @@ async function run(action:SmithAction){
      </select></label>
      <label>Количество<select v-model="count"><option v-for="i in 10" :key="i" :value="i">×{{i}}</option></select></label>
     </div>
+    <div v-if="slot!==4" class="set-choice">
+     <label>Комплект<select v-model="set" :disabled="busy" aria-label="Комплект">
+      <option v-for="id in gearSetIds" :key="id" :value="id">{{gearSets[id].name}}</option>
+     </select></label>
+     <GearSetCard :id="set"/>
+    </div>
     <p>{{costText(plan.cost)}}</p>
     <button class="gold" :disabled="busy||!!forge.queue||!canPay(wallet,plan.cost)" @click="run({kind:'craft',...selected})">{{forge.queue?'Кузница занята':(slot===4?'Переплавить':'Выковать')+' ×'+count+' · '+plan.duration/1000+' с'}}</button>
     <small v-if="!canPay(wallet,plan.cost)">Недостаточно ресурсов</small>
@@ -88,8 +96,8 @@ async function run(action:SmithAction){
     <p v-if="!forge.items.length">Вещей пока нет</p>
     <template v-for="item in forge.items" :key="item.id">
      <div class="job">
-      <GearIcon :slot="item.slot" :tier="item.tier"/>
-      <div>{{gearName(item)}} · №{{item.id}}<small>{{tiers[item.tier]}} · {{item.owner?roster[item.owner].name:'+'+costText(refund(item))}}</small></div>
+      <GearIcon :slot="item.slot" :tier="item.tier" :set="item.set"/>
+      <div>{{gearName(item)}} · №{{item.id}}<small>{{tiers[item.tier]}}{{item.set?' · '+gearSets[item.set].name:''}} · {{item.owner?roster[item.owner].name:'+'+costText(refund(item))}}</small></div>
       <button :disabled="busy||!!item.owner" @click="discard=item">{{item.owner?'Надето':'Разобрать'}}</button>
      </div>
      <div v-if="discard?.id===item.id" class="confirm">Вернуть {{costText(refund(item))}}? Вещь исчезнет.
@@ -138,5 +146,6 @@ async function run(action:SmithAction){
 .recipes button[aria-pressed=true]{background:#f7ca6d20;border-color:#ffd57e}
 .selectors label{display:grid;text-align:left;gap:4px;font-size:12px;color:#cfdbeb}
 .selectors select{min-width:0;width:100%;padding:6px}
+.set-choice{display:grid;gap:7px;text-align:left;margin:12px 0 4px}.set-choice label{display:grid;gap:4px;font-size:12px;color:#cfdbeb}.set-choice select{width:100%;min-width:0}
 [role=status],.confirm{color:#a1efc7;margin:9px 0}
 </style>

@@ -1,14 +1,14 @@
-import {assign,bestFree,gearName,levelCap,nextExtra,slots,tiers,unlock,validSlot,validateGear,type Gear,type Id} from '../../modules/heroes'
+import {assign,bestFree,gearName,levelCap,nextExtra,slots,tiers,unlock,validSlot,validateGear,gearSets,isGearSet,type GearSet,type Gear,type Id} from '../../modules/heroes'
 import {credit,pay,type Wallet} from '../../modules/inventory/wallet'
 import type {Party} from './recruit'
 
-export type Recipe={slot:number,tier:number,count:number} // slot 4 smelts ingots
+export type Recipe={slot:number,tier:number,count:number,set?:GearSet} // slot 4 smelts ingots
 type Queue=Recipe&{ready:number}
 export type Forge={level:number,last:number,at:number,mined:number,items:Gear[],queue?:Queue}
 type State={wallet:Wallet,party?:Party,forge?:Forge}
 export type SmithAction={kind:'build'|'mine'|'collect'|'expand'}|({kind:'craft'}&Recipe)|
  {kind:'equip',id:number,hero:Id}|{kind:'best',hero:Id}|
- {kind:'remove'|'salvage'|'improve'|'promote'|'reforge',id:number}
+ {kind:'remove'|'salvage'|'improve'|'promote'|'reforge',id:number}|{kind:'attune',id:number,set:GearSet}
 export const smithKey=(action:SmithAction,at:number)=>'smith/1/'+at+'/'+JSON.stringify(action)
 const natural=(n:number)=>Number.isSafeInteger(n)&&n>=0
 const maxLevel=25
@@ -23,7 +23,8 @@ export const canPay=(wallet:Wallet,cost:Wallet)=>Object.entries(cost).every(([ke
 export const costText=(cost:Wallet)=>[cost.ore&&cost.ore+' руды',cost.gold&&cost.gold+' золота',cost.ingot&&'Слиток ×'+cost.ingot].filter(Boolean).join(' · ')
 export function recipe(level:number,r:Recipe){
  if(!Number.isInteger(r.count)||r.count<1||r.count>10||!Number.isInteger(r.tier)||r.tier<0||
-    r.tier>=tiers.length||unlock[r.tier]>level||!(validSlot(r.slot)||r.slot===4&&r.tier===0))
+    r.tier>=tiers.length||unlock[r.tier]>level||!(validSlot(r.slot)||r.slot===4&&r.tier===0)||
+    r.set!==undefined&&(!isGearSet(r.set)||r.slot===4))
   throw Error('Рецепт недоступен')
  const n=r.slot===4?1:r.tier+1
  const ore=Math.ceil((r.slot===4?60:100*n)*(101-level)/100)*r.count
@@ -31,7 +32,7 @@ export function recipe(level:number,r:Recipe){
 }
 // Pre-release v1 receipts included the old display name for the same slot.
 export const smithInfo=(info:string)=>info.replace(/^Сапоги · /,slots[3]+' · ')
-export const recipeName=(r:Recipe)=>(r.slot===4?'Слиток':slots[r.slot]+' · '+tiers[r.tier])+' ×'+r.count
+export const recipeName=(r:Recipe)=>(r.slot===4?'Слиток':slots[r.slot]+' · '+tiers[r.tier]+(r.set?' · '+gearSets[r.set].name:''))+' ×'+r.count
 export function validateForge(s:State){
  const f=s.forge
  if(f===undefined)return
@@ -65,7 +66,7 @@ export function smith(s:State,a:SmithAction,at:number){
    if(f.queue)throw Error('Кузница занята')
    const plan=recipe(f.level,a)
    cost=plan.cost
-   f.queue={slot:a.slot,tier:a.tier,count:a.count,ready:at+plan.duration}
+   f.queue={slot:a.slot,tier:a.tier,count:a.count,ready:at+plan.duration,...(a.set?{set:a.set}:{})}
    title='Запущено производство';info=recipeName(a);break
   }
   case 'collect':{
@@ -74,7 +75,7 @@ export function smith(s:State,a:SmithAction,at:number){
    if(q.slot===4)amounts={ingot:q.count}
    else for(let i=0;i<q.count;i++){
     const id=++f.last
-    f.items.push({id,slot:q.slot,tier:q.tier,level:1,extra:nextExtra(q.slot,id%4)})
+    f.items.push({id,slot:q.slot,tier:q.tier,level:1,extra:nextExtra(q.slot,id%4),...(q.set?{set:q.set}:{})})
    }
    title='Заказ получен';info=recipeName(q);delete f.queue;break
   }
@@ -101,12 +102,15 @@ export function smith(s:State,a:SmithAction,at:number){
     case 'promote':
      if(item.level!==levelCap(item.tier)||item.tier+1>=tiers.length||unlock[item.tier+1]>f.level)throw Error('Повышение редкости недоступно')
      cost=promotePrice(item);item.tier++;title='Новая редкость · '+tiers[item.tier];break
+    case 'attune':
+     if(item.set!==undefined||!isGearSet(a.set))throw Error('Комплект уже выбран или недоступен')
+     item.set=a.set;title='Печать комплекта · '+gearSets[a.set].name;break
     case 'reforge':
      if(!item.tier)throw Error('Нет дополнительной характеристики')
      cost=reforgePrice;item.extra=nextExtra(item.slot,item.extra);title='Перековка';break
     default:throw Error('Неизвестное действие')
    }
-   info=gearName(item)+' №'+item.id
+   info=gearName(item)+' №'+item.id+(item.set?' · '+gearSets[item.set].name:'')
   }
  }
  const wallet=credit(pay(s.wallet,cost),amounts)

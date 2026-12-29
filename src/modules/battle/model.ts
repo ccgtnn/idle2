@@ -165,7 +165,7 @@ export function validate(p: Input) {
           !catalog[u.id] ||
           [u.power,u.health].some(v=>v!==undefined && (u.id<70 || !Number.isInteger(v) || v<100 || v>2000)) ||
           (u.gear!==undefined && (u.id>=70 || !Array.isArray(u.gear) || u.gear.length!==4 ||
-            ![0,1,2,3].every(i=>Number.isInteger(u.gear![i])&&u.gear![i]>=0&&u.gear![i]<=400))) ||
+            ![0,1,2,3].every(i=>Number.isInteger(u.gear![i])&&u.gear![i]>=0&&u.gear![i]<=500))) ||
           !Number.isSafeInteger(u.level) ||
           u.level < 1 ||
           u.level > cap(u.stars) ||

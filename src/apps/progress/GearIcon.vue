@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {equipmentIcon} from './equipment-art'
-defineProps<{slot:number,tier?:number}>()
+import {gearSets,type GearSet} from '../../modules/heroes'
+defineProps<{slot:number,tier?:number,set?:GearSet}>()
 const shades=['#b4c4cf','#6ee9a2','#69c7ff','#ce8aff','#ffbf52','#f47875']
 </script>
 <template>
@@ -10,6 +11,7 @@ const shades=['#b4c4cf','#6ee9a2','#69c7ff','#ce8aff','#ffbf52','#f47875']
    <u v-for="n in 4" :key="n" class="corner"/>
    <em v-if="(tier??0)>=2" class="jewel top"/>
    <em v-if="(tier??0)>=3" class="jewel bottom"/>
+   <em v-if="set" class="set-mark" :style="{'--set-color':gearSets[set].color}" :title="gearSets[set].name">{{gearSets[set].mark}}</em>
   </template>
  </i>
 </template>
@@ -73,6 +75,7 @@ const shades=['#b4c4cf','#6ee9a2','#69c7ff','#ce8aff','#ffbf52','#f47875']
 .jewel.bottom{bottom:-1px;width:9%}
 .gear-icon[data-tier="4"] .jewel,.gear-icon[data-tier="5"] .jewel{border-color:var(--edge)}
 .gear-icon[data-tier="5"]::before{border-color:#df795b99;box-shadow:inset 0 0 8px #f3422438}
+.set-mark{position:absolute;z-index:4;left:0;bottom:0;min-width:13px;height:13px;padding:0 2px;box-sizing:border-box;display:grid;place-items:center;border-radius:4px;background:#0a182b;color:var(--set-color);border:1px solid var(--set-color);font:700 9px/1 system-ui;pointer-events:none;box-shadow:0 0 3px #000}
 @media(prefers-reduced-motion:no-preference){
  .gear-icon:is([data-tier="4"],[data-tier="5"]) .jewel{
   animation:gemlight 3.6s ease-in-out infinite alternate

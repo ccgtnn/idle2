@@ -33,6 +33,9 @@ export async function forgeFlow(browser,base){
   await check('.vault')
   await page.locator('.recipes [aria-pressed=true]').filter({hasText:'Браслет'}).waitFor()
   await page.getByText('Скорость атаки +1.5%',{exact:true}).waitFor()
+  await page.getByLabel('Комплект',{exact:true}).selectOption('blade')
+  await page.locator('.set-card').getByText('Клинок',{exact:true}).waitFor()
+
   await tap('Выковать ×1 · 8 с')
   await page.locator('.job').waitFor()
   assert.ok(await page.getByRole('button',{name:'Забрать',exact:true}).isDisabled())
@@ -86,6 +89,31 @@ export async function forgeFlow(browser,base){
   await tap('Разобрать');await tap('Отмена')
   await tap('Разобрать');await tap('Подтвердить')
   await page.getByText('Вещей пока нет').waitFor()
+  // A crafted pair activates a real bonus and survives a return to the hero sheet.
+  await page.evaluate(()=>sessionStorage.setItem('offset','86400000'))
+  await page.reload();await enter()
+  await page.getByRole('button',{name:/^Собрать · /}).tap()
+  await tap('Меч')
+  await page.getByLabel('Комплект',{exact:true}).selectOption('blade')
+  await tap('Выковать ×1 · 8 с')
+  await page.evaluate(()=>sessionStorage.setItem('offset','86410000'))
+  await tap('Забрать')
+  await tap('Доспех')
+  await page.getByLabel('Комплект',{exact:true}).selectOption('blade')
+  await tap('Выковать ×1 · 8 с')
+  await page.evaluate(()=>sessionStorage.setItem('offset','86420000'))
+  await tap('Забрать')
+  await back();await tap('Героини')
+  await page.locator('.cards button').first().tap()
+  await tap('Экипировка')
+  await tap('Автоподбор из свободных вещей')
+  const set=page.locator('.worn-sets .set-card')
+  await set.getByText('Клинок',{exact:true}).waitFor()
+  await set.getByText('2/4',{exact:true}).waitFor()
+  assert.equal(await set.locator('.effects .active').count(),1)
+  await page.locator('.gear .parameters').getByText('+6%',{exact:true}).waitFor()
+  await check('.vault')
+
  }finally{await page.close()}
 }
 

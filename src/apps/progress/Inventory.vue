@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import GearIcon from './GearIcon.vue'
-import {gearName,roster,tiers,bonus,statNames,type Gear} from '../../modules/heroes'
+import {gearName,roster,tiers,bonus,statNames,gearSets,type Gear} from '../../modules/heroes'
 import {ref,computed} from 'vue'
 import {catalog,details,grades,groups,owned,icon,type Item,type Wallet} from '../../modules/inventory/wallet'
 import {compact} from './resources'
@@ -40,8 +40,8 @@ const tint=(id:Item)=>({'--tint':colors[details[id][1]]})
  <details v-if="gear?.length&&!group" class="equipment">
   <summary>Экипировка · {{gear.length}}</summary>
   <div v-for="x in gear" :key="x.id">
-   <GearIcon :slot="x.slot" :tier="x.tier"/>
-   <span>{{gearName(x)}} · №{{x.id}}<small>{{tiers[x.tier]}} · {{x.owner?roster[x.owner].name:'Свободно'}}</small>
+   <GearIcon :slot="x.slot" :tier="x.tier" :set="x.set"/>
+   <span>{{gearName(x)}} · №{{x.id}}<small>{{tiers[x.tier]}}{{x.set?' · '+gearSets[x.set].name:''}} · {{x.owner?roster[x.owner].name:'Свободно'}}</small>
     <small v-for="(v,i) in bonus(x)" v-show="v" :key="i">{{statNames[i]}} +{{v/10}}%</small>
    </span>
   </div>
