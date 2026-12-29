@@ -1,4 +1,4 @@
-import {smith,smithKey,type SmithReceipt,type Forge} from '../progress/forge'
+import {smith,smithInfo,smithKey,type SmithReceipt,type Forge} from '../progress/forge'
 import {claimStarter,starterId,starterKey,type StarterReceipt,type StarterState} from '../progress/starter'
 import {win} from './expedition/river'
 import {chooseDestination,routeKey,type Journey,type RouteReceipt,campaignKey,type CampaignReceipt} from '../progress/campaign'
@@ -60,7 +60,7 @@ function verifyHistory({current:s,operations}:Copy){
   if(!Array.isArray(op.result)){
    const r=op.result
    if(r?.type==='smith'){
-    check(r.version===1&&op.signature===smithKey(r.action,r.at)&&same(smith(holding,r.action,r.at),r))
+    check(r.version===1&&op.signature===smithKey(r.action,r.at)&&same(smith(holding,r.action,r.at),{...r,info:smithInfo(r.info)}))
     continue
    }
    if(r?.type==='route'){

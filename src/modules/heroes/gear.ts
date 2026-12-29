@@ -1,7 +1,7 @@
 import {castIds,type Hero} from '../../core/cast'
 import type {GearBonus} from '../../core/combat-stats'
 
-export const slots=['Меч','Доспех','Щит','Сапоги'] as const
+export const slots=['Меч','Доспех','Щит','Браслет'] as const
 export const statNames=['Здоровье','Атака','Защита','Скорость атаки']
 export const tiers=['Обычная','Необычная','Редкая','Эпическая','Легендарная','Мифическая']
 export const unlock=[1,5,10,15,20,25]

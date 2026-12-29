@@ -29,6 +29,8 @@ export function recipe(level:number,r:Recipe){
  const ore=Math.ceil((r.slot===4?60:100*n)*(101-level)/100)*r.count
  return {cost:{ore,gold:200*n*r.count},duration:Math.ceil(8*n*(101-level)/100)*r.count*1000}
 }
+// Pre-release v1 receipts included the old display name for the same slot.
+export const smithInfo=(info:string)=>info.replace(/^Сапоги · /,slots[3]+' · ')
 export const recipeName=(r:Recipe)=>(r.slot===4?'Слиток':slots[r.slot]+' · '+tiers[r.tier])+' ×'+r.count
 export function validateForge(s:State){
  const f=s.forge

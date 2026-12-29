@@ -1,4 +1,4 @@
-import type {SmithReceipt} from './forge'
+import {smithInfo,type SmithReceipt} from './forge'
 import type {StarterReceipt} from './starter'
 import {type RouteReceipt,chapterOf,withinChapter,type CampaignReceipt} from './campaign'
 import type {MeetingReceipt} from './meeting'
@@ -25,7 +25,7 @@ export function entries(ops:RecordOp[]){
    }
   }else if(r.type==='smith'){
    const hero='hero' in r.action?pool[r.action.hero].name:''
-   rows.push({key:id,source:'Кузница',title:r.title,at:r.at,info:[hero,r.info].filter(Boolean).join(' · '),cost:r.cost,amounts:r.amounts})
+   rows.push({key:id,source:'Кузница',title:r.title,at:r.at,info:[hero,smithInfo(r.info)].filter(Boolean).join(' · '),cost:r.cost,amounts:r.amounts})
   }else if(r.type==='starter'){
    rows.push({key:id,source:'Алтарь',title:'Стартовый подарок',info:'Получен один раз',at:r.at,amounts:r.amounts})
   }else if(r.type==='campaign'){

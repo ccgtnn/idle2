@@ -137,3 +137,26 @@ it('replays orders, historical loadouts and actions across restart, refuses tamp
  expect(p.current.value!.wallet.ore).toBeUndefined()
  p.close()
 })
+it('keeps the fourth slot and its speed bonus when reading a legacy forge archive',async()=>{
+ let now=at
+ const p=progress({name:'bracelet-legacy',seed:()=>48998,read:()=>null,now:()=>now})
+ await p.load()
+ try{
+  await p.starter()
+  const hero=(await p.summon('normal',1)).results[0].id
+  await p.smithing({kind:'build'})
+  await p.smithing({...craft,slot:3})
+  now+=5400000
+  await p.smithing({kind:'collect'})
+  await p.smithing({kind:'mine'})
+  await p.smithing({kind:'equip',hero,id:1})
+  await p.smithing({kind:'improve',id:1})
+  const archive=await p.archive()
+  expect(archive).toContain('Браслет · ур. 2 №1')
+  const legacy=archive.replaceAll('Браслет · ','Сапоги · ')
+  const {copy}=await unpack(await pack(legacy),now)
+  expect(copy.current.forge).toEqual(p.current.value!.forge)
+  expect(equipped(copy.current.forge!.items,hero)).toEqual([0,0,0,17])
+  await expect(unpack(await pack(legacy.replace('Сапоги · ур. 2','Сапоги · ур. 3')),now)).rejects.toThrow()
+ }finally{p.close()}
+})
