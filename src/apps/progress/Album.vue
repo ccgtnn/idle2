@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed,ref,nextTick} from 'vue'
-import {album,factions,ranks,photo} from './album'
+import PortraitView from './PortraitView.vue'
+import {album,factions,ranks} from './album'
 import HeroSkills from './HeroSkills.vue'
 import type {Party} from './recruit'
 const props=defineProps<{book?:Party['book']}>()
@@ -27,7 +28,6 @@ function filter(r:typeof ranks[number]){
  rank.value=r
 }
 const showSkills=ref(false),showPhoto=ref(false)
-const alternate=computed(()=>photo(card.value.id))
 const status=computed(()=>{
  const id=card.value.id
  return !id?'Вне призыва':props.book?.[id]?'В коллекции':'Доступна в призывах'
@@ -73,16 +73,14 @@ function swipe(e:TouchEvent){
   </div>
  </dialog>
  <dialog :style="{'--accent':themes[group][0]}" ref="viewer" class="viewer" aria-label="Просмотр героини" @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)">
-  <div class="bar"><span>{{card.faction}} · {{card.rank}} · {{index+1}} / {{deck.length}}</span><button class="switch" :aria-pressed="showSkills" @click="showSkills=!showSkills">{{showSkills?'Арт':'Навыки'}}</button><button aria-label="К альбому" @click="viewer?.close()">✕</button></div>
+  <div class="bar"><span>{{card.faction}} · {{card.rank}} · {{index+1}} / {{deck.length}}</span><button class="switch" :aria-pressed="showSkills" @click="showSkills=!showSkills">{{showSkills?(showPhoto?'Фото':'Арт'):'Навыки'}}</button><button aria-label="К альбому" @click="viewer?.close()">✕</button></div>
   <section v-if="showSkills" :key="card.key" class="skills">
    <HeroSkills :hero="card.id"/>
    <p>{{card.rank==='SSR'?'5 обычных ★ · ур. 150 → 5 красных ★ · ур. 300 → 1–8 особых ✦ · без предела уровня':card.rank==='SR'?'4★ · до уровня 80':'3★ · до уровня 65'}}</p>
    <p>План автобоя · урон и лечение от атаки, щиты от максимума здоровья цели. В защите поселения действуют отдельные умения.</p>
   </section>
   <div v-else class="canvas" @touchstart="start=$event.touches[0].clientX" @touchend="swipe">
-   <img v-if="card.src" :src="showPhoto && alternate || card.src" :alt="card.name">
-   <div v-else><span class="seal">{{card.name[0]}}</span>Иллюстрация готовится</div>
-   <button v-if="alternate" class="variant" @click="showPhoto=!showPhoto">{{showPhoto?'Арт':'Фото'}}</button>
+   <PortraitView :hero="card.id" v-model="showPhoto"/>
   </div>
   <div class="pager">
    <button aria-label="Предыдущая" @click="move(-1)">‹</button>
@@ -122,9 +120,6 @@ h2{text-align:center;font:700 22px Georgia;margin:0;color:color-mix(in srgb,var(
 .skills p{font-size:13px;color:#c2cadb}
 .viewer .bar{color:color-mix(in srgb,var(--accent) 55%,white)}
 .viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;text-align:center;background:#080e19;width:100%}
-.canvas .variant{position:absolute;bottom:6px;right:6px;padding:0 16px;background:#080d1de6;border-color:#b69961;border-radius:24px}
-.canvas{position:relative;min-height:0;touch-action:pan-y pinch-zoom;display:grid;place-items:center;grid-template:100% / 100%}
-.canvas img{width:100%;height:100%;object-fit:contain}
-.canvas .seal{width:140px;margin:0 auto 12px;border:1px solid #ad915c;border-radius:12px}
+.canvas{min-height:0;touch-action:pan-y pinch-zoom}
 .pager{font-size:13px}.pager small{color:#9edccc}
 </style>

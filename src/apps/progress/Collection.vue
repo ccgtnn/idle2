@@ -10,6 +10,7 @@ const emit=defineEmits<{altar:[],inspect:[id:Hero,cards:Hero[]]}>()
 const book=computed(()=>props.game.party?.book)
 const owned=computed(()=>heroes.filter(h=>book.value?.[h]))
 const filter=ref('Все'),query=ref('')
+const emptyBook=computed(()=>filter.value==='Мои'&&!owned.value.length&&!query.value.trim())
 const cards=computed(()=>{
  const q=query.value.trim().toLocaleLowerCase('ru')
  return [...owned.value,...heroes.filter(id=>!book.value?.[id])].filter(id=>{
@@ -30,8 +31,8 @@ const cards=computed(()=>{
    </select>
   </div>
   <div v-if="!cards.length" class="empty">
-   <p>{{filter==='Мои'&&!owned.length?'В коллекции пока нет героинь':'Нет подходящих героинь'}}</p>
-   <button v-if="!owned.length" @click="emit('altar')">К алтарю ›</button>
+   <p>{{emptyBook?'В коллекции пока нет героинь':'Нет подходящих героинь'}}</p>
+   <button v-if="emptyBook" @click="emit('altar')">К алтарю ›</button>
    <button v-else @click="filter='Все';query=''">Сбросить фильтры</button>
   </div>
   <div v-else class="cards">
