@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import {expect,it} from 'vitest'
-import {relicFor,relicLevel} from '../src/core/relics'
+import {relicFor} from '../src/core/relics'
 import {castIds} from '../src/core/cast'
 import {advance,changeRelic,duplicate,start,validate as validateHero,type Progress} from '../src/modules/heroes'
 import {Fight,setup,example,validate} from '../src/modules/battle'
@@ -10,20 +10,23 @@ import {challenge,win} from '../src/apps/game/expedition/river'
 import {arrange,teamOf} from '../src/apps/game/expedition/formation'
 import {pack,unpack} from '../src/apps/game/archive'
 import {save} from '../src/modules/special'
-import {recruit,type Party} from '../src/apps/progress/recruit'
-import type {Wallet} from '../src/modules/inventory/wallet'
-const stage:Progress={level:20,stars:1,breaks:[10]}
+const stage:Progress={level:1,stars:5,breaks:[]}
 const supports=castIds.filter(id=>relicFor(id))
 const battle=(id:number,on:boolean)=>{
  const p={...setup(),teams:[[{
-  id,level:relicLevel,stars:1,...(on?{relic:1 as const}:{})
- }],example([70],35)] as ReturnType<typeof setup>['teams']}
+  id,level:1,stars:5,...(on?{relic:1 as const}:{})
+ }],example([70],10)] as ReturnType<typeof setup>['teams']}
  return new Fight(p,true)
 }
 it('offers five unique relics; awakening once and toggling preserve growth',()=>{
  expect(supports).toEqual(['ssr01','cel','ssr21','ssr31','ssr41'])
  for(const id of supports){
-  expect(()=>changeRelic(id,start(),'awaken')).toThrow()
+  const four={level:80,stars:4,breaks:[10,20,30,40,50,60,70]}
+  validateHero(id,four)
+  expect(()=>changeRelic(id,four,'awaken')).toThrow()
+  expect(()=>validateHero(id,{...four,relic:'stored'})).toThrow()
+  expect(changeRelic(id,duplicate(id,four).hero,'awaken').relic).toBe('equipped')
+  expect(changeRelic(id,{...stage,stars:18},'awaken').relic).toBe('equipped')
   expect(()=>changeRelic(id,stage,'equip')).toThrow()
   const p=changeRelic(id,stage,'awaken')
   expect(p.relic).toBe('equipped')
@@ -39,9 +42,9 @@ it('offers five unique relics; awakening once and toggling preserve growth',()=>
  expect(()=>changeRelic('tiger',stage,'awaken')).toThrow()
  expect(battle(0,true).units[0].atk).toBe(battle(0,false).units[0].atk)
 })
-it('rejects invalid artifact inputs; only supported heroines at the required level',()=>{
+it('rejects invalid artifact inputs; only supported heroines at the required stars',()=>{
  const p=battle(0,true).input,u=p.teams[0][0]!
- for(const invalid of [{...u,id:1},{...u,id:70},{...u,level:19},{...u,relic:2}]){
+ for(const invalid of [{...u,id:1},{...u,id:70},{...u,level:80,stars:4},{...u,relic:2}]){
   expect(()=>validate({...p,teams:[[invalid],p.teams[1]]} as typeof p)).toThrow()
  }
 })
@@ -75,30 +78,20 @@ it('applies the five effects in battle, including the original cap and unchanged
 })
 it('replays relic awakening and historical campaign loadouts through restart and backup, rejects tampering',async()=>{
  const at=1797997320000
- // Find a deterministic seed with a supported SSR in an ordinary 10-pull.
- let seed=0,hero:typeof supports[number]|undefined
- for(;seed<500;seed++){
-  const draft:{wallet:Wallet,party?:Party}={wallet:{ticket_normal:10}}
-  recruit(draft,'normal',10,at,seed)
-  hero=supports.find(id=>draft.party?.book[id])
-  if(hero)break
- }
- expect(hero).toBeDefined()
- const id=hero!
+ // Synthetic rewards and deterministic featured draws exercise the actual receipt chain.
+ const id='ssr01',seed=8533
  const opts={name:'personal-relic',read:()=>null,now:()=>at,seed:()=>seed,win}
  let p=progress(opts)
  const session=await p.load()
- await p.starter();await p.summon('normal',10)
- await expect(p.relic(id,'awaken')).rejects.toThrow()
- // Regular real-life reward supplies the essence for the first breakthrough.
- let rows=p.current.value!.rows
- for(let day=3;day>=0;day--)rows=save(rows,at-day*86400000,{kind:'training',strength:true,pushups:0,squats:0,abs:0})
+ const rows=save([],at,{kind:'training',strength:false,pushups:62500,squats:0,abs:0})
  expect(await session.persist(rows)).toBe('')
+ for(let i=0;i<20;i++){
+  await p.summon(id,1)
+  if(p.current.value!.party!.book[id]?.stars===4)await expect(p.relic(id,'awaken')).rejects.toThrow()
+ }
+ expect(p.current.value!.party!.book[id]).toMatchObject({stars:5,level:1})
  const input=()=>teamOf(p.current.value!.party!.book,arrange(p.current.value!.party!.book))
  await p.victory(1,challenge(1,input(),false))
- while(p.current.value!.party!.book[id]!.level<relicLevel){
-  await p.improve(id,1)
- }
  const wallet=structuredClone(p.current.value!.wallet)
  const before=input()
  await p.relic(id,'awaken')

@@ -1,6 +1,6 @@
 // Personal relic v1: these values are part of recorded battle inputs.
 import {castIds,type Hero} from './cast'
-export const relicLevel=20
+export const relicStars=5
 type Definition={name:string,mark:string,color:string,skills:readonly number[],effect:string,value:number}
 const relics:Partial<Record<Hero,Definition>>={
  ssr01:{name:'Тетива сумерек',mark:'➶',color:'#dbb5ff',skills:[4],effect:'Ульта: за каждую ступень прицеливания +45% атаки вместо +35%.',value:.45},

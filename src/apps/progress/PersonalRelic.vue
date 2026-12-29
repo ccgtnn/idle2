@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import {computed} from 'vue'
-import {relicFor,relicLevel,type RelicAction} from '../../core/relics'
+import {relicFor,relicStars,type RelicAction} from '../../core/relics'
 import type {Id,Progress} from '../../modules/heroes'
 import GildedFrame from './GildedFrame.vue'
 const props=defineProps<{hero:Id,unit?:Progress,busy:boolean,message:string}>()
 const emit=defineEmits<{action:[kind:RelicAction]}>()
 const relic=computed(()=>relicFor(props.hero))
-const locked=computed(()=>(props.unit?.level??0)<relicLevel)
+const locked=computed(()=>(props.unit?.stars??0)<relicStars)
 const active=computed(()=>props.unit?.relic==='equipped')
 const action=computed<RelicAction>(()=>active.value?'remove':props.unit?.relic==='stored'?'equip':'awaken')
 </script>
@@ -15,11 +15,11 @@ const action=computed<RelicAction>(()=>active.value?'remove':props.unit?.relic==
   <GildedFrame/>
   <div class="identity">
    <div class="seal" aria-hidden="true"><div class="ring"/><span>{{relic.mark}}</span></div>
-   <div class="name"><small>Личный артефакт</small><h3>{{relic.name}}</h3><b>{{active?'Пробуждён · надет':unit?.relic?'Хранится':locked?'Откроется на ур. '+relicLevel:'Готов к пробуждению'}}</b></div>
+   <div class="name"><small>Личный артефакт</small><h3>{{relic.name}}</h3><b>{{active?'Пробуждён · надет':unit?.relic?'Хранится':locked?'Откроется на '+relicStars+'★':'Готов к пробуждению'}}</b></div>
   </div>
   <p>{{relic.effect}}</p>
-  <div v-if="locked" class="meter" role="progressbar" aria-label="Уровень пробуждения" :aria-valuenow="unit?.level??0" :aria-valuemin="0" :aria-valuemax="relicLevel">
-   <i :style="{width:(unit?.level??0)/relicLevel*100+'%'}"/><span>Ур. {{unit?.level??0}} / {{relicLevel}}</span>
+  <div v-if="locked" class="meter" role="progressbar" aria-label="Звёзды героини" :aria-valuenow="unit?.stars??0" :aria-valuemin="0" :aria-valuemax="relicStars">
+   <i :style="{width:(unit?.stars??0)/relicStars*100+'%'}"/><span>{{unit?.stars??0}} / {{relicStars}} ★</span>
   </div>
   <button v-else :disabled="busy" @click="emit('action',action)">{{active?'Снять артефакт':action==='equip'?'Надеть артефакт':'Пробудить бесплатно'}}</button>
   <div v-if="message" class="notice" role="status">{{message}}</div>

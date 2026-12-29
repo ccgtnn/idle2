@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Player from './Player.vue'
-import {battleRelic,relicLevel} from '../../core/relics'
+import {battleRelic,relicStars} from '../../core/relics'
 import type {PickSlot} from './model'
 import Beast from './Beast.vue'
 import { album } from '../../core/gallery'
@@ -53,12 +53,12 @@ function choose(i: number, id: number) {
     s = Math.min(old?.stars || 1, id >= 0 ? maxStar(id) : 1)
   team.value[i] = id < 0 ? null : { id, level: Math.min(old?.level || 35, cap(s)), stars: s }
 }
-function checkRelic(p:PickSlot,level=p.level){
- if(level<relicLevel)delete p.relic
+function checkRelic(p:PickSlot){
+ if(p.stars<relicStars)delete p.relic
 }
 function toggleRelic(p:PickSlot){
  if(p.relic)delete p.relic
- else if(p.level>=relicLevel&&battleRelic(p.id))p.relic=1
+ else if(p.stars>=relicStars&&battleRelic(p.id))p.relic=1
 }
 function swap(i: number) {
   const j = (i + 1) % 5
@@ -218,7 +218,6 @@ const outcome = { A: 'Победа А', B: 'Победа Б', draw: 'Ничья'
               min="1"
               :max="cap(p.stars)"
               v-model.number="p.level"
-              @input="checkRelic(p,+($event.target as HTMLInputElement).value)"
             />
             <select
               :aria-label="'Звёзды ' + (i + 1)"
@@ -234,8 +233,8 @@ const outcome = { A: 'Победа А', B: 'Победа Б', draw: 'Ничья'
         <button :aria-label="'Сдвинуть ' + (i + 1)" @click="swap(i)">↓</button>
       </div>
       <div v-for="(p,i) in team" :key="'relic-'+i" class="relic-test">
-        <button v-if="p&&battleRelic(p.id)" :disabled="p.level<relicLevel" :aria-pressed="p.relic===1" :class="{on:p.relic===1}" @click="toggleRelic(p)">
-         {{p.relic===1?'✓':'◇'}} {{battleRelic(p.id)?.name}} · {{p.level<relicLevel?'ур. '+relicLevel:p.relic===1?'надет':'надеть'}}
+        <button v-if="p&&battleRelic(p.id)" :disabled="p.stars<relicStars" :aria-pressed="p.relic===1" :class="{on:p.relic===1}" @click="toggleRelic(p)">
+         {{p.relic===1?'✓':'◇'}} {{battleRelic(p.id)?.name}} · {{p.stars<relicStars?relicStars+'★':p.relic===1?'надет':'надеть'}}
          <small>{{battleRelic(p.id)?.effect}}</small>
         </button>
       </div>
