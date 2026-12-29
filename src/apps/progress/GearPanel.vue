@@ -122,7 +122,6 @@ async function act(action:SmithAction){
 .paper button::before{content:"";position:absolute;inset:1px;z-index:-1;border:solid 19px transparent;border-image:var(--filigree) 35;opacity:.74}
 .paper button::after{content:"";position:absolute;top:39%;left:50%;translate:-50% -50%;width:94%;aspect-ratio:1;background:var(--dial) center/contain no-repeat;z-index:-1;opacity:.32}
 .paper button[aria-pressed=true]::after{opacity:1}
-.gear .paper button>i{border-radius:50%;border-color:var(--tint);background:radial-gradient(color-mix(in srgb,var(--tint) 32%,#1e2135),#040d22);box-shadow:0 0 0 2px #081127,0 0 0 3px #c9ae6880,0 0 14px color-mix(in srgb,var(--tint) 38%,transparent)}
 .gear .paper b{position:absolute;top:3px;right:3px;min-width:19px;height:19px;line-height:17px;font-size:11px;background:#081326;border:1px solid #eed089;border-radius:12px;color:#fff1bb}
 .gear button[aria-pressed=true],.gear .paper button[aria-pressed=true]{border-color:#ffdc89;color:#ffeaab;box-shadow:0 0 11px #ffc14a63,inset 0 0 0 2px #382718,inset 0 0 0 3px #fbbf5dad;background:radial-gradient(ellipse at top,#74522b,#2d2121)}
 .gear .paper button[aria-pressed=true]::before{opacity:1}

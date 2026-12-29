@@ -18,6 +18,13 @@ export async function forgeFlow(browser,base){
   await tap('Героини')
   await page.locator('.cards button').first().tap()
   await tap('Экипировка')
+  const frames=page.locator('.gear .paper .gear-icon')
+  assert.equal(await frames.count(),4)
+  assert.equal(await frames.locator('.corner').count(),16)
+  assert.ok(await frames.evaluateAll(icons=>icons.every(icon=>{
+   const box=icon.getBoundingClientRect(),slot=icon.closest('button').getBoundingClientRect()
+   return Math.abs(box.width-box.height)<1&&box.left>=slot.left&&box.right<=slot.right
+  })))
   const owner=await page.locator('.gear img').getAttribute('alt')
   assert.ok(await page.getByRole('button',{name:'Следующая героиня'}).isDisabled())
   await tap('Браслет')
