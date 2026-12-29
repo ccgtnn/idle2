@@ -96,7 +96,7 @@ onUnmounted(()=>{
     <small v-if="!solo">Новых {{fresh}} · Копий {{items.length-fresh}}</small>
    </div>
    <div :class="solo?'drops solo':'spotlight'">
-    <button :key="selected" class="hero" @click="$emit('select',hit.id)" :aria-label="'В коллекцию · '+card.name">
+    <button :key="selected" class="hero" @click="$emit('select',hit.id)" :aria-label="'К героине · '+card.name">
      <img :src="portrait(hit.id)" alt="">
      <span v-if="card.rank==='SSR'" class="sparks" aria-hidden="true">
       <i v-for="n in 16" :key="n" :style="{left:n*39%97+'%',top:50+n*19%51+'%','--d':n*.04+'s'}">✦</i>

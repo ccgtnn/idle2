@@ -2,16 +2,23 @@
 import {computed,ref} from 'vue'
 import {slots,statNames,tiers,bonus,gearName,roster,worn,levelCap,unlock,nextExtra,primary,type Id,type Gear} from '../../modules/heroes'
 import {costText,canPay,improvePrice,promotePrice,reforgePrice,type SmithAction} from './forge'
+import {icon,catalog} from '../../modules/inventory/wallet'
+import HeroStats from './HeroStats.vue'
 import {portrait} from './album'
 import type {Progress} from './session'
 import GearIcon from './GearIcon.vue'
 const props=defineProps<{progress:Progress,hero:Id}>()
 const game=props.progress.current
 const items=computed(()=>game.value?.forge?.items??[])
-const slot=ref(0),pick=ref<number>(),message=ref(''),busy=ref(false)
-const emit=defineEmits<{busy:[value:boolean]}>()
+const resources=['ore','gold','ingot'] as const
+const slot=defineModel<number>('slot',{required:true})
+const pick=ref<number>(),message=ref(''),busy=ref(false)
+const emit=defineEmits<{busy:[value:boolean],forge:[]}>()
 const current=(n:number)=>worn(items.value,props.hero,n)
-const options=computed(()=>items.value.filter(i=>i.slot===slot.value&&(!i.owner||i.owner===props.hero)))
+const inSlot=computed(()=>items.value.filter(i=>i.slot===slot.value))
+const options=computed(()=>inSlot.value.filter(i=>!i.owner||i.owner===props.hero)
+ .sort((a,b)=>bonus(b)[primary[b.slot]]-bonus(a)[primary[a.slot]]||a.id-b.id))
+const others=computed(()=>inSlot.value.filter(i=>i.owner&&i.owner!==props.hero))
 const item=computed(()=>options.value.find(x=>x.id===pick.value)??current(slot.value)??options.value[0])
 const delta=computed(()=>{
  const old=current(slot.value)
@@ -28,26 +35,40 @@ async function act(action:SmithAction){
  try{
   const result=await props.progress.smithing(action)
   message.value=result.title
-  if(action.kind==='best')pick.value=undefined
+  if(action.kind==='best'){
+   pick.value=undefined
+   if(!current(slot.value))slot.value=items.value.find(x=>x.owner===props.hero)?.slot??slot.value
+  }
  }catch(e){message.value=(e as Error).message}
  finally{busy.value=false;emit('busy',false)}
 }
 </script>
 <template>
  <div class="gear">
+  <div class="resources">
+   <span v-for="id in resources" :key="id" :title="catalog[id][0]" :aria-label="catalog[id][0]+' '+(wallet[id]??0)">
+    <i :style="icon(id)"/>{{(wallet[id]??0).toLocaleString('ru')}}
+   </span>
+  </div>
   <div class="paper">
-   <img :src="portrait(hero)" :alt="roster[hero].name">
-   <button v-for="(name,n) in slots" :key="n" :aria-label="name" :data-active="slot===n" :disabled="busy" @click="change(n)">
+   <div class="portrait">
+    <img :src="portrait(hero)" :alt="roster[hero].name">
+    <strong>Ур. {{game?.party?.book[hero]?.level}}</strong>
+   </div>
+   <button v-for="(name,n) in slots" :key="n" :aria-label="name" :aria-pressed="slot===n" :disabled="busy" @click="change(n)">
     <GearIcon :slot="n" :tier="current(n)?.tier" :class="{empty:!current(n)}"/>
-    {{current(n)?'Ур. '+current(n)!.level:name}}
+    <b v-if="current(n)">Ур. {{current(n)!.level}}</b>
+    <span>{{name}}</span>
    </button>
   </div>
-  <p v-if="!items.length">Снаряжение можно выковать в поселении. Первые 100 руды выдадут в кузнице.</p>
-  <template v-else>
-   <button :disabled="busy" @click="act({kind:'best',hero})">Автоподбор из свободных вещей</button>
-   <p v-if="!options.length">Нет доступных вещей · {{slots[slot]}}</p>
-   <div class="options" v-else>
-    <button v-for="x in options" :key="x.id" :data-active="item?.id===x.id" :disabled="busy" @click="pick=x.id;message=''">
+  <HeroStats v-if="game" :hero="hero" :game="game"/>
+  <template v-if="items.length">
+   <button class="auto" :disabled="busy||!items.some(x=>!x.owner)" @click="act({kind:'best',hero})">Автоподбор из свободных вещей</button>
+   <div class="hint" aria-live="polite">{{message}}</div>
+   <h3>{{slots[slot]}} <small>Свободно · {{options.filter(x=>!x.owner).length}}</small></h3>
+
+   <div v-if="options.length" class="options" :key="slot">
+    <button v-for="x in options" :key="x.id" :aria-pressed="item?.id===x.id" :disabled="busy" @click="pick=x.id;message=''">
      <GearIcon :tier="x.tier" :slot="x.slot"/>
      <span>{{gearName(x)}} · №{{x.id}}<small>{{label(x)}}</small></span>
      <b v-if="x.owner">Надето</b>
@@ -60,7 +81,6 @@ async function act(action:SmithAction){
     </div>
     <button class="gold" :disabled="busy" v-if="!item.owner" @click="act({kind:'equip',id:item.id,hero})">{{current(slot)?'Заменить':'Надеть'}}</button>
     <button v-else :disabled="busy" @click="act({kind:'remove',id:item.id})">Снять</button>
-    <small>Руда {{wallet.ore??0}} · Золото {{wallet.gold??0}} · Слитки {{wallet.ingot??0}}</small>
     <button v-if="canImprove" :disabled="busy||!canPay(wallet,improvePrice(item))" @click="act({kind:'improve',id:item.id})">
      Улучшить · {{label({...item,level:item.level+1})}}<small>{{costText(improvePrice(item))}}</small>
     </button>
@@ -74,25 +94,39 @@ async function act(action:SmithAction){
      Перековать · {{statNames[nextExtra(slot,item.extra)]}}<small>{{costText(reforgePrice)}}</small>
     </button>
    </div>
+   <div v-if="others.length" class="others">
+    <small v-for="x of others" :key="x.id">{{gearName(x)}} · №{{x.id}} · {{roster[x.owner!].name}}</small>
+   </div>
   </template>
-  <div class="hint" aria-live="polite">{{message}}</div>
+  <p v-if="!options.length" class="empty-state">{{others.length?'Все вещи этого типа уже надеты.':'В этом слоте пока нет вещей.'}}<template v-if="!game?.forge"> При открытии кузницы ты получишь 100 руды.</template></p>
+  <button class="forge-link" :disabled="busy" @click="emit('forge')">В кузницу · {{slots[slot]}} ›</button>
  </div>
 </template>
 <style scoped>
-.paper{display:grid;grid-template-columns:24% 1fr 24%;grid-template-rows:1fr 1fr;gap:6px;margin:8px 0 12px}
-.paper img{grid-area:1/2/3/3;height:100%;min-height:0;max-height:192px;width:100%;border-radius:10px;object-fit:cover;object-position:50% 12%;border:1px solid #997a4c}
-.gear .paper button{padding:4px 0;display:grid;place-items:center;font-size:11px;gap:4px;--size:clamp(38px,12vw,58px)}
-.gear button[data-active=true]{border-color:#ffdb84;box-shadow:0 0 9px #ffc14a52;background:#513f35}
-.empty{opacity:.45;filter:grayscale(1)}
-.gear button{width:100%;font-size:13px;padding:9px 5px}
-.gear .options{display:grid;gap:5px;max-height:183px;overflow:auto;margin:10px 0}
-.gear .options button{display:flex;align-items:center;gap:7px;text-align:left;--size:34px}
+.resources,.resources span,h3{display:flex;justify-content:space-between;align-items:center;gap:5px}
+.resources{justify-content:space-evenly;flex-wrap:wrap;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+.resources i{width:23px;height:23px;background-size:500% 500%}
+.paper{display:grid;grid-template-columns:25% 1fr 25%;grid-template-rows:1fr 1fr;gap:8px;margin:11px 0}
+.portrait{grid-area:1/2/3/3;position:relative;border-radius:14px;border:1px solid var(--accent);overflow:hidden}
+.portrait img{position:absolute;inset:0;height:100%;width:100%;object-fit:cover;object-position:50% 16%}
+.portrait strong{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#031026ef 85%);padding:28px 0 7px;text-align:center;font-size:14px}
+.gear .paper button{position:relative;padding:6px 1px;display:grid;place-items:center;font-size:12px;gap:5px;--size:clamp(40px,13vw,62px);letter-spacing:normal}
+.gear .paper b{position:absolute;top:3px;right:3px;padding:2px 5px;font-size:11px;background:#081326e8;border-radius:6px;color:#a1efc4}
+.gear button[aria-pressed=true]{border-color:#ffdb84;box-shadow:0 0 9px #ffc14a52,inset 0 0 0 1px #ffd27e78;background:linear-gradient(#514333,#352a26)}
+.empty{opacity:.48;filter:grayscale(1)}
+.gear button{width:100%;font-size:14px;padding:8px 5px}
+.gear .auto{background:linear-gradient(#38547a,#223852);border-color:#819fc4;color:#e0edff;font-weight:650}
+.gear .options{display:grid;gap:5px;max-height:172px;overflow:auto;margin:8px 0;scrollbar-width:thin}
+.gear .options button{display:flex;align-items:center;gap:8px;text-align:left;--size:36px;padding:7px}
+.gear h3{margin:14px 0 6px;font:700 19px Georgia,serif}
+.gear small{letter-spacing:normal;display:block;color:#bfcee4;font:12px system-ui;margin-top:3px}
 .options span{flex:1}.options b,.bonus b,.hint{color:#91e3bc;font-size:12px}
-.gear small{letter-spacing:normal;display:block;color:#bfcee4;font-size:12px;margin-top:3px}
-.detail{padding:12px 7px;border-radius:10px;background:#06132882}
+.detail{padding:12px;border:1px solid #52627d;border-radius:12px;background:#061328a8}
 .detail button{margin-top:9px}
 .detail .gold{background:linear-gradient(#ffe6aa,#d9ad61);color:#2a1b11}
-.bonus{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-top:4px}
+.bonus{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-top:4px}
 .bonus b.loss{color:#ffad97}
-.hint{margin:7px 0}
+.hint:not(:empty),.others,.empty-state{text-align:center;margin:10px 0}
+.empty-state{color:#c3d6ee;font-size:14px;padding:6px}
+.gear button.forge-link{margin-top:10px}
 </style>

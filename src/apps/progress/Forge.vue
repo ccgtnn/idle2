@@ -5,14 +5,15 @@ import {roster,slots,primary,nextExtra,tiers,unlock,bonus,statNames,gearName,typ
 import {oreReady,recipe,recipeName,expandPrice,refund,costText,canPay,type SmithAction} from './forge'
 import type {Progress} from './session'
 import GearIcon from './GearIcon.vue'
-const props=defineProps<{progress:Progress,now:()=>number}>()
+const props=defineProps<{progress:Progress,now:()=>number,initialSlot?:number}>()
+const emit=defineEmits<{busy:[value:boolean]}>()
 const game=props.progress.current
 const forge=computed(()=>game.value?.forge)
 const wallet=computed(()=>game.value?.wallet??{})
 const busy=ref(false),message=ref(''),clock=ref(props.now())
 const timer=setInterval(()=>clock.value=props.now(),500)
 onUnmounted(()=>clearInterval(timer))
-const slot=ref(0),tier=ref(0),count=ref(1),mode=ref('Ковка'),discard=ref<Gear>()
+const slot=ref(props.initialSlot??0),tier=ref(0),count=ref(1),mode=ref('Ковка'),discard=ref<Gear>()
 const options=[...slots,'Слиток']
 const selected=computed(()=>({slot:slot.value,tier:slot.value===4?0:tier.value,count:count.value}))
 const plan=computed(()=>recipe(forge.value?.level??1,selected.value))
@@ -25,14 +26,14 @@ const remaining=computed(()=>Math.max(0,Math.ceil(((forge.value?.queue?.ready??0
 const next=computed(()=>unlock.findIndex(n=>n>(forge.value?.level??1)))
 async function run(action:SmithAction){
  if(busy.value)return
- busy.value=true
+ busy.value=true;emit('busy',true)
  try{
   const r=await props.progress.smithing(action)
   message.value=[r.title,r.info].filter(Boolean).join(' · ')
   discard.value=undefined
   clock.value=props.now()
  }catch(e){message.value=(e as Error).message}
- finally{busy.value=false}
+ finally{busy.value=false;emit('busy',false)}
 }
 </script>
 <template>
