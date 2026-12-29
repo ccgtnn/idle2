@@ -1,5 +1,5 @@
 import {expect,test} from 'vitest'
-import {album as all,catalog,factions,portrait} from '../src/apps/progress/album'
+import {album as all,catalog,factions,portrait,photo} from '../src/apps/progress/album'
 import {pool} from '../src/core/cast'
 
 test('SSR catalog numbers, factions and playable portraits',()=>{
@@ -58,4 +58,10 @@ test('all 70 stable game IDs agree with portraits, skill kits and combat identit
   expect(roster[c.id].combatRole).toBe(units[index][1])
   expect(portrait(c.id)).toBe(c.src)
  }
+})
+
+test('each heroine has a distinct second portrait',()=>{
+ const variants=all.map(c=>photo(c.id))
+ expect(variants.every(Boolean)).toBe(true)
+ expect(new Set([...variants,...all.map(c=>c.src)]).size).toBe(140)
 })

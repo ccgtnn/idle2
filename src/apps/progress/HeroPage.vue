@@ -2,7 +2,8 @@
 import {computed,onMounted,ref} from 'vue'
 import {roster,maxStars,ceiling,starLabel,type Id} from '../../modules/heroes'
 import {pool} from '../../modules/summon'
-import {portrait} from './album'
+import PortraitView from './PortraitView.vue'
+import {portrait,photo} from './album'
 import type {Progress} from './session'
 import type {Game} from './settle'
 import Forge from './Forge.vue'
@@ -23,6 +24,15 @@ const slot=ref(pieces?.find(x=>x.owner===hero.value)?.slot??pieces?.find(x=>!x.o
 const direction=ref(0)
 const heading=ref<HTMLElement>(),art=ref<HTMLDialogElement>(),busy=ref(false)
 const info=computed(()=>roster[hero.value])
+const photos=ref(new Set<Id>())
+const selected=computed({
+ get:()=>photos.value.has(hero.value),
+ set:(enabled:boolean)=>{
+  if(enabled && photo(hero.value))photos.value.add(hero.value)
+  else photos.value.delete(hero.value)
+ }
+})
+const picture=computed(()=>selected.value ? photo(hero.value) ?? portrait(hero.value) : portrait(hero.value))
 const unit=computed(()=>props.game.party?.book[hero.value])
 const nextCap=computed(()=>ceiling((unit.value?.stars??0)+1))
 const deck=computed(()=>tab.value==='Экипировка'?props.cards.filter(id=>props.game.party?.book[id]):props.cards)
@@ -84,15 +94,16 @@ onMounted(()=>heading.value?.focus({preventScroll:true}))
    <Forge v-if="smith" :progress="progress" :now="now" :initial-slot="slot" @busy="lock"/>
    <template v-else-if="tab==='Героиня'">
     <button class="portrait" :aria-label="'Открыть портрет · '+info.name" @click="art?.showModal()">
-     <img :src="portrait(hero)" alt="">
+     <img :src="picture" alt="">
      <GildedFrame/>
      <HeroFlare v-if="unit" :value="unit.level+'-'+unit.breaks.length"/>
      <span class="rank">{{info.rarity}}</span>
      <svg class="expand" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 10V5H10M14 5H19V10M19 14V19H14M10 19H5V14"/></svg>
      <span class="caption"><strong>{{pool[hero].faction}}</strong>{{info.kind}} · {{info.role}}</span>
     </button>
-    <dialog ref="art" class="full-art" :aria-label="info.name" @click="art?.close()">
-     <img :src="portrait(hero)" :alt="info.name">
+    <dialog ref="art" class="full-art" :aria-label="info.name" @click="art?.close()"
+     @keydown.left.stop.prevent="selected=false" @keydown.right.stop.prevent="selected=true">
+     <PortraitView :hero="hero" v-model="selected"/>
      <button aria-label="Закрыть портрет">✕</button>
     </dialog>
     <template v-if="unit">
@@ -161,10 +172,9 @@ onMounted(()=>heading.value?.focus({preventScroll:true}))
 .caption{position:absolute;inset:auto 12px 12px;color:#f3f6ff;font-size:14px;text-shadow:0 1px 4px #02051a}
 .caption strong{font:700 clamp(17px,5vw,21px)/1.35 Georgia,serif;color:color-mix(in srgb,var(--accent) 80%,white)}
 .caption strong::before,.caption strong::after{flex-basis:36px;filter:drop-shadow(0 1px 2px #000)}
-.full-art{background:#050a16;padding:0;border:0;width:min(100%,620px);max-width:100%;max-height:100dvh}
+.full-art{background:#050a16;padding:0;border:0;width:min(100%,620px);max-width:100%;max-height:100dvh;box-sizing:border-box;height:100dvh;padding-bottom:max(8px,env(safe-area-inset-bottom))}
 .full-art::backdrop{background:#040914f5}
-.full-art img{display:block;width:100%;height:100dvh;object-fit:contain}
-.full-art button{position:absolute;right:10px;top:max(10px,env(safe-area-inset-top));width:44px}
+.full-art > button{position:absolute;right:10px;top:max(10px,env(safe-area-inset-top));width:44px}
 .note,.preview{text-align:center}
 .note{color:#b9cce0;font-size:13px;margin:6px 0}
 .preview button{width:100%}
