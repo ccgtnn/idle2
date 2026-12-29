@@ -1,10 +1,11 @@
+import type {Forge} from './forge'
 import type { Input } from '../../modules/battle'
 import type { Wallet } from '../../modules/inventory/wallet'
 import type { Party } from './recruit'
 export type CampaignReceipt = {
   type:'campaign';version:1;stage:number;at:number;input:Input;amounts:Wallet
 }
-export type CampaignState=Journey&{party?:Party,wallet:Wallet,maxReachedChapter:number}
+export type CampaignState=Journey&{forge?:Forge,party?:Party,wallet:Wallet,maxReachedChapter:number}
 export type CampaignWin=(s:CampaignState,stage:number,input:Input,at:number)=>CampaignReceipt
 export const campaignKey=(stage:number)=>'campaign/1/'+stage
 

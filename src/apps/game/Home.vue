@@ -23,6 +23,8 @@ import {pending} from '../progress/house'
 import Meeting from './Meeting.vue'
 import {cel} from '../../modules/summon/art'
 import {portrait} from '../progress/album'
+import Forge from '../progress/Forge.vue'
+import {gearArt} from '../progress/gear-art'
 import House from "../House.vue"
 import type {Progress} from "../progress/session"
 const props=defineProps<{progress:Progress,now:()=>number,away?:number}>()
@@ -41,7 +43,7 @@ const emit=defineEmits<{open:[],crew:[name:'Алтарь'|'Героини'],stoc
 const resources=['gold','xp','essence','crystals'] as const
 const tabs=[[house,'Поселение'],[heroes,'Героини'],[planet,'Поход'],[map,'Окрестности'],[backpack,'Инвентарь']]
 const tools=[[events,'События'],[mail,'Уведомления'],[quests,'Задания'],[settings,'Настройки']]
-const buildings=[[house,'Главный дом'],[research,'Исследования'],[tavern,'Таверна'],[backpack,'Склад'],[summon,'Алтарь'],[map,'Огород']]
+const buildings=[[house,'Главный дом'],[gearArt,'Кузница'],[research,'Исследования'],[tavern,'Таверна'],[backpack,'Склад'],[summon,'Алтарь'],[map,'Огород']]
 const notes:Record<string,string>={'Таверна':'Место для встреч с героинями.','Исследования':'Исследования поселения.','Огород':'Здесь можно будет выращивать урожай.','Настройки':'Полный архив игры доступен в запасах.','События':'Сейчас нет активных событий.','Задания':'Запиши дело в Pip-Boy, чтобы получить награду.'}
 const page=ref(''),visible=ref(true)
 function go(n:string){
@@ -73,7 +75,8 @@ function go(n:string){
  <template v-else>
  <div class="bar"><button aria-label="Назад" @click="page=buildings.some(a=>a[1]===page)?'Поселение':''">‹</button>{{page}}</div>
  <div id="content">
- <template v-if="page==='Поселение'"><button class="line" v-for="[src,n] of buildings" :key="n" @click="go(n)"><img :src="src" alt="">{{n}}<small v-if="n===buildings[0][1]">{{progress.current.value?.house?'Ур. '+progress.current.value.house.level:'Построить'}}</small></button></template>
+ <template v-if="page==='Поселение'"><button class="line" v-for="[src,n] of buildings" :key="n" @click="go(n)"><img :src="src" alt="">{{n}}<small v-if="n==='Кузница'">{{progress.current.value?.forge?'Ур. '+progress.current.value.forge.level:'Открыть'}}</small><small v-if="n===buildings[0][1]">{{progress.current.value?.house?'Ур. '+progress.current.value.house.level:'Построить'}}</small></button></template>
+ <Forge v-else-if="page==='Кузница'" :progress="progress" :now="now"/>
  <Notifications v-else-if="page==='Уведомления'" :progress="progress" @altar="emit('crew','Алтарь')"/>
  <House v-else-if="page===buildings[0][1]" :progress="progress" :now="now" :image="house" :away="away"/>
  <template v-else><p>{{notes[page]}}</p>

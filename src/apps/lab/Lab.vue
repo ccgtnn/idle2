@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import House from "../House.vue"
-const house=ref(false)
+import Forge from '../progress/Forge.vue'
+const house=ref(false),forge=ref(false)
 import {ref,shallowRef} from 'vue'
 import {calendarDate,clock,minute} from '../../core/time'
 import {progress} from '../progress/session'
@@ -37,18 +38,18 @@ function reset(){
 </script>
 <template>
  <section>
-  <House v-if="house" :progress="profile" :now="now"/><div v-show="!house"><Shell :key="epoch" :today="calendarDate(time)" :now="now" :progress="profile" :extra="{title:'Развитие',panel:Preview}" /></div>
+  <Forge v-if="forge" :key="epoch" :progress="profile" :now="now"/><House v-else-if="house" :progress="profile" :now="now"/><div v-show="!house&&!forge"><Shell :key="epoch" :today="calendarDate(time)" :now="now" :progress="profile" :extra="{title:'Развитие',panel:Preview}" /></div>
  </section>
  <nav aria-label="Лаборатория">
-  <button @click="house=!house">{{house?"Лес":"Дом"}}</button><span>{{clock(time)}}</span>
+  <button @click="forge=!forge;house=false">{{forge?"Лес":"Кузница"}}</button><button @click="house=!house;forge=false">{{house?"Лес":"Дом"}}</button><span>{{clock(time)}}</span>
   <button @click="chapter++">Гл. {{chapter}} +</button>
   <button @click="advance">+1 час</button>
   <button @click="reset">Сброс</button>
  </nav>
 </template>
 <style scoped>
-section{height:calc(100dvh - 52px);overflow:auto;--scene-height:calc(100dvh - 52px)}
+section{position:relative;height:calc(100dvh - 52px);overflow:auto;--scene-height:calc(100dvh - 52px)}
 section :deep(main){height:var(--scene-height);min-height:0}
-nav{margin:0;padding:4px 8px;font-size:13px}
-nav button{flex:0 0 auto}
+nav{margin:0;padding:4px 5px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:2px;overflow:auto}
+nav button{flex:0 0 auto;font-size:12px;padding:8px 4px}
 </style>

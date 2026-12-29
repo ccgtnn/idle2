@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import {computed,onUnmounted,ref} from 'vue'
-import {action,cap,maxStars,starColor,starLabel,stats,type Id} from '../../modules/heroes'
+import {action,cap,maxStars,starColor,starLabel,type Id} from '../../modules/heroes'
 import {catalog,icon,type Item} from '../../modules/inventory/wallet'
 import {preview,quantities,type Quantity} from './training'
 import type {Progress} from './session'
+import HeroStats from './HeroStats.vue'
 import type {Game} from './settle'
 
 const props=defineProps<{hero:Id,game:Game,progress:Progress}>()
@@ -14,7 +15,6 @@ const busy=ref(false),cooling=ref(false),message=ref(''),error=ref('')
 let unlock:ReturnType<typeof setTimeout>|undefined
 onUnmounted(()=>clearTimeout(unlock))
 const step=computed(()=>preview(props.hero,unit.value,props.game.maxReachedChapter,props.game.wallet,quantity.value))
-const future=computed(()=>step.value?.kind==='level'?stats(props.hero,step.value.next):undefined)
 const price=computed(()=>Object.entries(step.value?.cost??{}).map(([key,n])=>{
  const id=key as Item,have=props.game.wallet[id]??0
  return {id,n,have,missing:Math.max(0,n-have)}
@@ -42,12 +42,7 @@ async function improve(){
 <template>
  <div class="upgrade">
   <strong><span :style="{color:starColor(unit.stars)}">{{starLabel(unit.stars)}}</span> · Ур. {{unit.level}} / {{cap(unit)===Infinity?'∞':cap(unit)}}</strong>
-  <dl>
-   <div v-for="(n,i) in stats(hero,unit)" :key="i">
-    <dt>{{['Здоровье','Атака','Защита','Скорость атаки'][i]}}</dt>
-    <dd>{{n.toLocaleString('ru')}} <em v-if="future && future[i] !== n">→ {{future[i].toLocaleString('ru')}}</em></dd>
-   </div>
-  </dl>
+  <HeroStats :hero="hero" :game="game" :next="step?.kind==='level'?step.next:undefined"/>
   <template v-if="step">
    <div v-if="step.kind==='level'" class="quantities" role="group" aria-label="Сколько уровней повысить">
     <button v-for="n in quantities" :key="n" :disabled="busy" :aria-pressed="quantity===n" @click="choose(n)">{{n==='max'?'Макс':'×'+n}}</button>
@@ -68,10 +63,7 @@ async function improve(){
 </template>
 <style scoped>
 .upgrade{text-align:center;overflow-wrap:anywhere}
-dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;background:#0c192cad;padding:9px;border-radius:10px}
-dt{font-size:13px;color:#bbccdf}
-dd{margin:0;color:#fff6da;font-weight:700}
-em,[role=status]{font-style:normal;color:#91ebc8}
+[role=status]{font-style:normal;color:#91ebc8}
 .quantities{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .upgrade button{min-height:44px;color:#ffe8af;border:1px solid #786345;background:#162f43;border-radius:11px;padding:4px}
 .quantities button[aria-pressed=true]{background:linear-gradient(#ffe7a0,#c29650);color:#281b0f;font-weight:bold}

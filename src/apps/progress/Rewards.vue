@@ -1,21 +1,44 @@
 <script setup lang="ts">
 import './vault.css'
 import {backpack} from '../art'
-import {computed,ref,watch,onUnmounted} from 'vue'
+import {computed,ref,watch,nextTick,onUnmounted} from 'vue'
 import type {Progress} from './session'
 import {credit,catalog,type Item,type Wallet} from '../../modules/inventory/wallet'
 import Altar from './Altar.vue'
+import HeroPage from './HeroPage.vue'
 import Collection from './Collection.vue'
 import type {Source} from './recruit'
-import type {Hero,featured} from '../../modules/summon'
+import {heroes,type Hero,type featured} from '../../modules/summon'
 import Inventory from './Inventory.vue'
 import Ledger from './Ledger.vue'
 import Loot from './Loot.vue'
-const props=defineProps<{progress:Progress,inside:boolean}>()
+const props=defineProps<{progress:Progress,inside:boolean,now:()=>number}>()
 const {current,reward,warning}=props.progress
 const panel=ref<HTMLDialogElement>()
 const page=ref('Предметы'),focus=ref<Item>(),historyItem=ref<Item>(),session=ref(0)
 const party=ref(false),source=ref<Source>('normal'),hero=ref<Hero>(),busy=ref(false)
+const order=ref<Hero[]>([]),profile=ref<InstanceType<typeof HeroPage>>()
+let scroll=0,opener:HTMLElement|undefined
+function inspect(id:Hero,cards?:Hero[]){
+ scroll=panel.value?.scrollTop??0
+ opener=document.activeElement instanceof HTMLElement?document.activeElement:undefined
+ order.value=cards??heroes.filter(h=>current.value?.party?.book[h])
+ hero.value=id
+ top()
+}
+function top(){
+ if(panel.value)panel.value.scrollTop=0
+}
+async function leave(){
+ hero.value=undefined
+ await nextTick()
+ if(panel.value)panel.value.scrollTop=scroll
+ opener?.focus({preventScroll:true})
+}
+function cancel(e:Event){
+ if(busy.value||hero.value)e.preventDefault()
+ if(!busy.value)profile.value?.back()
+}
 const target=ref<typeof featured[number]>('cel')
 watch(()=>current.value?.generation,()=>{target.value='cel'})
 function crew(name:string,id?:Item){
@@ -23,7 +46,6 @@ function crew(name:string,id?:Item){
  const w=current.value?.wallet
  source.value=id==='chest_sr'||id==='chest_ssr'?id:id==='ticket_gold'?target.value:id?'normal':
   w?.ticket_normal?'normal':w?.ticket_gold?target.value:w?.chest_ssr?'chest_ssr':w?.chest_sr?'chest_sr':'normal'
- hero.value=undefined
  switchTo(name)
  if(!panel.value?.open)panel.value?.showModal()
 }
@@ -32,14 +54,14 @@ function open(id?:Item){
  session.value++
  focus.value=id
  historyItem.value=undefined
- page.value='Предметы'
+ switchTo('Предметы')
  panel.value?.showModal()
- if(panel.value)panel.value.scrollTop=0
 }
 function switchTo(name:string,item?:Item){
+ hero.value=undefined
  page.value=name
  historyItem.value=item
- if(panel.value)panel.value.scrollTop=0
+ top()
 }
 defineExpose({open,crew})
 const total=computed(()=>reward.value.reduce<Wallet>((sum,r)=>credit(sum,r.amounts),{}))
@@ -62,20 +84,22 @@ onUnmounted(()=>clearTimeout(timer))
    <div v-if="prizes" class="bonus">{{prizes}}</div>
   </div>
  </Transition>
- <dialog class="vault" ref="panel" @close="page='Предметы'" :aria-label="party?'Героини':'Инвентарь'" @cancel="busy&&$event.preventDefault()">
-  <header><div><h2>{{party?'Героини':'Инвентарь'}}</h2><button :disabled="busy" @click="panel?.close()" aria-label="Закрыть">✕</button></div>
+ <dialog class="vault" ref="panel" @close="switchTo('Предметы');opener=undefined" :aria-label="party?'Героини':'Инвентарь'" @cancel="cancel">
+  <header v-show="!hero"><div><h2>{{party?'Героини':'Инвентарь'}}</h2><button :disabled="busy" @click="panel?.close()" aria-label="Закрыть">✕</button></div>
    <nav><button  :disabled="busy" v-for="n of (party?['Героини','Алтарь','История']:$slots.default?['Предметы','История','Архив']:['Предметы','История'])" :key="n"
     :aria-pressed="page===n" @click="switchTo(n)">{{n}}</button></nav>
   </header>
-  <div class="vault-body">
+  <HeroPage v-if="hero&&current" ref="profile" :now="now" :initial="hero" :cards="order" :game="current" :progress="progress" :from-altar="page==='Алтарь'"
+   @busy="busy=$event" @top="top" @back="leave" @close="panel?.close()" @altar="switchTo('Алтарь')"/>
+  <div v-show="!hero" class="vault-body">
   <p v-if="warning" role="alert">{{warning}}</p>
   <template v-if="current">
    <KeepAlive v-if="party && page!=='Предметы'">
-    <Altar v-if="page==='Алтарь'" :progress="progress" v-model:source="source" v-model:focus="target"
-      @top="panel && (panel.scrollTop=0)" @busy="busy=$event" @select="hero=$event;switchTo('Героини')"/>
+    <Altar v-if="page==='Алтарь'&&!hero" :progress="progress" v-model:source="source" v-model:focus="target"
+      @top="top" @busy="busy=$event" @select="inspect($event)"/>
    </KeepAlive>
-   <Collection :progress="progress" @busy="busy=$event" v-if="page==='Героини'" :game="current" :focus="hero" @altar="switchTo('Алтарь')"/>
-   <div v-show="page==='Предметы'"><Inventory @use="crew('Алтарь',$event)" :key="session" :wallet="current.wallet" :focus="focus" @history="switchTo('История',$event)"/></div>
+   <Collection v-if="page==='Героини'" :game="current" @inspect="inspect" @altar="switchTo('Алтарь')"/>
+   <div v-show="page==='Предметы'"><Inventory :gear="current.forge?.items" @use="crew('Алтарь',$event)" :key="session" :wallet="current.wallet" :focus="focus" @history="switchTo('История',$event)"/></div>
    <Ledger :altar="party" v-if="page==='История'" :progress="progress" :item="historyItem"/>
    <div class="gilt archive" v-show="page==='Архив'"><slot/></div>
   </template>

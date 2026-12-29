@@ -21,7 +21,7 @@ function home(){inside.value=false}
  <div v-if="session" v-show="inside">
   <DiaryScreen :session="session" :today="today" :now="now" :home="home" :backup="backup" :extra="extra"/>
  </div>
- <Rewards ref="stock" :progress="progress" :inside="inside||!!homeView" >
+ <Rewards ref="stock" :now="now" :progress="progress" :inside="inside||!!homeView" >
   <component v-if="transfer" :is="transfer"/>
  </Rewards>
 </template>

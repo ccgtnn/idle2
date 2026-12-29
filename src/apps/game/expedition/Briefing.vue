@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { portrait } from '../../../core/gallery'
-import { roster, starColor, starLabel } from '../../../modules/heroes'
+import { type Gear, roster, starColor, starLabel } from '../../../modules/heroes'
 import { catalog, example } from '../../../modules/battle'
 import Loot from '../../progress/Loot.vue'
 import { strength, teamOf, encounters, type Book, type Formation } from './formation'
 import { chapterSize, firstActEnd } from '../../progress/campaign'
 import type { point } from './river'
 
-const props=defineProps<{slots:Formation,book:Book,mission?:ReturnType<typeof point>,cleared:number}>()
+const props=defineProps<{items?:Gear[],slots:Formation,book:Book,mission?:ReturnType<typeof point>,cleared:number}>()
 defineEmits<{edit:[slot?:number]}>()
 const encounter=defineModel<number>('encounter',{required:true})
-const ally=computed(()=>strength(teamOf(props.book,props.slots)))
+const ally=computed(()=>strength(teamOf(props.book,props.slots,props.items)))
 const enemy=computed(()=>{
   const foe=encounters[encounter.value]
   return strength(props.mission?.enemies ?? example(foe.ids,foe.level))
