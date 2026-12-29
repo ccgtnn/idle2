@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import {expect,it} from 'vitest'
 import {smith,oreReady,recipe,validateForge,type Forge} from '../src/apps/progress/forge'
-import {equipped,bonus,start,stats,worn,levelCap,unlock,type Gear} from '../src/modules/heroes'
+import {equipped,bonus,start,stats,worn,levelCap,unlock,nextExtra,setProgress,loadoutBonus,bestFree,type GearSet,type Gear} from '../src/modules/heroes'
 import {initial} from '../src/modules/summon'
 import {Unit,validate} from '../src/modules/battle'
 import {progress} from '../src/apps/progress/session'
@@ -158,5 +158,111 @@ it('keeps the fourth slot and its speed bonus when reading a legacy forge archiv
   expect(copy.current.forge).toEqual(p.current.value!.forge)
   expect(equipped(copy.current.forge!.items,hero)).toEqual([0,0,0,17])
   await expect(unpack(await pack(legacy.replace('Сапоги · ур. 2','Сапоги · ур. 3')),now)).rejects.toThrow()
+ }finally{p.close()}
+})
+
+it('activates cumulative two- and four-piece bonuses only for distinct equipped slots',()=>{
+ const items:Gear[]=[0,1,2,3].map(slot=>({slot,id:slot+1,tier:0,level:1,extra:nextExtra(slot,0),set:'blade',owner:'cel'}))
+ expect(equipped(items.slice(0,1),'cel')).toEqual([0,30,0,0])
+ expect(equipped(items.slice(0,2),'cel')).toEqual([0,60,30,0])
+ expect(equipped(items.slice(0,3),'cel')).toEqual([30,60,30,0])
+ expect(equipped(items,'cel')).toEqual([30,110,30,15])
+ expect(equipped(items,'tiger')).toBeUndefined()
+ items[2].set='storm';items[3].set='storm'
+ expect(equipped(items,'cel')).toEqual([30,60,30,30])
+ items[3].owner='tiger'
+ expect(equipped(items,'cel')).toEqual([30,60,30,0])
+ expect(setProgress(items,'cel')).toEqual([{id:'bastion',count:0},{id:'blade',count:2},{id:'storm',count:1}])
+ // A duplicate slot cannot activate a threshold even in a preview/draft loadout.
+ expect(loadoutBonus([items[0],{...items[0],id:5}])).toEqual([0,60,0,0])
+})
+
+it('crafts a chosen set without a price change, and attunes legacy equipment once',()=>{
+ const s=build()
+ const chosen={...craft,set:'blade'} as const
+ expect(recipe(1,chosen)).toEqual(recipe(1,craft))
+ expect(()=>recipe(1,{...chosen,slot:4})).toThrow()
+ expect(()=>recipe(1,{...chosen,set:'bad' as GearSet})).toThrow()
+ s.wallet.ore=1000
+ smith(s,craft,at)
+ let t=s.forge!.queue!.ready
+ smith(s,{kind:'collect'},t)
+ expect(s.forge!.items[0].set).toBeUndefined()
+ smith(s,{...chosen,slot:1},t)
+ expect(s.forge!.queue!.set).toBe('blade')
+ t=s.forge!.queue!.ready
+ smith(s,{kind:'collect'},t)
+ expect(s.forge!.items[1].set).toBe('blade')
+ const before=structuredClone(s.wallet)
+ const old=structuredClone(s.forge!.items[0])
+ const receipt=smith(s,{kind:'attune',id:1,set:'blade'},t)
+ expect(receipt.amounts).toEqual({});expect(receipt.cost).toEqual({})
+ expect(s.wallet).toEqual(before)
+ expect(s.forge!.items[0]).toEqual({...old,set:'blade'})
+ const copy=structuredClone(s)
+ expect(()=>smith(s,{kind:'attune',id:1,set:'storm'},t)).toThrow()
+ expect(()=>smith(s,{kind:'attune',id:2,set:'storm'},t)).toThrow()
+ expect(s).toEqual(copy)
+ expect(()=>validateForge({...s,forge:{...s.forge!,items:[{...old,set:'bad' as GearSet}]}})).toThrow()
+})
+
+it('auto-selects with set bonuses and never takes someone else’s equipment',()=>{
+ const items:Gear[]=[0,1,2,3].map(slot=>({slot,id:slot+1,tier:0,level:1,extra:nextExtra(slot,0),owner:'cel',set:'blade'}))
+ // A stronger single item would break the four-piece attack bonus.
+ items.push({...items[0],id:5,level:2,owner:undefined,set:'storm'})
+ items.push({...items[1],id:6,level:5,owner:'tiger',set:'blade'})
+ expect(bestFree(items,'cel')).toBe(0)
+ expect(worn(items,'cel',0)?.id).toBe(1)
+ // A genuine upgrade from the same set remains worthwhile.
+ items.push({...items[0],id:7,level:2,owner:undefined})
+ expect(bestFree(items,'cel')).toBe(1)
+ expect(worn(items,'cel',0)?.id).toBe(7)
+ expect(worn(items,'tiger',1)?.id).toBe(6)
+})
+
+it('includes maximum set bonuses exactly once in squad power, stats and the battle input',()=>{
+ const book={cel:start()}
+ const items:Gear[]=[0,1,2,3].map(slot=>({slot,id:slot+1,tier:5,level:30,extra:slot===0?0:1,owner:'cel',set:'blade'}))
+ const team=teamOf(book,['cel',null,null,null,null],items)
+ expect(team[0]!.gear![1]).toBe(466)
+ const input=challenge(1,team,false)
+ expect(()=>validate(input)).not.toThrow()
+ const unit=new Unit(team[0]!,0,0)
+ expect([unit.max,unit.atk,unit.def,unit.speed]).toEqual(stats('cel',start(),equipped(items,'cel')))
+ expect(strength(team)).toBeGreaterThan(strength(teamOf(book,['cel',null,null,null,null],items.map(({set,...x})=>x))))
+ input.teams[0][0]!.gear![1]=501
+ expect(()=>validate(input)).toThrow()
+})
+
+it('replays legacy crafting, attunement, a set order across restart and combat with saved bonuses',async()=>{
+ let now=at
+ const opts={name:'gear-set-history',seed:()=>48998,read:()=>null,now:()=>now,win}
+ let p=progress(opts)
+ await p.load()
+ try{
+  await p.starter();await p.summon('normal',10);await p.smithing({kind:'build'})
+  await p.smithing(craft)
+  now+=86400000
+  await p.smithing({kind:'collect'});await p.smithing({kind:'mine'})
+  const book=p.current.value!.party!.book,slots=arrange(book),hero=slots.find(Boolean)!
+  await p.smithing({kind:'equip',id:1,hero})
+  const before=challenge(1,teamOf(book,slots,p.current.value!.forge!.items),false)
+  await p.victory(1,before)
+  await p.smithing({kind:'attune',id:1,set:'blade'})
+  await p.smithing({...craft,slot:1,set:'blade'})
+  p.close()
+  now+=10000
+  p=progress(opts);await p.load()
+  expect(p.current.value!.forge!.queue!.set).toBe('blade')
+  const claims=await Promise.allSettled([p.smithing({kind:'collect'}),p.smithing({kind:'collect'})])
+  expect(claims.filter(x=>x.status==='fulfilled')).toHaveLength(1)
+  await p.smithing({kind:'equip',id:2,hero})
+  const after=challenge(2,teamOf(book,slots,p.current.value!.forge!.items),false)
+  expect(after.teams[0].find(u=>u?.id===before.teams[0].find(Boolean)!.id)!.gear![1]).toBe(60)
+  await p.victory(2,after)
+  const archive=await p.archive()
+  expect((await unpack(await pack(archive),now)).copy.current).toEqual(p.current.value)
+  const fake=JSON.parse(archive);fake.current.forge.items[0].set='storm'
+  await expect(unpack(await pack(JSON.stringify(fake)),now)).rejects.toThrow()
  }finally{p.close()}
 })
