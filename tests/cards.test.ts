@@ -1,4 +1,7 @@
 import {describe,it,expect} from 'vitest'
+import {trainingOpponentSteps} from "../src/modules/cards/scenario"
+import {eventText,gestureDirection} from "../src/modules/cards/presentation"
+import {arenas,arenaMeta} from "../src/modules/cards/arena"
 import {catalog,ownedSets,availableCards,rarityFor,starCap,validateDeck,startBattle,dispatch,attackTargets,training,trainingOpponent,previewRoster,type Battle,type Command,type Slot,type Target,type Unit} from '../src/modules/cards/index'
 const unit=(card:string,uid=50):Unit=>{
  const c=catalog[card];if(c.type!=='unit')throw Error(card)
@@ -91,5 +94,38 @@ describe('deterministic combat',()=>{
   function replay(){let b=training(previewRoster);for(let i=0;i<25&&b.winner===null;i++)b=trainingOpponent(act(b,{kind:'end',side:0}));return b}
   const b=replay();expect(b).toEqual(replay());expect(b.winner).not.toBeNull()
   expect(dispatch(catalog,b,{kind:'end',side:b.active}).ok).toBe(false)
+ })
+})
+
+describe('battle presentation',()=>{
+ it('records accepted scripted actions as independent immutable snapshots',()=>{
+  const start=act(training(previewRoster),{kind:'end',side:0})
+  const snapshot=JSON.stringify(start),steps=trainingOpponentSteps(start)
+  expect(steps.length).toBeGreaterThan(1)
+  expect(steps[0].before).toBe(start)
+  for(let i=0;i<steps.length;i++){
+   if(i>0)expect(steps[i].before).toBe(steps[i-1].after)
+   expect(dispatch(catalog,steps[i].before,steps[i].command)).toEqual({ok:true,state:steps[i].after})
+  }
+  expect(steps.at(-1)?.after).toEqual(trainingOpponent(start))
+  expect(JSON.stringify(start)).toBe(snapshot)
+  expect(trainingOpponentSteps(training(previewRoster))).toEqual([])
+ })
+ it('reports absorbed armor without leaking an enemy draw',()=>{
+  const b=setup();b.sides[0].board[4]=unit('tiger');b.sides[1].board[0]=unit('cultist-guard',51)
+  const n=act(b,{kind:'attack',side:0,slot:4,target:target(1,0)})
+  const hit=n.events.find(e=>e.type==='damage'&&e.target?.kind==='unit'&&e.target.side===1)!
+  expect(hit.absorbed).toBe(1)
+  expect(eventText(catalog,b,n,hit)).toContain('броня −1')
+  expect(eventText(catalog,b,n,{type:'draw',side:1,card:'cultist-guard'})).toBe('Орден берёт карту')
+ })
+ it('keeps stable theme ids and separates scrolling from card dragging',()=>{
+  expect(arenas).toHaveLength(6)
+  expect(arenaMeta('forge').id).toBe('forge')
+  expect(arenaMeta('unknown').id).toBe('forest')
+  expect(gestureDirection('card',3,3)).toBe('pending')
+  expect(gestureDirection('card',35,5)).toBe('scroll')
+  expect(gestureDirection('card',5,-35)).toBe('drag')
+  expect(gestureDirection('unit',35,5)).toBe('drag')
  })
 })

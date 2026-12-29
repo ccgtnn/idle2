@@ -8,7 +8,7 @@ const card=computed(()=>catalog[props.unit.card])
 </script>
 <template>
  <div class="unit-token" :class="[card.rarity,{frozen:unit.frozenUntil,taunt:card.type==='unit'&&card.taunt}]">
-  <img :src="portrait(card.art)" :alt="card.name">
+  <img :src="portrait(card.art)" :alt="card.name" draggable="false">
   <span class="token-stat attack">{{unit.attack+unit.tempAttack}}</span>
   <span class="token-stat health" :class="{wounded:unit.health<unit.maxHealth}">{{unit.health}}</span>
   <span v-if="unit.armor" class="token-armor">{{unit.armor}}</span>

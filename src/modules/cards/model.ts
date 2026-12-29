@@ -1,4 +1,5 @@
 import type {Hero} from '../../core/cast'
+import {defaultArena,type ArenaId} from './arena'
 export type Side=0|1
 export type Slot=0|1|2|3|4|5|6|7
 export type CardId=string
@@ -27,7 +28,7 @@ export interface Unit {uid:number;card:CardId;attack:number;health:number;maxHea
 export interface HandCard {uid:number;card:CardId}
 export interface Fighter {health:number;armor:number;mana:number;maxMana:number;turns:number;deck:CardId[];hand:HandCard[];board:(Unit|null)[];grave:CardId[];fatigue:number}
 export interface Battle {sides:[Fighter,Fighter];active:Side;turn:number;nextId:number;seed:number;winner:Side|'draw'|null;events:BattleEvent[];revision:number}
-export type BattleEvent={type:'play'|'attack'|'damage'|'freeze'|'summon'|'death'|'draw'|'turn'|'bounce'|'buff'|'end';side:Side;card?:CardId;amount?:number;target?:Target}
+export type BattleEvent={type:'play'|'attack'|'damage'|'freeze'|'summon'|'death'|'draw'|'turn'|'bounce'|'buff'|'end';side:Side;card?:CardId;amount?:number;absorbed?:number;target?:Target}
 export type Command=
  |{kind:'play';side:Side;hand:number;slot?:Slot;target?:Target}
  |{kind:'attack';side:Side;slot:Slot;target:Target}
@@ -35,7 +36,10 @@ export type Command=
  |{kind:'concede';side:Side}
 export type Result={ok:true;state:Battle}|{ok:false;state:Battle;reason:string}
 export interface HeroStars {id:Hero;stars:number}
-export interface Settings {animations:boolean;hints:boolean;confirmEnd:boolean}
-export const defaultSettings:Settings={animations:true,hints:true,confirmEnd:false}
+export interface Settings {animations:boolean;hints:boolean;confirmEnd:boolean;arena:ArenaId}
+export const defaultSettings:Settings={animations:true,hints:true,confirmEnd:false,arena:defaultArena}
 export const slots:readonly Slot[]=[0,1,2,3,4,5,6,7]
 export const other=(side:Side):Side=>side===0?1:0
+
+/** One accepted command. Presentation may replay snapshots without changing rules. */
+export interface BattleStep {before:Battle;after:Battle;command:Command}

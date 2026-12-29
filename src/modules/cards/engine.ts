@@ -15,7 +15,7 @@ function damage(b:Battle,t:Target,amount:number){
  const v=t.kind==='hero'?b.sides[t.side]:unitAt(b,t)
  if(!v||amount<=0)return
  const absorbed=Math.min(v.armor,amount);v.armor-=absorbed;v.health-=amount-absorbed
- log(b,{type:'damage',side:t.side,amount,target:t})
+ log(b,{type:'damage',side:t.side,amount,absorbed,target:t})
 }
 function freeze(b:Battle,t:Target){
  const u=unitAt(b,t)

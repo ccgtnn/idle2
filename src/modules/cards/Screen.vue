@@ -3,8 +3,9 @@ import {computed,ref} from 'vue'
 import {previewRoster} from './scenario'
 import {defaultSettings,type HeroStars,type Settings} from './model'
 import {catalog} from './catalog'
+import {arenas,type ArenaId} from './arena'
 import {ownedSets} from './collection'
-import {portrait} from './art'
+import {portrait,arenaArt} from './art'
 import Collection from './Collection.vue'
 import BattleField from './BattleField.vue'
 const props=defineProps<{roster?:readonly HeroStars[];initialSettings?:Settings;demo?:boolean}>()
@@ -14,7 +15,8 @@ const settings=ref<Settings>({...defaultSettings,...props.initialSettings})
 const emit=defineEmits<{settings:[Settings]}>()
 const screen=ref<'menu'|'collection'|'campaign'|'battle'|'settings'>('menu')
 const menu=()=>screen.value='menu'
-function toggle(key:keyof Settings){settings.value={...settings.value,[key]:!settings.value[key]};emit('settings',settings.value)}
+function toggle(key:'animations'|'hints'|'confirmEnd'){settings.value={...settings.value,[key]:!settings.value[key]};emit('settings',settings.value)}
+function setArena(arena:ArenaId){settings.value={...settings.value,arena};emit('settings',settings.value)}
 </script>
 <template>
  <main class="cards-app" :class="{'no-motion':!settings.animations}">
@@ -26,7 +28,7 @@ function toggle(key:keyof Settings){settings.value={...settings.value,[key]:!set
     <button class="settings-tile" @click="screen='settings'"><span>⚙</span><h2>Настройки</h2><span>›</span></button>
    </div>
    <a v-if="demo===false" href="./index.html" class="return-game">Вернуться в Фелларию</a>
-   <footer class="menu-footer"><span>V0.1 · {{demo===false?'Карточная игра':'Демонстрационная коллекция'}}</span><span class="ornament">✦</span></footer>
+   <footer class="menu-footer"><span>V0.2 · {{demo===false?'Карточная игра':'Демонстрационная коллекция'}}</span><span class="ornament">✦</span></footer>
   </section>
   <Collection v-else-if="screen==='collection'" :roster="roster" @back="menu"/>
   <BattleField v-else-if="screen==='battle'" :roster="roster" :settings="settings" @back="screen='campaign'"/>
@@ -43,7 +45,10 @@ function toggle(key:keyof Settings){settings.value={...settings.value,[key]:!set
     <label><span>Анимации интерфейса<small>Плавные переходы</small></span><input type="checkbox" role="switch" :checked="settings.animations" @change="toggle('animations')"></label>
     <label><span>Подсказки<small>Подсказывать доступные действия</small></span><input type="checkbox" role="switch" :checked="settings.hints" @change="toggle('hints')"></label>
     <label><span>Подтверждение хода<small>Спрашивать перед завершением</small></span><input type="checkbox" role="switch" :checked="settings.confirmEnd" @change="toggle('confirmEnd')"></label>
-   </div><p class="note">Настройки относятся только к карточной мини-игре.</p>
+   </div>
+   <div class="section-title">Поле боя</div>
+   <div class="arena-grid"><button class="arena-choice" v-for="a in arenas" :key="a.id" :aria-pressed="settings.arena===a.id" :class="{active:settings.arena===a.id}" @click="setArena(a.id)"><img :src="arenaArt(a.id)" alt=""><span>{{a.name}}</span></button></div>
+   <p class="note">Настройки относятся только к карточной мини-игре.</p>
   </section>
  </main>
 </template>
