@@ -167,6 +167,7 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
   const one = k === 1,
     two = k === 2,
     ult = k === 3
+  const relic=id===a.id&&scale===1?a.relic:undefined
   switch (id) {
     case 0: {
       const x = find('mark')
@@ -175,7 +176,8 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
         hit(x, 1.4)
         delay(x)
       } else {
-        line(x, 1.5 + 0.35 * Math.min(4, Math.floor((t - Math.max(m.last || 0, m.aim || 0)) / 20)))
+        if(relic&&t-Math.max(m.last||0,m.aim||0)>=20)b.note(a,relic.name)
+        line(x, 1.5 + (relic?.value??0.35) * Math.min(4, Math.floor((t - Math.max(m.last || 0, m.aim || 0)) / 20)))
         m.aim = t
       }
       break
@@ -302,7 +304,8 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
         const x = find('mirror')
         line(x, 1)
         if (x.has('mirror')) {
-          line(x, 0.6)
+          if(relic)b.note(a,relic.name)
+          line(x, relic?.value??0.6)
           put(x, 'slow', 30, 0.3)
           x.clear('mirror')
         }
@@ -415,7 +418,10 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
       break
     case 20:
       if (one) heal(w, 1.3)
-      else if (two) m.pot = Math.min(3 * a.atk, (m.pot || 0) + 0.9 * a.atk)
+      else if (two) {
+        if(relic&&(m.pot||0)<3*a.atk)b.note(a,relic.name)
+        m.pot = Math.min(3 * a.atk, (m.pot || 0) + (relic?.value??0.9) * a.atk)
+      }
       else {
         const count = r.filter((x) => x.fraction < 1).length
         r.forEach((x) => heal(x, 0.65 + (x.fraction < 1 ? (m.pot || 0) / a.atk / count : 0)))
@@ -550,7 +556,8 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
       if (ult) sleep(40, true)
       else {
         sleep(30)
-        shield(a, 0.2, 30)
+        if(relic)b.note(a,relic.name)
+        shield(a, relic?.value??0.2, 30)
       }
       break
     case 31:
@@ -650,10 +657,11 @@ export function cast(b: Fight, a: Unit, k: number, en: Unit[], id = a.id, scale 
     case 40: {
       const x = peak(en, (x) => x.max),
         xs = adjacent(en, x).slice(0, 2)
+      if(relic&&ult)b.note(a,relic.name)
       if (two) xs.forEach((y) => move(y, x.row ? 'back' : 'front'))
       else
         for (const y of one ? [x] : [x, ...xs]) {
-          put(y, 'stun', one ? 10 : 15)
+          put(y, 'stun', one ? 10 : (relic?.value??15))
           hit(y, one ? 0.9 : 1.6)
           put(y, 'strip', 50, 0.2)
           if (ult) put(y, 'orbit', 30)

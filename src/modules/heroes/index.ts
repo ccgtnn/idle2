@@ -1,4 +1,5 @@
 import {pool,castIds,type Hero} from '../../core/cast'
+import {relicFor,relicLevel,type RelicAction} from '../../core/relics'
 import {kits} from './kits'
 export * from './gear'
 import {combatStats,roles,outfit,type GearBonus} from '../../core/combat-stats'
@@ -13,7 +14,7 @@ export const roster=Object.fromEntries(castIds.map(id=>[id,profile(id)])) as Rec
 export type Id=Hero
 export const ids=castIds
 export const maxStars=(id:Id)=>({R:3,SR:4,SSR:18})[roster[id].rarity]
-export type Progress={stars:number,level:number,breaks:number[]}
+export type Progress={stars:number,level:number,breaks:number[],relic?:'stored'|'equipped'}
 export const start=():Progress=>({stars:1,level:1,breaks:[]})
 export function duplicate(id:Id,p:Progress){
  validate(id,p)
@@ -32,6 +33,7 @@ export function validate(id:Id,p:Progress){
  if(!ids.includes(id)||!p||!Number.isInteger(p.stars)||p.stars<1||p.stars>maxStars(id)||
     !Number.isSafeInteger(p.level)||p.level<1||!Array.isArray(p.breaks)||p.level>cap(p))
   throw Error('Недоступная стадия')
+ if(p.relic!==undefined&&(!relicFor(id)||p.level<relicLevel||!['stored','equipped'].includes(p.relic)))throw Error('Недоступный личный артефакт')
  let index=0
  for(const threshold of [10,20,30,40,50,60,70,80,90,95]){
   if(threshold>p.level||threshold>=cap(p))break
@@ -41,6 +43,13 @@ export function validate(id:Id,p:Progress){
  // From 100 only the current paid breakthrough needs storage.
  if(p.level>=100&&p.level%10===0&&p.level<cap(p)&&p.breaks[index]===p.level)index++
  if(index!==p.breaks.length)throw Error('Лишний прорыв')
+}
+export function changeRelic(id:Id,p:Progress,kind:RelicAction):Progress{
+ validate(id,p)
+ if(!relicFor(id)||p.level<relicLevel)throw Error('Артефакт недоступен')
+ if(kind==='awaken'&&p.relic===undefined||kind==='equip'&&p.relic==='stored')return {...p,relic:'equipped'}
+ if(kind==='remove'&&p.relic==='equipped')return {...p,relic:'stored'}
+ throw Error('Проверьте состояние артефакта')
 }
 export function advance(id:Id,p:Progress):Progress{
  validate(id,p)

@@ -45,7 +45,7 @@ export function win(state:CampaignState,n:number,input:Input,at:number):Campaign
     const hero=state.party?.book[castIds[u.id]]
     if(!hero)throw Error('Героиня недоступна')
     const gear=equipped(state.forge?.items,castIds[u.id])
-    return {id:u.id,level:hero.level,stars:hero.stars,...(gear?{gear}:{})}
+    return {id:u.id,level:hero.level,stars:hero.stars,...(gear?{gear}:{}),...(hero.relic==='equipped'?{relic:1 as const}:{})}
   }),input.manual,input.commands,state)
   if(JSON.stringify(expected)!==JSON.stringify(input)||simulate(expected).winner!=='A')
     throw Error('Победа не подтверждена')
