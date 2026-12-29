@@ -3,6 +3,7 @@ import {catalog,dispatch,startBattle,type Battle,type Command,type Unit} from '.
 import {planFx} from '../src/modules/cards/fx/plan'
 import {rasterSize,pixelBudget} from '../src/modules/cards/fx/player'
 import {strikePose} from '../src/modules/cards/fx/impact'
+import {fragmentPose,fragments} from '../src/modules/cards/fx/finale'
 const unit=(card:string,uid:number):Unit=>{
  const c=catalog[card]
  if(c.type!=='unit')throw Error(card)
@@ -64,4 +65,49 @@ describe('visual timeline',()=>{
   const end=strikePose(a,b,382,188)
   expect(Math.abs(end.x)+Math.abs(end.y)).toBeLessThan(.001)
  })
+})
+
+describe('hero finale',()=>{
+ it.each([0,1] as const)('fractures losing hero %s and lights winner before releasing the result',loser=>{
+  const b=setup('ice-bead'),winner=loser===0?1:0
+  b.active=winner;b.sides[winner].board[0]=unit('tiger',87)
+  b.sides[loser].board.fill(null);b.sides[loser].health=1
+  const p=plan(b,{kind:'attack',side:winner,slot:0,target:{kind:'hero',side:loser}})
+  const fracture=p.cues.find(c=>c.kind==='heroFracture')!,victory=p.cues.find(c=>c.kind==='heroVictory')!
+  expect(fracture).toMatchObject({at:'hero-'+loser,start:p.commit})
+  expect(victory.at).toBe('hero-'+winner);expect(victory.start).toBeGreaterThan(fracture.start)
+  expect(p.unlock).toBe(p.end);expect(p.end).toBe(victory.start+victory.duration)
+ })
+ it('concession only lights the winner, and double fatal damage only fractures',()=>{
+  const b=setup('ice-bead')
+  const p=plan(b,{kind:'concede',side:0})
+  expect(p.cues.map(c=>c.kind)).toEqual(['heroVictory'])
+  const after=structuredClone(b);after.winner='draw';after.sides[0].health=after.sides[1].health=0;after.events=[]
+  const draw=planFx(catalog,{before:b,after,command:{kind:'end',side:0}})
+  expect(draw.cues.map(c=>[c.kind,c.at])).toEqual([['heroFracture','hero-0'],['heroFracture','hero-1']])
+  expect(draw.unlock).toBe(draw.end)
+ })
+ it('uses the same finale for a fatal fatigue draw without an attack route',()=>{
+  const b=setup('ice-bead');b.sides[1].health=1;b.sides[1].deck=[]
+  const p=plan(b,{kind:'end',side:0})
+  expect(p.route).toBeUndefined()
+  expect(p.cues.find(c=>c.kind==='heroFracture')).toMatchObject({at:'hero-1',start:p.commit})
+  expect(p.cues.find(c=>c.kind==='heroVictory')?.at).toBe('hero-0')
+  expect(p.unlock).toBe(p.end)
+ })
+ it('merges armor removal and damage without misreporting HP',()=>{
+  const b=setup('cinder-shard');b.sides[1].board[0]!.armor=6
+  const p=plan(b,{kind:'play',side:0,hand:b.sides[0].hand[0].uid,target:{kind:'unit',side:1,slot:0}})
+  expect(p.cues.filter(c=>c.kind==='impact')).toEqual([expect.objectContaining({amount:1,armor:6})])
+ })
+})
+
+it('keeps sixteen textured fragments centered initially, then scatters and fades them deterministically',()=>{
+ expect(fragments).toHaveLength(16)
+ for(let i=0;i<fragments.length;i++){
+  const initial=fragmentPose(i,0,17),last=fragmentPose(i,1,17)
+  expect(initial).toMatchObject({...fragments[i].center,alpha:1});expect(Math.abs(initial.angle)).toBe(0)
+  expect(last.alpha).toBe(0);expect(last).toEqual(fragmentPose(i,1,17))
+  expect(Math.hypot(last.x-initial.x,last.y-initial.y)).toBeGreaterThan(.1)
+ }
 })

@@ -29,7 +29,7 @@ const heroLegal=computed(()=>heroAttackTargets(catalog,state.value,0))
 const powerLegal=computed(()=>heroPowerTargets(state.value,0))
 const legal=computed<Target[]>(()=>powerSelected.value?powerLegal.value:attacker.value==='hero'?heroLegal.value:attacker.value!==null?attackTargets(catalog,state.value,0,attacker.value):chosen.value?.aim?aims(state.value,0,chosen.value.aim):[])
 const active=computed(()=>!busy.value&&state.value.active===0&&state.value.winner===null)
-const hint=computed(()=>message.value||(busy.value?(state.value.active===1?'Ход ордена':'Розыгрыш…'):attacker.value!==null?'Выберите цель атаки':powerSelected.value?heroPowers[player.value.power].name+' · выберите цель':chosen.value?.type==='unit'&&placement.value===null?'Выберите свободную ячейку':untargeted.value?'Подтвердите розыгрыш':chosen.value?'Выберите цель':'Ход '+Math.ceil(state.value.turn/2)+' · Ваш ход'))
+const hint=computed(()=>message.value||(busy.value?(state.value.winner!==null?'Последний удар…':state.value.active===1?'Ход ордена':'Розыгрыш…'):attacker.value!==null?'Выберите цель атаки':powerSelected.value?heroPowers[player.value.power].name+' · выберите цель':chosen.value?.type==='unit'&&placement.value===null?'Выберите свободную ячейку':untargeted.value?'Подтвердите розыгрыш':chosen.value?'Выберите цель':'Ход '+Math.ceil(state.value.turn/2)+' · Ваш ход'))
 const ready=(slot:Slot)=>attackTargets(catalog,state.value,0,slot).length>0
 const rows=[[0,1,2,3],[4,5,6,7]] as const
 function clear(){selectedHand.value=null;attacker.value=null;powerSelected.value=false;placement.value=null;message.value=''}
@@ -203,6 +203,7 @@ function anchors(step:BattleStep):Anchors{
   const key=el.dataset.zone!,r=el.getBoundingClientRect()
   const radius=key.startsWith('unit-')?bounds.width*.078:key.startsWith('row-')?r.width/8.8:Math.min(r.width,r.height)/2
   points.set(key,{x:r.left+r.width/2-bounds.left,y:r.top+r.height/2-bounds.top,r:radius})
+  if(key.startsWith('hero-')){const img=el.querySelector<HTMLImageElement>('img');if(img)images.set('hero:'+key,img)}
  }
  for(const e of step.after.events){
   if(e.target?.kind!=='unit'||!e.card)continue
@@ -223,6 +224,7 @@ async function present(step:BattleStep,ticket:number){
  const commit=()=>{
   if(ticket!==epoch)return
   state.value=step.after
+  if(step.after.winner!==null){historyOpen.value=false;inspected.value=null;inspectedPower.value=null}
   history.value=[...history.value,...step.after.events.map(e=>eventText(catalog,step.before,step.after,e))].slice(-100)
  }
  if(props.settings.animations&&canvas.value&&shell.value){
@@ -262,11 +264,11 @@ function fanStyle(i:number,count:number){
    <header class="battle-toolbar">
     <button class="battle-nav" aria-label="В меню" @click="emit('back')">‹</button>
     <div class="battle-caption"><h1>{{theme.name}}</h1><p v-if="settings.hints||message||busy" role="status">{{hint}}</p><p v-else>Ход {{Math.ceil(state.turn/2)}}</p></div>
-    <div class="battle-tools"><button v-if="chosen||attacker!==null||powerSelected" class="battle-nav" aria-label="Отмена" @click="clear">×</button><button class="battle-nav" aria-label="История боя" @click="historyOpen=true">☰</button></div>
+    <div class="battle-tools"><button v-if="chosen||attacker!==null||powerSelected" class="battle-nav" aria-label="Отмена" @click="clear">×</button><button class="battle-nav" aria-label="История боя" :disabled="state.winner!==null" @click="historyOpen=true">☰</button></div>
    </header>
    <div class="fighter enemy-fighter">
     <b class="hero-mana" data-zone="mana-1">◆ {{enemy.mana}}/{{enemy.maxMana}}</b>
-    <button class="hero-portrait" :class="{targetable:isTarget({kind:'hero',side:1})}" data-zone="hero-1" aria-label="Герой ордена" @pointerdown="startGesture($event,{kind:'target',target:{kind:'hero',side:1}})" @click="target({kind:'hero',side:1})">
+    <button class="hero-portrait" :class="{targetable:isTarget({kind:'hero',side:1}),fallen:enemy.health<=0,victorious:state.winner===1}" data-zone="hero-1" aria-label="Герой ордена" @pointerdown="startGesture($event,{kind:'target',target:{kind:'hero',side:1}})" @click="target({kind:'hero',side:1})">
      <img :src="portrait('cultist')" alt="" draggable="false"><b class="hero-hp">{{Math.max(0,enemy.health)}}</b><span v-if="enemy.armor" class="hero-armor">{{enemy.armor}}</span>
     </button>
     <HeroTools :fighter="enemy" :side="1" :available="!enemy.powerUsed&&enemy.mana>=heroPowers[enemy.power].cost&&state.active===1" @power="selectPower(1)"/>
@@ -288,12 +290,12 @@ function fanStyle(i:number,count:number){
    </div>
    <div class="fighter player-fighter">
     <div class="turn-details"><b class="hero-mana" data-zone="mana-0">◆ {{player.mana}}/{{player.maxMana}}</b><small>{{state.active===0?'Ваш ход':'Ход ордена'}} · {{Math.ceil(state.turn/2)}}</small></div>
-    <button class="hero-portrait" :class="{targetable:isTarget({kind:'hero',side:0}),heroReady:heroLegal.length&&active,heroChosen:attacker==='hero'}" data-zone="hero-0" aria-label="Ваш герой" @pointerdown="startGesture($event,{kind:'hero'})" @click="ownHero()"><img :src="portrait(heroArt)" alt="" draggable="false"><b class="hero-hp">{{Math.max(0,player.health)}}</b><span v-if="player.armor" class="hero-armor">{{player.armor}}</span></button>
+    <button class="hero-portrait" :class="{targetable:isTarget({kind:'hero',side:0}),heroReady:heroLegal.length&&active,heroChosen:attacker==='hero',fallen:player.health<=0,victorious:state.winner===0}" data-zone="hero-0" aria-label="Ваш герой" @pointerdown="startGesture($event,{kind:'hero'})" @click="ownHero()"><img :src="portrait(heroArt)" alt="" draggable="false"><b class="hero-hp">{{Math.max(0,player.health)}}</b><span v-if="player.armor" class="hero-armor">{{player.armor}}</span></button>
     <HeroTools :fighter="player" :side="0" :available="active&&powerLegal.length>0" :selected="powerSelected" :armed="active&&heroLegal.length>0" @weapon="ownHero()" @power="selectPower(0)" @power-down="startGesture($event,{kind:'power',side:0})"/>
     <button class="gold-button end-turn" :disabled="!active" @click="untargeted?play():settings.confirmEnd?confirm=true:end()">{{untargeted?'Разыграть':'Конец хода'}}</button>
    </div>
    <div class="hand" :class="{overflowing:player.hand.length>5}" aria-label="Ваша рука">
-    <button v-for="(h,i) in player.hand" :key="h.uid" class="hand-card" :style="fanStyle(i,player.hand.length)" :class="{selected:selectedHand===h.uid,unaffordable:catalog[h.card].mana>player.mana}" :aria-label="catalog[h.card].name" @pointerdown="startGesture($event,{kind:'card',uid:h.uid})" @click="selectHand(h.uid)"><CardView :card="catalog[h.card]" compact/></button>
+    <button v-for="(h,i) in player.hand" :key="h.uid" class="hand-card" :style="fanStyle(i,player.hand.length)" :class="{selected:selectedHand===h.uid,unaffordable:catalog[h.card].mana>player.mana}" :aria-label="catalog[h.card].name" @pointerdown="startGesture($event,{kind:'card',uid:h.uid})" @click="selectHand(h.uid)"><CardView :card="catalog[h.card]" :copied="h.copied" compact/></button>
    </div>
    <div class="battle-visuals" aria-hidden="true">
     <div v-if="arrowStyle" class="aim-arrow" :style="arrowStyle"></div>
@@ -305,6 +307,6 @@ function fanStyle(i:number,count:number){
   <div v-if="confirm" class="overlay" @click.self="confirm=false"><section class="modal"><h2>Завершить ход?</h2><button class="gold-button" @click="end">Да</button><button class="ghost" @click="confirm=false">Продолжить ход</button></section></div>
   <div v-if="inspectedPower" class="overlay" @click.self="inspectedPower=null"><section class="modal ability-modal" role="dialog" aria-modal="true"><button class="close" aria-label="Закрыть" @click="inspectedPower=null">×</button><img :src="heroToolArt(inspectedPower.art)" :alt="inspectedPower.name"><h2>{{inspectedPower.name}}</h2><p class="ability-cost">◆ {{inspectedPower.cost}} маны</p><p>{{inspectedPower.text}}</p></section></div>
   <div v-if="inspected" class="overlay" @click.self="inspected=null"><section class="modal detail-modal" role="dialog" aria-modal="true"><button class="close" @click="inspected=null" aria-label="Закрыть">×</button><CardView :card="inspected"/><div class="detail-info"><h2>{{inspected.name}}</h2><p>{{inspected.text}}</p></div></section></div>
-  <div v-if="state.winner!==null&&!busy" class="overlay"><section class="modal result-modal"><div class="emblem">✦</div><h2>{{state.winner===0?'Победа':state.winner===1?'Поражение':'Ничья'}}</h2><p>Учебный бой завершён</p><button class="gold-button" @click="restart">Сыграть снова</button><button class="ghost" @click="emit('back')">В меню</button></section></div>
+  <div v-if="state.winner!==null&&!busy" class="overlay"><section class="modal result-modal" :class="{won:state.winner===0,lost:state.winner===1}"><div class="emblem">{{state.winner===0?'✦':state.winner===1?'◇':'⚖'}}</div><h2>{{state.winner===0?'Победа':state.winner===1?'Поражение':'Ничья'}}</h2><p>Учебный бой завершён</p><button class="gold-button" @click="restart">Сыграть снова</button><button class="ghost" @click="emit('back')">В меню</button></section></div>
  </section>
 </template>

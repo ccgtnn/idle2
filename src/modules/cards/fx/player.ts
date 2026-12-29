@@ -1,6 +1,7 @@
 import {bake,burst,ease,glow,type Point,type Scene} from './light'
 import {paintSpell,freeze} from './spells'
 import {depart,impact,label,mana,strike,strikePose,summon,healLight} from './impact'
+import {heroFracture,heroVictory} from './finale'
 import type {Cue,Plan} from './plan'
 
 export interface Anchors {
@@ -33,6 +34,15 @@ function paintCue(s:Scene,c:Cue,run:Run,age:number){
  if(!p||t<0||t>=1)return
  const to=c.to?run.anchors.points.get(c.to):undefined
  switch(c.kind){
+  case 'heroFracture':{
+   const route=run.plan.route
+   const contact=route?.kind==='strike'&&route.from===c.at?run.anchors.points.get(route.to):undefined
+   // A weapon wielder killed by retaliation shatters at the impact point,
+   // not at its resting HUD position.
+   const pose=contact&&route?strikePose(p,contact,route.contact,route.contact):undefined
+   heroFracture(s,pose?{x:p.x+pose.x,y:p.y+pose.y,r:p.r*pose.scale}:p,t,run.anchors.images.get('hero:'+c.at));break
+  }
+  case 'heroVictory':heroVictory(s,p,t);break
   case 'summon':{
    const img=run.anchors.images.get('summon:'+c.at)
    if(age<run.plan.commit&&img)reveal(s,p,t,img)

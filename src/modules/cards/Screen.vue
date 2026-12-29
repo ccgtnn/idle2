@@ -29,7 +29,7 @@ function setArena(arena:ArenaId){settings.value={...settings.value,arena};emit('
     <button class="settings-tile" @click="screen='settings'"><span>⚙</span><h2>Настройки</h2><span>›</span></button>
    </div>
    <a v-if="demo===false" href="./index.html" class="return-game">Вернуться в Фелларию</a>
-   <footer class="menu-footer"><span>V0.5 · {{demo===false?'Карточная игра':'Демонстрационная коллекция'}}</span><span class="ornament">✦</span></footer>
+   <footer class="menu-footer"><span>V0.6 · {{demo===false?'Карточная игра':'Демонстрационная коллекция'}}</span><span class="ornament">✦</span></footer>
   </section>
   <Collection v-else-if="screen==='collection'" :roster="roster" @back="menu"/>
   <BattleField v-else-if="screen==='battle'" :roster="roster" :settings="settings" :focus="focus||undefined" @back="screen='campaign'"/>

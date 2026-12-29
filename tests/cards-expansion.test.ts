@@ -4,7 +4,7 @@ import {eventText} from '../src/modules/cards/presentation'
 import {planFx} from '../src/modules/cards/fx/plan'
 const at=(side:Side,slot:Slot):Target=>({kind:'unit',side,slot})
 const hero=(side:Side):Target=>({kind:'hero',side})
-const heroIds=['ssr46','tiger','ssr09','cel','ssr23','ssr44','ssr45'] as const
+const heroIds=['ssr46','tiger','ssr09','cel','ssr23','ssr44','ssr45','ssr35','ssr48','ssr38'] as const
 const newCards=cards.filter(c=>c.hero&&c.hero!=='ssr46'&&c.unlockAt)
 function unit(id:string,uid:number):Unit{
  const c=catalog[id];if(c.type!=='unit')throw Error(id)
@@ -28,9 +28,9 @@ function cast(b:Battle,id:string,slot?:Slot,target?:Target){
 }
 function attack(b:Battle,slot:Slot,t:Target){return act(b,{kind:'attack',side:b.active,slot,target:t})}
 function end(b:Battle){return act(b,{kind:'end',side:b.active})}
-describe('V0.5 catalog and focused decks',()=>{
- it('has 24 distinct additional cards and seven independently unlocked legendary packages',()=>{
-  expect(newCards).toHaveLength(24)
+describe('V0.6 catalog and focused decks',()=>{
+ it('has 36 distinct additional cards and ten independently unlocked legendary packages',()=>{
+  expect(newCards).toHaveLength(36)
   expect(new Set(cards.map(c=>c.id)).size).toBe(cards.length)
   for(const id of heroIds){
    const set=ownedSets(catalog,[{id,stars:18}])[0],legend=set.hero
@@ -39,7 +39,7 @@ describe('V0.5 catalog and focused decks',()=>{
    expect(legend.rarity).toBe('legendary');expect(legend.mana).toBeGreaterThanOrEqual(6)
    expect(availableCards(catalog,[{id,stars:1}])).toHaveLength(2)
   }
-  expect(ownedSets(catalog,previewRoster).reduce((n,s)=>n+s.unlocked,0)).toBe(36)
+  expect(ownedSets(catalog,previewRoster).reduce((n,s)=>n+s.unlocked,0)).toBe(51)
   for(const c of cards)expect(c.mana).toBeGreaterThanOrEqual(0)
  })
  it('makes every unlocked focused card reachable without duplicate legends or locked cards',()=>{
@@ -141,5 +141,69 @@ describe('rebalance effects',()=>{
    {kind:'play',side:0,hand:b.sides[0].hand[1].uid,target:at(0,0)},
    {kind:'play',side:0,hand:b.sides[0].hand[1].uid,slot:2}
   ] as Command[]){const r=dispatch(catalog,b,a);expect(r.ok).toBe(false);expect(r.state).toBe(b)}
+ })
+})
+
+describe('V0.6 paired archetypes',()=>{
+ it('Sol freezes both enemy rows without direct damage; its own end trigger punishes frozen enemies',()=>{
+  let b=setup('ssr35')
+  b.sides[1].board[0]=unit('cultist-guard',201);b.sides[1].board[7]=unit('tiger',202)
+  b.sides[0].board[7]=unit('cultist',203)
+  b=cast(b,'ssr35',0)
+  expect(b.events.filter(e=>e.type==='damage')).toHaveLength(0)
+  expect(b.sides[1].board[0]?.frozenUntil).toBe(1);expect(b.sides[1].board[7]?.frozenUntil).toBe(1)
+  expect(b.sides[0].board[7]?.frozenUntil).toBe(0)
+  b=end(b);expect(b.sides[1].board[0]).toMatchObject({health:3,armor:0})
+  expect(b.sides[1].board[7]?.health).toBe(4);expect(b.sides[0].board[7]?.health).toBe(2)
+  expect(attackTargets(catalog,b,1,7)).toEqual([])
+  b=end(b);expect(b.sides[1].board[7]?.frozenUntil).toBe(0)
+  b=end(b);expect(b.sides[1].board[7]?.health).toBe(4)
+ })
+ it('polar current freezes only the chosen row and deep shatter scales per target',()=>{
+  let b=setup('polar-current','deep-shatter')
+  b.sides[1].board[0]=unit('tiger',201);b.sides[1].board[4]=unit('tiger',202)
+  b=cast(b,'polar-current',undefined,{kind:'row',side:1,row:0})
+  expect(b.sides[1].board[0]?.frozenUntil).toBe(1);expect(b.sides[1].board[4]?.frozenUntil).toBe(0)
+  b=cast(b,'deep-shatter');expect(b.sides[1].board[0]?.health).toBe(2);expect(b.sides[1].board[4]?.health).toBe(5)
+ })
+ it('Tessa removes enemy armor before dealing damage, and only reacts to a fire spell',()=>{
+  let b=setup('ssr48','ice-bead','fire-spark')
+  b.sides[0].board[7]=unit('cultist-guard',201);b.sides[1].board[0]=unit('cultist-guard',202)
+  b.sides[1].board[0]!.armor=6;b.sides[1].board[7]=unit('tiger',203)
+  b.sides[1].armor=4
+  b=cast(b,'ssr48',0)
+  expect(b.events.find(e=>e.type==='armorLoss')).toMatchObject({amount:6,target:at(1,0)})
+  expect(b.sides[1].board[0]).toMatchObject({health:2,armor:0})
+  expect(b.sides[0].board[7]?.armor).toBe(1);expect(b.sides[1].armor).toBe(4)
+  b=cast(b,'ice-bead',undefined,at(1,7));expect(b.sides[1].board[7]?.health).toBe(4)
+  b=cast(b,'fire-spark',undefined,at(1,0));expect(b.sides[1].board[0]).toBeNull();expect(b.sides[1].board[7]?.health).toBe(2)
+ })
+ it('Fibi marks distinct enemy hand copies; original cards do not trigger copy listeners, copies do',()=>{
+  let b=setup('ssr38','ice-bead','cultist')
+  b.sides[0].board[7]=unit('stolen-echo',201)
+  b.sides[1].hand=[{uid:300,card:'cultist'},{uid:301,card:'magma-hammer'}]
+  b.sides[1].board[0]=unit('tiger',202)
+  b=cast(b,'ssr38',0)
+  expect(b.sides[1].hand).toEqual([{uid:300,card:'cultist'},{uid:301,card:'magma-hammer'}])
+  const copies=b.sides[0].hand.filter(h=>h.copied)
+  expect(copies.map(h=>h.card).sort()).toEqual(['cultist','magma-hammer'])
+  b=cast(b,'cultist',1);expect(b.sides[0].board[0]?.attack).toBe(4)
+  b=act(b,{kind:'play',side:0,hand:copies.find(h=>h.card==='cultist')!.uid,slot:2})
+  expect(b.sides[0].board[0]).toMatchObject({attack:5,health:6})
+  expect(b.sides[0].board[7]).toMatchObject({attack:3,health:4})
+  expect(b.events.filter(e=>e.type==='draw')).toHaveLength(1)
+  b=end(end(b));b=act(b,{kind:'play',side:0,hand:copies.find(h=>h.card==='magma-hammer')!.uid})
+  expect(b.sides[0].weapon?.id).toBe('magma-hammer');expect(b.sides[0].board[0]?.attack).toBe(6)
+ })
+ it('copies from a deck without removing cards, respects capacity, and copy listeners do not trigger themselves on entry',()=>{
+  let b=setup('pilfer-dust');b.sides[1].deck=['stolen-echo'];b.sides[0].board[7]=unit('ssr38',201)
+  b=cast(b,'pilfer-dust');expect(b.sides[1].deck).toEqual(['stolen-echo'])
+  const copy=b.sides[0].hand.find(h=>h.copied)!
+  b=act(b,{kind:'play',side:0,hand:copy.uid,slot:1})
+  expect(b.sides[0].board[1]).toMatchObject({attack:2,health:3})
+  expect(b.sides[0].board[7]?.attack).toBe(5)
+  let full=setup('mirror-pocket');full.sides[0].hand.push(...Array.from({length:9},()=>({uid:full.nextId++,card:'cultist'})))
+  full=cast(full,'mirror-pocket')
+  expect(full.sides[0].hand).toHaveLength(10);expect(full.events.filter(e=>e.type==='copy')).toHaveLength(1)
  })
 })

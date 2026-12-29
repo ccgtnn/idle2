@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import type {Card} from './model'
 import {portrait} from './art'
-defineProps<{card:Card;locked?:boolean;stars?:number;compact?:boolean}>()
+defineProps<{card:Card;locked?:boolean;stars?:number;compact?:boolean;copied?:boolean}>()
 </script>
 <template>
  <article class="cc-card" :class="[card.rarity,{locked,compact}]">
   <img :src="portrait(card.art)" :alt="card.name" draggable="false">
   <div class="card-glow"></div>
   <span class="stat mana">{{card.mana}}</span>
+  <span v-if="copied" class="card-copy" title="Скопированная карта">Копия</span>
   <span v-if="stars!==undefined" class="card-stars">★ {{stars}}</span>
   <span v-if="locked" class="card-lock">🔒 {{card.unlockAt}}★</span>
   <div class="card-writing">

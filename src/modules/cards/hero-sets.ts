@@ -10,6 +10,7 @@ function set(hero:Owner,school:School){
  }
 }
 const rayna=set('tiger','steel'),estel=set('ssr09','water'),celestia=set('cel','arcane'),flora=set('ssr23','nature'),roxana=set('ssr44','fire'),onyx=set('ssr45','shadow')
+const sol=set('ssr35','ice'),tessa=set('ssr48','fire'),fibi=set('ssr38','arcane')
 const sequence=(...effects:Effect[]):Effect=>({kind:'sequence',effects})
 export const heroSetCards:readonly Card[]=[
  // Райна: независимый пакет раннего натиска и охоты.
@@ -41,5 +42,20 @@ export const heroSetCards:readonly Card[]=[
  onyx.spell('black-feather','Чёрное перо',1,{mana:1,text:'Берёт карту и лечит вашего героя на 1.',effect:sequence({kind:'draw',count:1},{kind:'heal',hero:true,amount:1})}),
  onyx.unit('shadow-raven','Теневой ворон',2,{mana:2,attack:2,health:2,text:'При гибели берёт карту.',abilities:[{on:'death',effect:{kind:'draw',count:1}}]}),
  onyx.unit('grave-keeper','Жрица сумерек',3,{mana:3,attack:3,health:3,text:'При гибели призывает воронёнка 1/1.',abilities:[{on:'death',effect:{kind:'summon',card:'ravenling',count:1}}]}),
- onyx.spell('dark-revival','Призыв из тьмы',4,{mana:4,text:'Воскрешает случайного союзника за 4 маны или дешевле, без эффекта выхода.',effect:{kind:'revive',maxMana:4}})
+ onyx.spell('dark-revival','Призыв из тьмы',4,{mana:4,text:'Воскрешает случайного союзника за 4 маны или дешевле, без эффекта выхода.',effect:{kind:'revive',maxMana:4}}),
+ // Соль: широкая заморозка и разрушение ледяного поля.
+ sol.spell('salt-frost','Ледяная соль',1,{mana:1,aim:'enemyUnit',text:'Наносит 1 урон вражескому существу и замораживает его.',effect:sequence({kind:'damage',amount:1},{kind:'freeze'})}),
+ sol.spell('polar-current','Полярное течение',2,{mana:2,aim:'enemyRow',text:'Замораживает всех врагов в выбранном ряду.',effect:{kind:'rowFreeze',amount:0}}),
+ sol.unit('frozen-reef','Стражница ледяного рифа',3,{mana:4,attack:2,health:4,taunt:true,aim:'enemyUnit',text:'Провокация. При выходе замораживает выбранного врага.',abilities:[{on:'deploy',effect:{kind:'freeze'}}]}),
+ sol.spell('deep-shatter','Разлом глубин',4,{mana:4,text:'Наносит 1 урон всем вражеским существам, замороженным — 4.',effect:{kind:'damageGroup',scope:'enemyUnits',amount:1,frozenAmount:4}}),
+ // Тесса: ломает броню, не превращая её в прямой урон.
+ tessa.spell('cinder-shard','Осколок жара',1,{mana:1,aim:'enemyUnit',text:'Разрушает всю броню вражеского существа и наносит ему 1 урон.',effect:sequence({kind:'stripArmor',scope:'target'},{kind:'damage',amount:1})}),
+ tessa.weapon('magma-hammer','Магмовый молот',2,{mana:3,attack:3,durability:2,text:'Оружие. Герой может атаковать, теряя 1 прочность за удар.'}),
+ tessa.unit('obsidian-sentinel','Обсидиановый страж',3,{mana:3,attack:3,health:4,text:'После нанесения урона в бою разрушает оставшуюся броню цели.',abilities:[{on:'damageDealt',effect:{kind:'stripArmor',scope:'target'}}]}),
+ tessa.spell('molten-fault','Лавовый разлом',4,{mana:4,aim:'enemyRow',text:'Разрушает броню всех врагов в выбранном ряду и наносит им 3 урона.',effect:sequence({kind:'stripArmor',scope:'row'},{kind:'damageGroup',scope:'row',amount:3})}),
+ // Фиби: копии имеют собственное происхождение; чужая коллекция не меняется.
+ fibi.spell('pilfer-dust','Пыльца воровки',1,{mana:1,text:'Копирует случайную карту из колоды врага в вашу руку.',effect:{kind:'copyCard',from:'enemyDeck'}}),
+ fibi.unit('fairy-thief','Карманница',2,{mana:2,attack:2,health:2,text:'При гибели копирует случайную карту из руки врага.',abilities:[{on:'death',effect:{kind:'copyCard',from:'enemyHand'}}]}),
+ fibi.unit('stolen-echo','Эхо трофея',3,{mana:3,attack:2,health:3,text:'После розыгрыша вами скопированной карты получает +1/+1.',abilities:[{on:'copiedPlayed',effect:{kind:'buffStats',scope:'source',attack:1,health:1}}]}),
+ fibi.spell('mirror-pocket','Тайный тайник',4,{mana:4,text:'Копирует до двух карт из руки врага. Лечит вашего героя на 3.',effect:sequence({kind:'copyCard',from:'enemyHand',count:2},{kind:'heal',hero:true,amount:3})})
 ]

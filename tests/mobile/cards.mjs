@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 export default async({page,click,see})=>{
  await see('Хроники Скверны')
  await page.getByRole('button',{name:/Коллекция/}).click()
- assert.equal(await page.locator('.card-grid .cc-card').count(),7)
+ assert.equal(await page.locator('.card-grid .cc-card').count(),10)
  for(const card of await page.locator(".card-grid .cc-card").all()){
   const rule=await card.locator(".card-rule").boundingBox();const stats=await card.locator(".stat.attack").count()?await card.locator(".stat.attack").boundingBox():null;
   if(rule&&stats)assert(rule.y+rule.height<=stats.y+1,"Rules overlap stats")
@@ -22,7 +22,7 @@ export default async({page,click,see})=>{
  await page.getByLabel('Закрыть').click()
  await page.getByLabel('Назад').click()
  await page.getByLabel('Найти героиню').fill('')
- for(const name of ['Райна','Эстель','Селестия','Флора','Роксана','Оникс']){
+ for(const name of ['Райна','Эстель','Селестия','Флора','Роксана','Оникс','Соль','Тесса','Фиби']){
   await page.getByRole('button',{name:'Открыть набор '+name}).click()
   assert.equal(await page.locator('.card-grid .cc-card').count(),5)
   await page.waitForFunction(()=>[...document.querySelectorAll('.card-grid img')].every(i=>i.complete&&i.naturalWidth>0))
@@ -214,5 +214,39 @@ export default async({page,click,see})=>{
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
   await touch.getByLabel('Ваш отряд 1').locator('.unit-token').waitFor()
   assert.equal(await touch.locator('.player-fighter .hero-mana').textContent(),'◆ 0/1')
+  // Finish an actual training fight with animations off, then with animations on.
+  for(let i=0;i<8&&!await touch.locator('.result-modal').count();i++){
+   await touch.getByText('Конец хода',{exact:true}).tap()
+   await touch.locator('.battle-shell[aria-busy=false]').waitFor()
+  }
+  await touch.getByText('Поражение',{exact:true}).waitFor()
+  assert.equal(await touch.locator('.effects-canvas').getAttribute('data-running'),'false')
+  await touch.locator('.result-modal').getByText('В меню',{exact:true}).tap()
+  await touch.getByLabel('Назад').tap()
+  await touch.getByText('Настройки',{exact:true}).tap()
+  await animation.check()
+  await touch.getByLabel('Назад').tap()
+  await touch.getByRole('button',{name:/Кампания/}).tap()
+  await touch.getByLabel('Набор боя').selectOption('')
+  await touch.getByText('Начать бой',{exact:true}).tap()
+  for(let i=0;i<8;i++){
+   await touch.getByText('Конец хода',{exact:true}).tap()
+   await touch.waitForFunction(()=>document.querySelector('.hero-portrait.fallen')||document.querySelector('.battle-shell[aria-busy=false]'),null,{timeout:12000})
+   if(await touch.locator('.hero-portrait.fallen').count())break
+  }
+  assert.equal(await touch.locator('.hero-portrait.fallen').getAttribute('data-zone'),'hero-0')
+  assert.equal(await touch.locator('.hero-portrait.victorious').getAttribute('data-zone'),'hero-1')
+  assert.equal(await touch.locator('.result-modal').count(),0,'Result covers the fatal animation')
+  assert.equal(await touch.locator('.effects-canvas').getAttribute('data-running'),'true')
+  if(process.env.CARDS_FINALE_CAPTURE){
+   await touch.waitForTimeout(430);await touch.screenshot({path:process.env.CARDS_FINALE_CAPTURE+'-shards.png'})
+   await touch.waitForTimeout(600);await touch.screenshot({path:process.env.CARDS_FINALE_CAPTURE+'-victory.png'})
+  }
+  await touch.getByText('Поражение',{exact:true}).waitFor()
+  await touch.waitForFunction(()=>{const c=document.querySelector('.effects-canvas');return c?.dataset.running==='false'&&c.width===1&&c.height===1})
+  await touch.getByText('Сыграть снова',{exact:true}).tap()
+  assert.equal(await touch.locator('.hero-portrait.fallen,.hero-portrait.victorious').count(),0)
+  assert.equal(await touch.locator('[data-zone="hero-0"] .hero-hp').textContent(),'24')
+
  }finally{await touchContext.close()}
 }

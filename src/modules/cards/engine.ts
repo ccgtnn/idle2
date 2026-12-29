@@ -115,7 +115,7 @@ export function dispatch(c:Catalog,b:Battle,a:Command):Result{
  const f=n.sides[a.side]
  if(a.kind==='concede'){n.winner=other(a.side);log(n,{type:'end',side:a.side});return {ok:true,state:n}}
  if(a.kind==='play'){
-  const i=f.hand.findIndex(h=>h.uid===a.hand),card=c[f.hand[i].card];f.hand.splice(i,1);f.mana-=card.mana;log(n,{type:'play',side:a.side,card:card.id})
+  const i=f.hand.findIndex(h=>h.uid===a.hand),played=f.hand[i],card=c[played.card],listeners=played.copied?new Set(f.board.flatMap(u=>u?[u.uid]:[])):null;f.hand.splice(i,1);f.mana-=card.mana;log(n,{type:'play',side:a.side,card:card.id})
   if(card.type==='unit'){const u=summon(c,n,a.side,card.id,a.slot!);trigger(c,n,a.side,u,'deploy',a.target)}
   else if(card.type==='weapon'){
    f.weapon={id:card.id,name:card.name,attack:card.attack,durability:card.durability,art:card.art}
@@ -123,6 +123,12 @@ export function dispatch(c:Catalog,b:Battle,a:Command):Result{
   }else{
    applyEffect(context(c,n,a.side,undefined,a.target),card.effect);sweep(c,n)
    if(n.winner===null)for(const u of [...f.board])if(u&&u.health>0)trigger(c,n,a.side,u,'spellPlayed',undefined,card.school)
+  }
+  if(listeners){
+   sweep(c,n)
+   if(n.winner===null)for(const u of [...f.board])if(u&&u.health>0&&listeners.has(u.uid)){
+    trigger(c,n,a.side,u,'copiedPlayed');sweep(c,n);if(n.winner!==null)break
+   }
   }
  }else if(a.kind==='attack'){
   const source=f.board[a.slot]!,t=a.target,defender=unitAt(n,t)

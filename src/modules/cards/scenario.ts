@@ -5,7 +5,7 @@ import {aims,attackTargets,heroAttackTargets,heroPowerTargets,unitAt,vacant} fro
 import {heroPowers} from './hero'
 import {slots,type Battle,type BattleStep,type Command,type HeroStars} from './model'
 // An explicit training fixture, not the main game's roster or an AI strategy.
-export const previewRoster:readonly HeroStars[]=[{id:'ssr46',stars:5},{id:'tiger',stars:4},{id:'ssr09',stars:4},{id:'cel',stars:4},{id:'ssr23',stars:4},{id:'ssr44',stars:4},{id:'ssr45',stars:4}]
+export const previewRoster:readonly HeroStars[]=[{id:'ssr46',stars:5},{id:'tiger',stars:4},{id:'ssr09',stars:4},{id:'cel',stars:4},{id:'ssr23',stars:4},{id:'ssr44',stars:4},{id:'ssr45',stars:4},{id:'ssr35',stars:4},{id:'ssr48',stars:4},{id:'ssr38',stars:4}]
 export function trainingDeck(roster:readonly HeroStars[],focus?:HeroStars['id']){
  const available=availableCards(catalog,roster),ids=new Set(available.map(c=>c.id))
  const themed=available.filter(c=>c.hero===focus),deck:string[]=[]

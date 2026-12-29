@@ -11,6 +11,7 @@ const signature:Record<string,Style>={
  'ice-bead':{tint:'ice',shot:'pearl'},'ice-crack':{tint:'ice',shot:'lance'},
  'white-night':{tint:'ice',shot:'squall'},'ice-elemental':{tint:'ice'},
  'frost-lord':{tint:'ice',shot:'lance'},ssr46:{tint:'ice',shot:'squall'},
+ 'polar-current':{tint:'ice',shot:'squall'},'salt-frost':{tint:'ice',shot:'pearl'},
  ssr23:{tint:'grove'},ssr44:{tint:'flame',shot:'ember'},
  ssr45:{tint:'violet'},cel:{tint:'violet',shot:'recall'}
 }
@@ -25,7 +26,7 @@ function style(c:Card|undefined,enemy:boolean):Style{
  return {tint:enemy?'blight':'gold'}
 }
 export interface Cue{
- kind:'summon'|'impact'|'freeze'|'thaw'|'death'|'bounce'|'buff'|'mana'|'heal'|'weaponBreak'
+ kind:'summon'|'impact'|'freeze'|'thaw'|'death'|'bounce'|'buff'|'mana'|'heal'|'weaponBreak'|'heroFracture'|'heroVictory'
  at:string;start:number;duration:number;tint:Tint
  amount?:number;armor?:number;healthGain?:number;legendary?:boolean;to?:string
 }
@@ -76,8 +77,9 @@ export function planFx(catalog:Catalog,{before,after,command:a}:BattleStep):Plan
      start:deploy&&origin===id?0:commit,duration:rare?880:570})
     break
    }
+   case 'armorLoss':
    case 'damage':{
-    const absorbed=e.absorbed??0
+    const absorbed=e.type==='armorLoss'?(e.amount??0):(e.absorbed??0)
     const previous=cues.find(c=>c.kind==='impact'&&c.at===id)
     if(previous){previous.amount=(previous.amount??0)+(e.amount??0)-absorbed;previous.armor=(previous.armor??0)+absorbed}
     else cues.push({kind:'impact',at:id,start:commit,duration:575,
@@ -106,8 +108,18 @@ export function planFx(catalog:Catalog,{before,after,command:a}:BattleStep):Plan
   const gain=after.sides[side].maxMana-before.sides[side].maxMana
   if(gain>0)cues.push({kind:'mana',at:origin,to:'mana-'+side,amount:gain,start:commit,duration:640,tint:'grove'})
  }
+ // A terminal transition owns the last beats. Concession is not a death;
+ // simultaneous fatal damage fractures both portraits without a winner aura.
+ const terminal=before.winner===null&&after.winner!==null
+ if(terminal){
+  let fatal=false
+  for(const s of [0,1] as const)if(after.sides[s].health<=0){
+   fatal=true;cues.push({kind:'heroFracture',at:'hero-'+s,start:commit,duration:1390,tint:'gold'})
+  }
+  if(after.winner!=='draw')cues.push({kind:'heroVictory',at:'hero-'+after.winner,start:commit+(fatal?700:0),duration:1560,tint:'gold'})
+ }
  const end=cues.reduce((n,c)=>Math.max(n,c.start+c.duration),route?commit+430:commit)
  // A fading tail never holds the next command hostage.
- const unlock=Math.min(end,commit+(a.kind==='attack'||a.kind==='heroAttack'?215:legend?320:deploy?235:245))
+ const unlock=terminal?end:Math.min(end,commit+(a.kind==='attack'||a.kind==='heroAttack'?215:legend?320:deploy?235:245))
  return {route,cues,commit,unlock,end,seed:after.revision}
 }

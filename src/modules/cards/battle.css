@@ -83,3 +83,9 @@
 .ability-modal{align-items:center;text-align:center;gap:8px;padding:24px 18px}
 .ability-modal img{width:min(40vw,160px);aspect-ratio:1;border-radius:50%;border:2px solid #b59255;box-shadow:0 0 24px #bd914a44;align-self:center}
 .ability-modal .ability-cost{color:#a2d7ff;font-weight:700}
+
+/* Terminal state leaves the original anchor in place for the textured shards. */
+.fighter .hero-portrait.fallen{visibility:hidden;pointer-events:none}
+.fighter .hero-portrait.victorious{border-color:#ffdf91;box-shadow:0 0 0 2px #c68b44,0 0 4cqw #f8c65b9e,0 0 1.4cqw #ffe7a8}
+.result-modal.won .emblem{color:#ffe1a4;text-shadow:0 0 16px #f3b343,0 0 32px #e28d2e}
+.result-modal.lost .emblem{color:#b9c6cd;text-shadow:0 0 18px #8297aa}

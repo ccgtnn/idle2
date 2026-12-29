@@ -38,7 +38,24 @@ const handlers:{[K in Effect['kind']]:EffectHandler<K>}={
   const enemy=other(side)
   const targets=unitTargets(state,enemy).filter(t=>e.scope!=='row'||target?.kind==='row'&&t.kind==='unit'&&Math.floor(t.slot/4)===target.row)
   if(e.scope==='enemies')targets.push({kind:'hero',side:enemy})
-  for(const t of targets){damage(t,e.amount);if(e.freeze)freeze(t)}
+  for(const t of targets){
+   const u=unitAt(state,t),frozen=!!u?.frozenUntil
+   if(u&&u.health<=0||e.frozenOnly&&!frozen)continue
+   damage(t,frozen?(e.frozenAmount??e.amount):e.amount);if(e.freeze)freeze(t)
+  }
+ },
+ randomDamage:({state,side,damage,choose},e)=>{
+  const targets=unitTargets(state,other(side)).filter(t=>unitAt(state,t)!.health>0)
+  if(targets.length)damage(targets[choose(targets.length)],e.amount)
+ },
+ stripArmor:({state,side,target},e)=>{
+  const targets=e.scope==='target'?(target?[target]:[]):unitTargets(state,other(side)).filter(t=>e.scope!=='row'||target?.kind==='row'&&t.kind==='unit'&&Math.floor(t.slot/4)===target.row)
+  for(const t of targets){
+   const v=t.kind==='hero'?state.sides[t.side]:unitAt(state,t)
+   if(!v||!v.armor||v.health<=0)continue
+   const amount=v.armor;v.armor=0
+   state.events.push({type:'armorLoss',side:t.side,target:t,amount})
+  }
  },
  summonIfFrozen:(ctx,e)=>{
   if(ctx.state.sides[other(ctx.side)].board.some(u=>u&&u.health>0&&u.frozenUntil))summonMany(ctx,e.card,e.count??1)
@@ -70,9 +87,13 @@ const handlers:{[K in Effect['kind']]:EffectHandler<K>}={
  draw:({draw},e)=>{for(let i=0;i<e.count;i++)draw()},
  copyCard:({state,side,target,choose},e)=>{
   const f=state.sides[side];if(f.hand.length>=10)return
-  const hand=state.sides[other(side)].hand
-  const id=e.from==='target'?unitAt(state,target)?.card:hand.length?hand[choose(hand.length)].card:undefined
-  if(id){f.hand.push({uid:state.nextId++,card:id});state.events.push({type:'copy',side,card:id})}
+  const enemy=state.sides[other(side)]
+  const selected=unitAt(state,target)?.card
+  const pool=e.from==='target'?(selected?[selected]:[]):e.from==='enemyDeck'?[...enemy.deck]:enemy.hand.map(h=>h.card)
+  for(let i=0;i<(e.count??1)&&f.hand.length<10&&pool.length;i++){
+   const [id]=pool.splice(e.from==='target'?0:choose(pool.length),1)
+   f.hand.push({uid:state.nextId++,card:id,copied:true});state.events.push({type:'copy',side,card:id})
+  }
  },
  hunt:(ctx,e)=>{
   const {state,side,source}=ctx

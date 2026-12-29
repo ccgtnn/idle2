@@ -27,6 +27,7 @@ export function eventText(c:Catalog,before:Battle,after:Battle,e:BattleEvent):st
   case 'turn':return e.side===0?'Ваш ход':'Ход ордена'
   case 'bounce':return name+' возвращается в руку'
   case 'buff':return (e.card?name:target)+' · '+(e.amount?'+'+e.amount+' атака':'')+(e.healthGain?(e.amount?' · ':'')+'+'+e.healthGain+' HP':'')
+  case 'armorLoss':return target+' · броня разрушена (−'+e.amount+')'
   case 'armor':return target+' · +'+e.amount+' брони'
   case 'copy':return e.side===0?'Скопировано в руку: '+name:'Орден копирует карту'
   case 'equip':return actor(e.side)+': экипировано «'+name+'»'
