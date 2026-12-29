@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import Player from './Player.vue'
+import {battleRelic,relicStars} from '../../core/relics'
+import type {PickSlot} from './model'
 import Beast from './Beast.vue'
 import { album } from '../../core/gallery'
 import { ref, computed, shallowRef, onUnmounted, watch, triggerRef } from 'vue'
@@ -50,6 +52,13 @@ function choose(i: number, id: number) {
   const old = team.value[i],
     s = Math.min(old?.stars || 1, id >= 0 ? maxStar(id) : 1)
   team.value[i] = id < 0 ? null : { id, level: Math.min(old?.level || 35, cap(s)), stars: s }
+}
+function checkRelic(p:PickSlot){
+ if(p.stars<relicStars)delete p.relic
+}
+function toggleRelic(p:PickSlot){
+ if(p.relic)delete p.relic
+ else if(p.stars>=relicStars&&battleRelic(p.id))p.relic=1
 }
 function swap(i: number) {
   const j = (i + 1) % 5
@@ -155,6 +164,7 @@ function fill() {
       if (x) {
         x.stars = Math.min(first.stars, maxStar(x.id))
         x.level = Math.min(first.level, cap(x.stars))
+        checkRelic(x)
       }
 }
 const outcome = { A: 'Победа А', B: 'Победа Б', draw: 'Ничья', playing: 'Бой идёт' }
@@ -212,7 +222,7 @@ const outcome = { A: 'Победа А', B: 'Победа Б', draw: 'Ничья'
             <select
               :aria-label="'Звёзды ' + (i + 1)"
               v-model.number="p.stars"
-              @change="p.level = Math.min(p.level, cap(p.stars))"
+              @change="p.level = Math.min(p.level, cap(p.stars));checkRelic(p)"
             >
               <option v-for="n in maxStar(p.id)" :value="n">
                 {{ n <= 5 ? n + '★' : n <= 10 ? 'К' + (n - 5) : '✦' + (n - 10) }}
@@ -221,6 +231,12 @@ const outcome = { A: 'Победа А', B: 'Победа Б', draw: 'Ничья'
           ><template v-else><span /><span /></template
         ></template>
         <button :aria-label="'Сдвинуть ' + (i + 1)" @click="swap(i)">↓</button>
+      </div>
+      <div v-for="(p,i) in team" :key="'relic-'+i" class="relic-test">
+        <button v-if="p&&battleRelic(p.id)" :disabled="p.stars<relicStars" :aria-pressed="p.relic===1" :class="{on:p.relic===1}" @click="toggleRelic(p)">
+         {{p.relic===1?'✓':'◇'}} {{battleRelic(p.id)?.name}} · {{p.stars<relicStars?relicStars+'★':p.relic===1?'надет':'надеть'}}
+         <small>{{battleRelic(p.id)?.effect}}</small>
+        </button>
       </div>
       <p>1–2 фронт · 3–5 тыл · К красные · ✦ особые</p>
       <button class="copy" @click="fill">Рост первой → всему отряду</button>
@@ -294,6 +310,7 @@ const outcome = { A: 'Победа А', B: 'Победа Б', draw: 'Ничья'
   </main>
 </template>
 <style scoped>
+.relic-test:empty{display:none}.relic-test button{width:100%;min-height:44px;text-align:left;margin:4px 0;color:#f1d8a1}.relic-test small{display:block;font-weight:400;font-size:11px;line-height:1.4}
 main {
   max-width: 540px;
   background: radial-gradient(ellipse at top left, #164842, transparent 46%), #0b2029;

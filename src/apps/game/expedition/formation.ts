@@ -55,9 +55,9 @@ export function teamOf(book:Book, slots:Formation, items?:Gear[]):Team {
   return slots.map(id=>{
     if (id === null) return null
     if (!known(book,id)) throw Error('Героиня недоступна')
-    const {level,stars} = book[id]!
+    const {level,stars,relic} = book[id]!
     const gear=equipped(items,id)
-    return {id:castIds.indexOf(id),level,stars,...(gear?{gear}:{})}
+    return {id:castIds.indexOf(id),level,stars,...(gear?{gear}:{}),...(relic==='equipped'?{relic:1 as const}:{})}
   })
 }
 

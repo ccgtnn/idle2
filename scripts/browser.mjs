@@ -79,6 +79,8 @@ try{
   const root=mkdtempSync(resolve('node_modules','test-idle-'))
   try{
    copyFileSync(m+'.html',root+'/'+m+'.html')
+   if(m==='dungeon')for(const path of ['art/dungeon','art/ssr/huntresses/raina.webp','art/ssr/researchers/celestia.webp'])
+    cpSync(path,root+'/'+path,{recursive:true})
    for(const path of ['core','modules/'+m,'style.css'])cpSync('src/'+path,root+'/src/'+path,{recursive:true})
    if(m==='heroes'||m==='summon'||m==='battle')cpSync('art',root+'/art',{recursive:true})
    if(m==='defense'){

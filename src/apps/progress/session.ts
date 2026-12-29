@@ -1,3 +1,5 @@
+import {useRelic,relicKey,type RelicReceipt} from './relic'
+import type {RelicAction} from '../../core/relics'
 import {smith,smithKey,type SmithAction,type SmithReceipt} from './forge'
 import {claimStarter,starterId,starterKey,type StarterReceipt} from './starter'
 import {routeKey,chooseDestination,type Choice,type RouteReceipt,campaignKey,type CampaignReceipt,type CampaignWin} from './campaign'
@@ -8,7 +10,7 @@ import {train,trainingKey,type Quantity,type Training} from './training'
 import type {Id} from '../../modules/heroes'
 import {recruit,signature,type Source,type Recruitment} from './recruit'
 import {entries} from "./history"
-import {manage,type Command,type HouseReceipt} from './house'
+import {manage,houseKey,type Command,type HouseReceipt} from './house'
 import {shallowRef} from 'vue'
 import {calendarDate} from '../../core/time'
 import {decode,encode,journal,type Session} from '../../modules/special/ui'
@@ -68,14 +70,25 @@ export function progress({name,read,now,seed,chapter,win}:Options){
   tail=job.then(()=>{})
   return job
  }
- function building(kind:Command){
+ function perform<R>(id:string,signature:string,apply:(game:Game)=>R){
+  const origin=current.value&&stamp(current.value)
+  const job=tail.then(async()=>{
+   if(!db||closed||!origin)throw Error('Сохранение недоступно')
+   const outcome=await commit<Game,R>(db,read,{id,...origin,signature},apply)
+   current.value=outcome.state
+   return outcome.result
+  })
+  tail=job.then(()=>{},()=>{})
+  return job
+ }
+ function building(kind:Command,hero?:Id){
   const at=Math.floor(now()),id=crypto.randomUUID(),expected=current.value?.house?.level
   const job=tail.then(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
-   const signature='house/1/'+kind+'/'+at
+   const signature=houseKey(kind,at,hero)
    const outcome=await commit<Game,HouseReceipt>(db,read,{id,...stamp(current.value),signature},s=>{
     if(s.house?.level!==expected)throw Error('Уровень дома изменился')
-    return manage(s,kind,at)
+    return manage(s,kind,at,hero)
    })
    current.value=outcome.state
    return outcome.result
@@ -131,6 +144,19 @@ export function progress({name,read,now,seed,chapter,win}:Options){
    if(current.value!==expected)throw Error('Прогресс изменился. Проверьте заказ.')
    const op={id,...stamp(expected),signature:smithKey(request,at)}
    const outcome=await commit<Game,SmithReceipt>(db,read,op,s=>smith(s,request,at))
+   current.value=outcome.state
+   return outcome.result
+  })
+  tail=job.then(()=>{},()=>{})
+  return job
+ }
+ function relic(hero:Id,kind:RelicAction){
+  const at=Math.floor(now()),id=crypto.randomUUID(),expected=current.value
+  const job=tail.then(async()=>{
+   if(!db||!expected||closed)throw Error('Сохранение недоступно')
+   if(current.value!==expected)throw Error('Прогресс изменился. Проверьте артефакт.')
+   const op={id,...stamp(expected),signature:relicKey(hero,kind,at)}
+   const outcome=await commit<Game,RelicReceipt>(db,read,op,s=>useRelic(s,hero,kind,at))
    current.value=outcome.state
    return outcome.result
   })
@@ -281,6 +307,6 @@ export function progress({name,read,now,seed,chapter,win}:Options){
   return entries(await readOperations(db,current.value.revision,current.value.generation))
  }
  function close(){closed=true;db?.close()}
- return {smithing,reset,starter,victory,campaignTeams,setDestination,defenseCopies,clearForest,current,reward,warning,load,archive,close,building,history,summon,improve,answer}
+ return {perform,relic,smithing,reset,starter,victory,campaignTeams,setDestination,defenseCopies,clearForest,current,reward,warning,load,archive,close,building,history,summon,improve,answer}
 }
 export type Progress=ReturnType<typeof progress>

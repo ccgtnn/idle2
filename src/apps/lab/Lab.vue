@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HousePreview from "./HousePreview.vue"
 import House from "../House.vue"
 import Forge from '../progress/Forge.vue'
 const house=ref(false),forge=ref(false)
@@ -38,6 +39,7 @@ function reset(){
 </script>
 <template>
  <section>
+  <HousePreview v-if="house"/>
   <Forge v-if="forge" :key="epoch" :progress="profile" :now="now"/><House v-else-if="house" :progress="profile" :now="now"/><div v-show="!house&&!forge"><Shell :key="epoch" :today="calendarDate(time)" :now="now" :progress="profile" :extra="{title:'Развитие',panel:Preview}" /></div>
  </section>
  <nav aria-label="Лаборатория">
