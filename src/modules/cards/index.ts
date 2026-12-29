@@ -5,3 +5,5 @@ export * from './targets'
 export * from './engine'
 export * from './scenario'
 export * from './arena'
+
+export * from './hero'

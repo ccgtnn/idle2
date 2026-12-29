@@ -1,10 +1,11 @@
 // Pure adapter from a resolved command to a bounded presentation timeline.
 // Times are milliseconds from launch. None of these values participate in dispatch.
 import {slots,type BattleStep,type Card,type Catalog} from '../model'
+import {heroPowers} from '../hero'
 import {targetKey} from '../presentation'
 
 export type Tint='ice'|'flame'|'gold'|'grove'|'violet'|'blight'|'steel'
-export type Shot='pearl'|'lance'|'squall'|'ember'|'recall'
+export type Shot='pearl'|'lance'|'squall'|'ember'|'recall'|'heal'
 type Style={tint:Tint;shot?:Shot}
 const signature:Record<string,Style>={
  'ice-bead':{tint:'ice',shot:'pearl'},'ice-crack':{tint:'ice',shot:'lance'},
@@ -20,7 +21,7 @@ function style(c:Card|undefined,enemy:boolean):Style{
  return {tint:enemy?'blight':'gold'}
 }
 export interface Cue{
- kind:'summon'|'impact'|'freeze'|'thaw'|'death'|'bounce'|'buff'|'mana'
+ kind:'summon'|'impact'|'freeze'|'thaw'|'death'|'bounce'|'buff'|'mana'|'heal'|'weaponBreak'
  at:string;start:number;duration:number;tint:Tint
  amount?:number;armor?:number;legendary?:boolean;to?:string
 }
@@ -36,13 +37,16 @@ export function planFx(catalog:Catalog,{before,after,command:a}:BattleStep):Plan
  const source=a.kind==='play'?before.sides[side].hand.find(h=>h.uid===a.hand)?.card:
   a.kind==='attack'?before.sides[side].board[a.slot]?.card:undefined
  const card=source?catalog[source]:undefined
- const {tint,shot}=style(card,side===1)
+ const power=a.kind==='heroPower'?heroPowers[before.sides[side].power]:undefined
+ const {tint,shot}:Style=power?{tint:power.kind==='heal'?'grove':'flame',shot:power.kind==='heal'?'heal':'ember'}:style(card,side===1)
  const deploy=a.kind==='play'&&a.slot!==undefined
  const legend=card?.rarity==='legendary'
  const origin=deploy||a.kind==='attack'?'unit-'+side+'-'+a.slot:'hero-'+side
  let route:Route|undefined
- if(a.kind==='attack'){
+ if(a.kind==='attack'||a.kind==='heroAttack'){
   route={kind:'strike',from:origin,to:targetKey(a.target),start:0,contact:188,tint}
+ }else if(a.kind==='heroPower'&&shot){
+  route={kind:shot,from:'power-'+side,to:targetKey(a.target),start:65,contact:shot==='heal'?360:380,tint}
  }else if(a.kind==='play'&&a.target&&shot){
   const start=deploy?(legend?235:140):76
   const duration=shot==='squall'?380:shot==='lance'?270:shot==='ember'?375:330
@@ -73,9 +77,11 @@ export function planFx(catalog:Catalog,{before,after,command:a}:BattleStep):Plan
     const previous=cues.find(c=>c.kind==='impact'&&c.at===id)
     if(previous){previous.amount=(previous.amount??0)+(e.amount??0)-absorbed;previous.armor=(previous.armor??0)+absorbed}
     else cues.push({kind:'impact',at:id,start:commit,duration:575,
-     tint:frozen?'ice':a.kind==='attack'?'gold':tint,amount:(e.amount??0)-absorbed,armor:absorbed})
+     tint:frozen?'ice':a.kind==='attack'||a.kind==='heroAttack'?'gold':tint,amount:(e.amount??0)-absorbed,armor:absorbed})
     break
    }
+   case 'heal':cues.push({kind:'heal',at:id,start:commit,duration:720,tint:'grove',amount:e.amount});break
+   case 'weaponBreak':cues.push({kind:'weaponBreak',at:'weapon-'+e.side,start:commit,duration:510,tint:'steel'});break
    case 'freeze':cues.push({kind:'freeze',at:id,start:commit,duration:625,tint:'ice'});break
    case 'death':cues.push({kind:'death',at:id,start:commit,duration:560,tint:frozen||tint==='ice'?'ice':tint==='flame'?'flame':'violet'});break
    case 'bounce':cues.push({kind:'bounce',at:id,to:'hero-'+e.side,start:commit,duration:460,tint:'violet'});break
@@ -95,6 +101,6 @@ export function planFx(catalog:Catalog,{before,after,command:a}:BattleStep):Plan
  }
  const end=cues.reduce((n,c)=>Math.max(n,c.start+c.duration),route?commit+430:commit)
  // A fading tail never holds the next command hostage.
- const unlock=Math.min(end,commit+(a.kind==='attack'?215:legend?320:deploy?235:245))
+ const unlock=Math.min(end,commit+(a.kind==='attack'||a.kind==='heroAttack'?215:legend?320:deploy?235:245))
  return {route,cues,commit,unlock,end,seed:after.revision}
 }

@@ -1,5 +1,6 @@
-import {other,slots,type Battle,type BattleEvent,type CardId,type Catalog,type Command,type Fighter,type Result,type Side,type Slot,type Target,type Trigger,type Unit} from './model'
-import {aims,attackTargets,sameTarget,unitAt} from './targets'
+import {other,slots,type Battle,type BattleEvent,type CardId,type Catalog,type Command,type Fighter,type HeroPowerId,type Weapon,type Result,type Side,type Slot,type Target,type Trigger,type Unit} from './model'
+import {aims,attackTargets,heroAttackTargets,heroPowerTargets,sameTarget,unitAt} from './targets'
+import {heroPowers,validWeapon} from './hero'
 import {applyEffect,type EffectContext} from './effects'
 const limit=10
 const validSide=(side:Side)=>side===0||side===1
@@ -7,8 +8,8 @@ const advanceSeed=(state:Battle,count:number)=>{
  state.seed=(Math.imul(state.seed,1664525)+1013904223)>>>0
  return Math.floor(state.seed/4294967296*count)
 }
-function fresh(deck:readonly CardId[],health:number):Fighter{
- return {health,armor:0,mana:0,maxMana:0,turns:0,deck:[...deck],hand:[],board:Array(8).fill(null),grave:[],fatigue:0}
+function fresh(deck:readonly CardId[],health:number,power:HeroPowerId,weapon:Weapon|null):Fighter{
+ return {health,maxHealth:health,power,powerUsed:false,weapon:weapon?{...weapon}:null,heroAttacked:false,armor:0,mana:0,maxMana:0,turns:0,deck:[...deck],hand:[],board:Array(8).fill(null),grave:[],fatigue:0}
 }
 function log(b:Battle,event:BattleEvent){b.events.push(event)}
 function damage(b:Battle,t:Target,amount:number){
@@ -16,6 +17,13 @@ function damage(b:Battle,t:Target,amount:number){
  if(!v||amount<=0)return
  const absorbed=Math.min(v.armor,amount);v.armor-=absorbed;v.health-=amount-absorbed
  log(b,{type:'damage',side:t.side,amount,absorbed,target:t})
+}
+function heal(b:Battle,t:Target,amount:number){
+ const v=t.kind==='hero'?b.sides[t.side]:unitAt(b,t)
+ if(!v||v.health<=0||amount<=0)return
+ const restored=Math.min(amount,Math.max(0,v.maxHealth-v.health))
+ v.health+=restored
+ log(b,{type:'heal',side:t.side,amount:restored,target:t})
 }
 function freeze(b:Battle,t:Target){
  const u=unitAt(b,t)
@@ -52,15 +60,20 @@ function draw(b:Battle,side:Side){
  if(f.hand.length<limit){f.hand.push({uid:b.nextId++,card});log(b,{type:'draw',side,card})}
 }
 function begin(b:Battle,side:Side){
- b.active=side;b.turn++;const f=b.sides[side];f.turns++;f.maxMana=Math.min(10,f.maxMana+1);f.mana=f.maxMana
+ b.active=side;b.turn++;const f=b.sides[side];f.turns++;f.maxMana=Math.min(10,f.maxMana+1);f.mana=f.maxMana;f.powerUsed=false;f.heroAttacked=false
  for(const u of f.board)if(u){u.canAttack=true;u.heroRestricted=false}
  log(b,{type:'turn',side});draw(b,side);sweep(b)
 }
-export function startBattle(c:Catalog,decks:readonly [readonly CardId[],readonly CardId[]],options:{seed?:number;health?:number;shuffle?:boolean}={}):Battle{
+export function startBattle(c:Catalog,decks:readonly [readonly CardId[],readonly CardId[]],options:{seed?:number;health?:number;shuffle?:boolean;powers?:readonly [HeroPowerId,HeroPowerId];weapons?:readonly [Weapon|null,Weapon|null]}={}):Battle{
  for(const deck of decks)for(const id of deck)if(!c[id])throw Error('Unknown card '+id)
  const hp=options.health??24
  if(!Number.isInteger(hp)||hp<1)throw Error('Invalid health')
- const b:Battle={sides:[fresh(decks[0],hp),fresh(decks[1],hp)],active:0,turn:0,nextId:1,seed:(options.seed??1)>>>0,winner:null,events:[],revision:0}
+ const powers=options.powers??['mage','priest'],weapons=options.weapons??[null,null]
+ for(const side of [0,1] as const){
+  if(!heroPowers[powers[side]])throw Error('Invalid hero power')
+  if(weapons[side]&&!validWeapon(weapons[side]!))throw Error('Invalid weapon')
+ }
+ const b:Battle={sides:[fresh(decks[0],hp,powers[0],weapons[0]),fresh(decks[1],hp,powers[1],weapons[1])],active:0,turn:0,nextId:1,seed:(options.seed??1)>>>0,winner:null,events:[],revision:0}
  if(options.shuffle)for(const f of b.sides)for(let i=f.deck.length-1;i>0;i--){const j=advanceSeed(b,i+1);[f.deck[i],f.deck[j]]=[f.deck[j],f.deck[i]]}
  for(const s of [0,1] as const)for(let i=0;i<3&&b.sides[s].deck.length;i++)draw(b,s)
  begin(b,0);return b
@@ -74,6 +87,12 @@ export function validate(c:Catalog,b:Battle,a:Command):string|null{
   if(!slots.includes(a.slot)||!a.target||!attackTargets(c,b,a.side,a.slot).some(t=>sameTarget(t,a.target)))return 'Нельзя атаковать эту цель'
   return null
  }
+ if(a.kind==='heroPower'){
+  if(f.powerUsed)return 'Способность уже использована'
+  if(f.mana<heroPowers[f.power].cost)return 'Недостаточно маны'
+  return a.target&&heroPowerTargets(b,a.side).some(t=>sameTarget(t,a.target))?null:'Недопустимая цель'
+ }
+ if(a.kind==='heroAttack')return a.target&&heroAttackTargets(c,b,a.side).some(t=>sameTarget(t,a.target))?null:'Герой не может атаковать эту цель'
  if(a.kind!=='play')return 'Неизвестная команда'
  const hand=f.hand.find(h=>h.uid===a.hand),card=hand&&c[hand.card]
  if(!card)return 'Карты нет в руке'
@@ -109,6 +128,25 @@ export function dispatch(c:Catalog,b:Battle,a:Command):Result{
   if(defender&&retaliation>0)trigger(c,n,t.side,defender,'damageDealt',back)
   if(defender&&defender.health<=0)trigger(c,n,a.side,source,'kill',t)
   if(defender&&source.health<=0)trigger(c,n,t.side,defender,'kill',back)
+ }else if(a.kind==='heroPower'){
+  const power=heroPowers[f.power]
+  f.mana-=power.cost;f.powerUsed=true
+  log(n,{type:'heroPower',side:a.side,power:power.id,target:a.target})
+  if(power.kind==='damage')damage(n,a.target,power.amount)
+  else heal(n,a.target,power.amount)
+ }else if(a.kind==='heroAttack'){
+  const weapon=f.weapon!,defender=unitAt(n,a.target)
+  f.heroAttacked=true
+  log(n,{type:'heroAttack',side:a.side,target:a.target})
+  const retaliation=defender?defender.attack+defender.tempAttack:0
+  damage(n,a.target,weapon.attack)
+  if(defender){
+   const back:Target={kind:'hero',side:a.side}
+   damage(n,back,retaliation)
+   if(retaliation>0)trigger(c,n,a.target.side,defender,'damageDealt',back)
+   if(f.health<=0)trigger(c,n,a.target.side,defender,'kill',back)
+  }
+  if(--weapon.durability===0){f.weapon=null;log(n,{type:'weaponBreak',side:a.side,target:{kind:'hero',side:a.side}})}
  }else if(a.kind==='end'){
   for(const u of [...f.board])if(u&&u.health>0){trigger(c,n,a.side,u,'turnEnd');sweep(n);if(n.winner!==null)break}
   for(const u of f.board)if(u){u.tempAttack=0;if(u.frozenUntil&&f.turns>=u.frozenUntil)u.frozenUntil=0}

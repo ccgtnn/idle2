@@ -1,4 +1,5 @@
 import type {Battle,BattleEvent,Catalog,Target} from './model'
+import {heroPowers} from './hero'
 export const targetKey=(t:Target)=>t.kind==='hero'?'hero-'+t.side:t.kind==='unit'?'unit-'+t.side+'-'+t.slot:'row-'+t.side+'-'+t.row
 export const actor=(side:0|1)=>side===0?'Вы':'Орден'
 export function targetName(c:Catalog,b:Battle,t:Target|undefined){
@@ -12,6 +13,10 @@ export function eventText(c:Catalog,before:Battle,after:Battle,e:BattleEvent):st
  const name=e.card?c[e.card]?.name??'Карта':'Карта'
  const target=targetName(c,before,e.target)==='существо'?targetName(c,after,e.target):targetName(c,before,e.target)
  switch(e.type){
+  case 'heroPower':return actor(e.side)+': '+(e.power?heroPowers[e.power].name:'Способность')+' — '+target
+  case 'heal':return target+' · +'+(e.amount??0)+' HP'
+  case 'heroAttack':return actor(e.side)+' · атака героя — '+target
+  case 'weaponBreak':return actor(e.side)+' · оружие разрушено'
   case 'play':return actor(e.side)+': '+name
   case 'attack':return name+' атакует — '+target
   case 'damage':return target+' · −'+((e.amount??0)-(e.absorbed??0))+' HP'+(e.absorbed?' · броня −'+e.absorbed:'')

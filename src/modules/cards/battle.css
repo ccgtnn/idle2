@@ -56,3 +56,30 @@
 .history-modal ol{list-style:none;margin:0;padding:0;text-align:left;max-height:55dvh;overflow:auto}.history-modal li{font-size:13px;line-height:1.4;padding:8px 3px;border-bottom:1px solid #ffffff12}.history-modal h2{padding-right:28px}
 .arena-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.arena-choice{aspect-ratio:2/3;position:relative;overflow:hidden;border:1px solid #cfb17c50;border-radius:12px;background-size:cover;background-position:center}.arena-choice span{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#000e);padding:24px 4px 10px;color:#f5e7cb;font-weight:650;font-size:13px;text-shadow:0 1px 3px black}.arena-choice[aria-pressed=true]{outline:2px solid #f0c77c;outline-offset:1px}
 .arena-choice img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+
+/* Five aligned HUD positions: mana, sealed weapon, hero, power, turn information. */
+.fighter{grid-template-columns:20cqw 16cqw 22cqw 16cqw 20cqw;column-gap:0;padding:0 3cqw}
+.fighter .hero-portrait{left:calc(50% - 9.2cqw);transform:none;touch-action:none}
+.fighter .hero-mana,.fighter .turn-details{grid-column:1;grid-row:1;min-width:0}
+.fighter .hero-mana{font-size:3.6cqw;padding:1.1cqw 1.5cqw}
+.fighter .turn-details small{font:2.25cqw/1.18 system-ui;white-space:normal}
+.fighter .fighter-name{grid-column:5;grid-row:1;text-align:right;font-size:3.1cqw;line-height:1.12}
+.fighter .fighter-name small{font-size:2.28cqw;line-height:1.14}
+.fighter .end-turn{grid-column:5;grid-row:1;width:100%;font:650 2.8cqw/1.12 system-ui;padding:3.2cqw .7cqw;white-space:normal;min-height:10.7cqw}
+.hero-tool{position:relative;width:13.7cqw;height:13.7cqw;border:1px solid #9d8350;border-radius:50%;background:#090c0d;box-shadow:inset 0 0 2cqw #000a,0 .5cqw 1.4cqw #0009;justify-self:center;display:block;grid-row:1;touch-action:none}
+.hero-tool img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;pointer-events:none}
+.weapon-tool{grid-column:2}.power-tool{grid-column:4}
+.weapon-tool.sealed{border-color:#6c573e;box-shadow:0 .5cqw 1.5cqw #000a,inset 0 0 1cqw #000}
+.weapon-tool.sealed img{filter:brightness(.84) saturate(.83)}
+.power-tool.inactive img{filter:brightness(.65) saturate(.66)}
+.power-tool.spent img{filter:grayscale(.77) brightness(.4)}
+.hero-tool.usable{border-color:#edcd85;box-shadow:0 0 1.4cqw #e3a74f66,0 .5cqw 1.2cqw #000b}
+.power-tool.selected,.hero-portrait.heroChosen{outline:2px solid #ffe19a;box-shadow:0 0 2.6cqw #ecae57}
+.hero-portrait.heroReady{box-shadow:0 0 2cqw #7ddf8790}
+.tool-stat{position:absolute;display:grid;place-items:center;width:5.3cqw;aspect-ratio:1;border-radius:50%;bottom:-.45cqw;right:-.2cqw;border:1px solid #e5d0a3;background:radial-gradient(circle at 33% 22%,#73c8ff,#1766a5 47%,#092d54 88%);color:white;font:bold 3.1cqw/1 Georgia,serif;text-shadow:0 1px 2px #000;box-shadow:0 .3cqw .7cqw #0009}
+.weapon-attack{left:-.2cqw;right:auto;background:radial-gradient(circle at 33% 22%,#ffd06e,#c38024 55%,#623812)}
+.weapon-durability{background:radial-gradient(circle at 33% 22%,#fc867f,#ad283d 55%,#5c121b)}
+.power-used{position:absolute;inset:0;display:grid;place-items:center;font:bold 6.5cqw/1 system-ui;color:#ebdec0;text-shadow:0 1px 3px #000}
+.ability-modal{align-items:center;text-align:center;gap:8px;padding:24px 18px}
+.ability-modal img{width:min(40vw,160px);aspect-ratio:1;border-radius:50%;border:2px solid #b59255;box-shadow:0 0 24px #bd914a44;align-self:center}
+.ability-modal .ability-cost{color:#a2d7ff;font-weight:700}

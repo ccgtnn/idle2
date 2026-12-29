@@ -1,6 +1,6 @@
 import {bake,burst,ease,glow,type Point,type Scene} from './light'
 import {paintSpell,freeze} from './spells'
-import {depart,impact,label,mana,strike,strikePose,summon} from './impact'
+import {depart,impact,label,mana,strike,strikePose,summon,healLight} from './impact'
 import type {Cue,Plan} from './plan'
 
 export interface Anchors {
@@ -39,6 +39,8 @@ function paintCue(s:Scene,c:Cue,run:Run,age:number){
    summon(s,p,t,c);break
   }
   case 'impact':impact(s,p,t,c);label(s,p,t,c);break
+  case 'heal':healLight(s,p,t,c);break
+  case 'weaponBreak':burst(s,p,t,'steel','shard',18);break
   case 'freeze':freeze(s,p,t);break
   case 'thaw':burst(s,p,t,'ice','thaw',23);break
   case 'death':

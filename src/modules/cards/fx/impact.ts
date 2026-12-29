@@ -76,7 +76,7 @@ export function impact(s:Scene,p:Point,t:number,c:Cue){
 export function label(s:Scene,p:Point,t:number,c:Cue){
  const {g}=s
  const armor=c.armor??0,hp=c.amount??0
- const gain=c.kind==='buff'||c.kind==='mana'
+ const gain=c.kind==='buff'||c.kind==='mana'||c.kind==='heal'
  if((!hp&&!armor)||t<.04||t>=1)return
  const lift=p.r*(.15+.73*t*t),size=clamp(t*5)*1.26-.26*ease((t-.2)/.23)
  const radius=Math.min(26,p.r*.81)
@@ -162,4 +162,20 @@ export function mana(s:Scene,from:Point,to:Point,t:number,c:Cue){
   if(i%3===0)star(g,v.x,v.y,(8-i*.44)*envelope(t),'#ecffd1')
  }
  if(t>.47)label(s,to,(t-.47)/.53,c)
+}
+
+export function healLight(s:Scene,p:Point,t:number,c:Cue){
+ const {g}=s,{x,y,r}=p,fade=envelope(t,.09,.65)
+ glow(s,'grove',x,y,r*2.15,fade*.92)
+ glow(s,'gold',x,y-r*.4,r*1.32,fade*.82)
+ g.save();g.globalAlpha*=fade
+ for(let i=0;i<3;i++){
+  const v=clamp(t*1.5-i*.15)
+  const rr=r*(.62+.74*out(v))
+  ring(g,x,y-r*v*.39,rr,'#d9ffb6',1.1)
+  const a=t*5+i*tau/3
+  star(g,x+Math.cos(a)*rr,y+Math.sin(a)*rr-r*v*.39,r*.15,'#fffad0')
+ }
+ g.restore()
+ burst(s,p,t,'grove','dust',27);label(s,p,t,c)
 }

@@ -26,12 +26,16 @@ export type Card=UnitCard|SpellCard
 export type Catalog=Readonly<Record<CardId,Card>>
 export interface Unit {uid:number;card:CardId;attack:number;health:number;maxHealth:number;armor:number;canAttack:boolean;heroRestricted:boolean;frozenUntil:number;tempAttack:number}
 export interface HandCard {uid:number;card:CardId}
-export interface Fighter {health:number;armor:number;mana:number;maxMana:number;turns:number;deck:CardId[];hand:HandCard[];board:(Unit|null)[];grave:CardId[];fatigue:number}
+export type HeroPowerId='mage'|'priest'
+export interface Weapon {id:string;name:string;attack:number;durability:number;art?:string}
+export interface Fighter {health:number;maxHealth:number;power:HeroPowerId;powerUsed:boolean;weapon:Weapon|null;heroAttacked:boolean;armor:number;mana:number;maxMana:number;turns:number;deck:CardId[];hand:HandCard[];board:(Unit|null)[];grave:CardId[];fatigue:number}
 export interface Battle {sides:[Fighter,Fighter];active:Side;turn:number;nextId:number;seed:number;winner:Side|'draw'|null;events:BattleEvent[];revision:number}
-export type BattleEvent={type:'play'|'attack'|'damage'|'freeze'|'summon'|'death'|'draw'|'turn'|'bounce'|'buff'|'end';side:Side;card?:CardId;amount?:number;absorbed?:number;target?:Target}
+export type BattleEvent={type:'play'|'attack'|'damage'|'freeze'|'summon'|'death'|'draw'|'turn'|'bounce'|'buff'|'end'|'heroPower'|'heal'|'heroAttack'|'weaponBreak';side:Side;power?:HeroPowerId;card?:CardId;amount?:number;absorbed?:number;target?:Target}
 export type Command=
  |{kind:'play';side:Side;hand:number;slot?:Slot;target?:Target}
  |{kind:'attack';side:Side;slot:Slot;target:Target}
+ |{kind:'heroPower';side:Side;target:Target}
+ |{kind:'heroAttack';side:Side;target:Target}
  |{kind:'end';side:Side}
  |{kind:'concede';side:Side}
 export type Result={ok:true;state:Battle}|{ok:false;state:Battle;reason:string}

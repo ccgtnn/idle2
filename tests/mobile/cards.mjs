@@ -137,5 +137,38 @@ export default async({page,click,see})=>{
   await touch.locator('.battle-shell[aria-busy=false]').waitFor()
   assert.equal(await touch.locator('.effects-canvas').getAttribute('data-running'),'false')
   assert.equal(await touch.locator('.unit-token').count(),1)
+  // V0.4: both closed weapon slots, hero power inspection, touch-drag, reset and scripted heal.
+  assert.equal(await touch.locator('.weapon-tool.sealed').count(),2)
+  const fire=touch.getByRole('button',{name:'Огненный выстрел · 2 маны'})
+  const priest=touch.getByRole('button',{name:'Свет исцеления · 2 маны'})
+  await priest.tap()
+  await touch.getByRole('dialog').getByText('Свет исцеления',{exact:true}).waitFor()
+  await touch.getByLabel('Закрыть').tap()
+  const start=center(await fire.boundingBox())
+  const finish=center(await touch.getByLabel('Герой ордена').boundingBox())
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[start]})
+  for(let i=1;i<=12;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:start.x+(finish.x-start.x)*i/12,y:start.y+(finish.y-start.y)*i/12}]})
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+  await touch.waitForFunction(()=>document.querySelector('[data-zone="hero-1"] .hero-hp')?.textContent==='23')
+  assert(await fire.evaluate(el=>el.classList.contains('spent')))
+  await fire.tap()
+  await touch.getByRole('dialog').getByText('Огненный выстрел',{exact:true}).waitFor()
+  await touch.getByLabel('Закрыть').tap()
+  await touch.getByText('Конец хода',{exact:true}).tap()
+  await touch.locator('.battle-shell[aria-busy=false]').waitFor()
+  assert.equal(await touch.locator('[data-zone="hero-1"] .hero-hp').textContent(),'24')
+  assert(!await fire.evaluate(el=>el.classList.contains('spent')))
+  assert(await priest.evaluate(el=>el.classList.contains('spent')))
+  await touch.getByLabel('История боя').tap()
+  await touch.getByText(/Орден: Свет исцеления/).waitFor()
+  await touch.getByLabel('Закрыть').tap()
+  for(const [width,height] of [[320,568],[360,800],[390,844],[412,650],[430,932]]){
+   await touch.setViewportSize({width,height})
+   const rects=await touch.locator('.fighter').evaluateAll(rows=>rows.map(el=>['.hero-mana','.weapon-tool','.hero-portrait','.power-tool',el.classList.contains('enemy-fighter')?'.fighter-name':'.end-turn'].map(s=>el.querySelector(s).getBoundingClientRect().toJSON())))
+   for(const row of rects){
+    for(let i=1;i<row.length;i++)assert(row[i-1].right<=row[i].left+.6,'Hero HUD overlap')
+    assert(Math.abs((row[2].left+row[2].right)/2-width/2)<1,'Hero not centered')
+   }
+  }
  }finally{await touchContext.close()}
 }

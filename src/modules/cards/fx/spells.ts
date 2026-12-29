@@ -110,6 +110,14 @@ export function paintSpell(s:Scene,route:Route,a:Point,b:Point,age:number){
  const q=arc(a,b,t),heading=Math.atan2(b.y-a.y,b.x-a.x)-Math.atan(.46*(1-2*t))
  if(kind==='pearl')pearl(s,q.x,q.y,r*.49,t)
  else if(kind==='ember')ember(s,q.x,q.y,r*.66,heading,t)
+ else if(kind==='heal'){
+  glow(s,'grove',q.x,q.y,r*1.9,.9);glow(s,'gold',q.x,q.y,r*.95,.85)
+  star(g,q.x,q.y,r*.71,'#fffddc')
+  for(let i=0;i<5;i++){
+   const a=i*tau/5+t*8
+   star(g,q.x+Math.cos(a)*r*.73,q.y+Math.sin(a)*r*.73,r*.16,'#faffce')
+  }
+ }
  else if(kind==='lance'){
   glow(s,'ice',q.x,q.y,r*1.44)
   for(const sign of [-1,1]){
