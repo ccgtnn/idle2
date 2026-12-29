@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed,ref,shallowRef,onBeforeUnmount,nextTick} from 'vue'
+import {computed,ref,shallowRef,onBeforeUnmount} from 'vue'
 import {catalog} from './catalog'
 import {training,trainingOpponentSteps} from './scenario'
 import {dispatch} from './engine'
@@ -10,6 +10,9 @@ import {eventText,targetKey,gestureDirection} from './presentation'
 import {slots,type Command,type HeroStars,type Settings,type Slot,type Target,type Card,type BattleStep,type Side} from './model'
 import CardView from './CardView.vue'
 import UnitToken from './UnitToken.vue'
+import {planFx} from './fx/plan'
+import {FxPlayer,type Anchors} from './fx/player'
+import type {Point as FxPoint} from './fx/light'
 
 const props=defineProps<{roster:readonly HeroStars[];settings:Settings}>()
 const emit=defineEmits<{back:[]}>()
@@ -149,43 +152,49 @@ const arrowStyle=computed(()=>{
 })
 const draggedCard=computed(()=>drag.value?.source.kind==='card'?chosen.value:null)
 
-// A bounded, cancelable presentation queue. The engine's snapshots are authoritative.
-type Fx={id:number;kind:'hit'|'freeze'|'summon'|'death'|'bounce'|'buff';point:Point;text?:string;art?:string;armor?:boolean}
-const fx=shallowRef<Fx[]>([]),motion=shallowRef<{key:string;dx:number;dy:number}|null>(null)
-let epoch=0,fxId=0
-const wait=(ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms))
-function appendHistory(step:BattleStep){
- history.value=[...history.value,...step.after.events.map(e=>eventText(catalog,step.before,step.after,e))].slice(-100)
+// Capture geometry once per command; the painter never queries the DOM during a frame.
+const canvas=ref<HTMLCanvasElement|null>(null)
+let effects:FxPlayer|undefined,epoch=0
+const portraits=new Map<string,HTMLImageElement>()
+function imageFor(art:string){
+ let image=portraits.get(art)
+ if(!image&&canvas.value){
+  image=canvas.value.ownerDocument.createElement('img');image.src=portrait(art);portraits.set(art,image)
+ }
+ return image
 }
-function visuals(step:BattleStep):Fx[]{
- const list:Fx[]=[]
+function anchors(step:BattleStep):Anchors{
+ const bounds=shell.value!.getBoundingClientRect(),points=new Map<string,FxPoint>(),images=new Map<string,HTMLImageElement>()
+ let attacker:HTMLElement|undefined
+ for(const el of shell.value!.querySelectorAll<HTMLElement>('[data-zone]')){
+  const key=el.dataset.zone!,r=el.getBoundingClientRect()
+  const radius=key.startsWith('unit-')?bounds.width*.078:key.startsWith('row-')?r.width/8.8:Math.min(r.width,r.height)/2
+  points.set(key,{x:r.left+r.width/2-bounds.left,y:r.top+r.height/2-bounds.top,r:radius})
+ }
  for(const e of step.after.events){
-  if(!e.target)continue
-  const p=point(targetKey(e.target));if(!p)continue
-  const id=++fxId
-  if(e.type==='damage'){
-   const absorbed=e.absorbed??0,hp=(e.amount??0)-absorbed
-   if(hp>0)list.push({id,kind:'hit',point:p,text:'−'+hp})
-   if(absorbed>0)list.push({id:++fxId,kind:'hit',point:{...p,y:p.y-p.size*.28},text:'−'+absorbed,armor:true})
-  }else if(e.type==='freeze'||e.type==='summon'||e.type==='bounce'||e.type==='death'){
-   list.push({id,kind:e.type,point:p,art:e.card?catalog[e.card]?.art:undefined})
+  if(e.target?.kind!=='unit'||!e.card)continue
+  const key=targetKey(e.target),art=catalog[e.card]?.art
+  if(e.type==='death'||e.type==='bounce'){
+   const image=zone(key)?.querySelector<HTMLImageElement>('.unit-token img')
+   if(image)images.set(key,image)
+  }else if(e.type==='summon'&&art){
+   const image=imageFor(art);if(image)images.set(key,image)
   }
  }
- return list
+ if(step.command.kind==='attack')attacker=zone('unit-'+step.command.side+'-'+step.command.slot)?.querySelector<HTMLElement>('.unit-token')??undefined
+ return {w:bounds.width,h:bounds.height,points,images,attacker}
 }
 async function present(step:BattleStep,ticket:number){
  if(ticket!==epoch)return
- const animate=props.settings.animations
- if(animate&&step.command.kind==='attack'){
-  const key='unit-'+step.command.side+'-'+step.command.slot,a=point(key),b=point(targetKey(step.command.target))
-  if(a&&b){motion.value={key,dx:(b.x-a.x)*.83,dy:(b.y-a.y)*.83};await wait(240)}
+ const commit=()=>{
+  if(ticket!==epoch)return
+  state.value=step.after
+  history.value=[...history.value,...step.after.events.map(e=>eventText(catalog,step.before,step.after,e))].slice(-100)
  }
- if(ticket!==epoch)return
- // Measure old slot positions, including units about to die. Slots never move.
- fx.value=animate?visuals(step):[]
- state.value=step.after;appendHistory(step);motion.value=null
- if(animate&&fx.value.length){await nextTick();await wait(360)}
- if(ticket===epoch)fx.value=[]
+ if(props.settings.animations&&canvas.value&&shell.value){
+  effects??=new FxPlayer(canvas.value)
+  await effects.play(planFx(catalog,step),anchors(step),commit)
+ }else commit()
 }
 async function perform(command:Command){
  if(!active.value)return
@@ -205,10 +214,9 @@ async function perform(command:Command){
 }
 function end(){confirm.value=false;perform({kind:'end',side:0})}
 function restart(){
- epoch++;cancelGesture();fx.value=[];motion.value=null;busy.value=false;history.value=[];historyOpen.value=false;inspected.value=null;confirm.value=false;state.value=training(props.roster);clear()
+ epoch++;effects?.clear();cancelGesture();busy.value=false;history.value=[];historyOpen.value=false;inspected.value=null;confirm.value=false;state.value=training(props.roster);clear()
 }
-onBeforeUnmount(()=>{epoch++;stopTimer();held=null})
-function motionStyle(t:Target){const m=motion.value;return m?.key===targetKey(t)?{'--dx':m.dx+'px','--dy':m.dy+'px'}:undefined}
+onBeforeUnmount(()=>{epoch++;effects?.dispose();portraits.clear();stopTimer();held=null})
 function fanStyle(i:number,count:number){
  const j=(i%5)-(Math.min(5,count)-1)/2
  return {'--fan-turn':(j*3)+'deg','--fan-shift':(j*j*.55)+'cqw'}
@@ -223,7 +231,7 @@ function fanStyle(i:number,count:number){
     <div class="battle-tools"><button v-if="chosen||attacker!==null" class="battle-nav" aria-label="Отмена" @click="clear">×</button><button class="battle-nav" aria-label="История боя" @click="historyOpen=true">☰</button></div>
    </header>
    <div class="fighter enemy-fighter">
-    <b class="hero-mana">◆ {{enemy.mana}}/{{enemy.maxMana}}</b>
+    <b class="hero-mana" data-zone="mana-1">◆ {{enemy.mana}}/{{enemy.maxMana}}</b>
     <button class="hero-portrait" :class="{targetable:isTarget({kind:'hero',side:1})}" data-zone="hero-1" aria-label="Герой ордена" @pointerdown="startGesture($event,{kind:'target',target:{kind:'hero',side:1}})" @click="target({kind:'hero',side:1})">
      <img :src="portrait('cultist')" alt="" draggable="false"><b class="hero-hp">{{Math.max(0,enemy.health)}}</b><span v-if="enemy.armor" class="hero-armor">{{enemy.armor}}</span>
     </button>
@@ -231,20 +239,20 @@ function fanStyle(i:number,count:number){
    </div>
    <div class="battle-board" :style="{backgroundImage:'url('+arenaArt(theme.id)+')'}">
     <div v-for="(row,r) in rows" :key="'e'+r" class="board-row" :data-zone="'row-1-'+r" :class="{rowtarget:isTarget({kind:'row',side:1,row:r as 0|1})}">
-     <button v-for="slot in row" :key="slot" class="board-slot" :data-zone="'unit-1-'+slot" :class="{targetable:isTarget({kind:'unit',side:1,slot}),lunging:motion?.key==='unit-1-'+slot}" :style="motionStyle({kind:'unit',side:1,slot})" :aria-label="'Враг '+(slot+1)" @pointerdown="startGesture($event,{kind:'unit',side:1,slot})" @click="target({kind:'unit',side:1,slot})">
+     <button v-for="slot in row" :key="slot" class="board-slot" :data-zone="'unit-1-'+slot" :class="{targetable:isTarget({kind:'unit',side:1,slot})}" :aria-label="'Враг '+(slot+1)" @pointerdown="startGesture($event,{kind:'unit',side:1,slot})" @click="target({kind:'unit',side:1,slot})">
       <UnitToken v-if="enemy.board[slot]" :key="enemy.board[slot]!.uid" :unit="enemy.board[slot]!"/><span v-else class="slot-empty"></span>
      </button>
      <button v-if="isTarget({kind:'row',side:1,row:r as 0|1})" class="row-pick" :aria-label="'Выбрать ряд '+(r+1)" @pointerdown="startGesture($event,{kind:'target',target:{kind:'row',side:1,row:r as 0|1}})" @click="target({kind:'row',side:1,row:r as 0|1})">Выбрать ряд</button>
     </div>
     <div class="field-divider" aria-hidden="true"><i></i><span>✦</span><i></i></div>
     <div v-for="(row,r) in rows" :key="'p'+r" class="board-row">
-     <button v-for="slot in row" :key="slot" class="board-slot" :data-zone="'unit-0-'+slot" :class="{ready:ready(slot)&&active,chosen:attacker===slot||placement===slot,placeable:chosen?.type==='unit'&&!player.board[slot],lunging:motion?.key==='unit-0-'+slot}" :style="motionStyle({kind:'unit',side:0,slot})" :aria-label="'Ваш отряд '+(slot+1)" @pointerdown="startGesture($event,{kind:'unit',side:0,slot})" @click="own(slot)">
+     <button v-for="slot in row" :key="slot" class="board-slot" :data-zone="'unit-0-'+slot" :class="{ready:ready(slot)&&active,chosen:attacker===slot||placement===slot,placeable:chosen?.type==='unit'&&!player.board[slot]}" :aria-label="'Ваш отряд '+(slot+1)" @pointerdown="startGesture($event,{kind:'unit',side:0,slot})" @click="own(slot)">
       <UnitToken v-if="player.board[slot]" :key="player.board[slot]!.uid" :unit="player.board[slot]!"/><span v-else class="slot-empty"></span>
      </button>
     </div>
    </div>
    <div class="fighter player-fighter">
-    <div class="turn-details"><b class="hero-mana">◆ {{player.mana}}/{{player.maxMana}}</b><small>{{state.active===0?'Ваш ход':'Ход ордена'}} · {{Math.ceil(state.turn/2)}}</small></div>
+    <div class="turn-details"><b class="hero-mana" data-zone="mana-0">◆ {{player.mana}}/{{player.maxMana}}</b><small>{{state.active===0?'Ваш ход':'Ход ордена'}} · {{Math.ceil(state.turn/2)}}</small></div>
     <div class="hero-portrait" data-zone="hero-0" aria-label="Ваш герой"><img :src="portrait(heroArt)" alt="" draggable="false"><b class="hero-hp">{{Math.max(0,player.health)}}</b><span v-if="player.armor" class="hero-armor">{{player.armor}}</span></div>
     <button class="gold-button end-turn" :disabled="!active" @click="settings.confirmEnd?confirm=true:end()">Конец хода</button>
    </div>
@@ -254,10 +262,7 @@ function fanStyle(i:number,count:number){
    <div class="battle-visuals" aria-hidden="true">
     <div v-if="arrowStyle" class="aim-arrow" :style="arrowStyle"></div>
     <div v-if="drag&&draggedCard" class="drag-card" :style="{left:drag.at.x+'px',top:drag.at.y+'px'}"><CardView :card="draggedCard" compact/></div>
-    <div v-for="f in fx" :key="f.id" class="battle-fx" :class="[f.kind,{absorbed:f.armor}]" :style="{left:f.point.x+'px',top:f.point.y+'px','--fx-size':f.point.size+'px'}">
-     <img v-if="(f.kind==='death'||f.kind==='bounce')&&f.art" :src="portrait(f.art)" alt="">
-     <span v-else-if="f.kind==='hit'">{{f.armor?'⛨ ':''}}{{f.text}}</span><span v-else-if="f.kind==='freeze'">❄</span>
-    </div>
+    <canvas ref="canvas" class="effects-canvas" width="1" height="1" data-running="false"></canvas>
    </div>
   </div>
   <div v-if="historyOpen" class="overlay" @click.self="historyOpen=false"><section class="modal history-modal" role="dialog" aria-modal="true"><button class="close" aria-label="Закрыть" @click="historyOpen=false">×</button><h2>История боя</h2><p v-if="!history.length">Бой только начался.</p><ol v-else><li v-for="(line,i) in [...history].reverse()" :key="i">{{line}}</li></ol><button class="ghost" :disabled="busy" @click="restart">Начать заново</button></section></div>

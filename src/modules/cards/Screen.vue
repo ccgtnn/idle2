@@ -28,7 +28,7 @@ function setArena(arena:ArenaId){settings.value={...settings.value,arena};emit('
     <button class="settings-tile" @click="screen='settings'"><span>⚙</span><h2>Настройки</h2><span>›</span></button>
    </div>
    <a v-if="demo===false" href="./index.html" class="return-game">Вернуться в Фелларию</a>
-   <footer class="menu-footer"><span>V0.2 · {{demo===false?'Карточная игра':'Демонстрационная коллекция'}}</span><span class="ornament">✦</span></footer>
+   <footer class="menu-footer"><span>V0.3 · {{demo===false?'Карточная игра':'Демонстрационная коллекция'}}</span><span class="ornament">✦</span></footer>
   </section>
   <Collection v-else-if="screen==='collection'" :roster="roster" @back="menu"/>
   <BattleField v-else-if="screen==='battle'" :roster="roster" :settings="settings" @back="screen='campaign'"/>
@@ -42,7 +42,7 @@ function setArena(arena:ArenaId){settings.value={...settings.value,arena};emit('
   <section v-else class="screen">
    <header class="topbar"><button class="back" aria-label="Назад" @click="menu">‹</button><div><h1>Настройки</h1><p>Карточная игра</p></div><span class="top-mark">✦</span></header>
    <div class="settings-list">
-    <label><span>Анимации интерфейса<small>Плавные переходы</small></span><input type="checkbox" role="switch" :checked="settings.animations" @change="toggle('animations')"></label>
+    <label><span>Анимации<small>Боевые эффекты и плавные переходы</small></span><input type="checkbox" role="switch" :checked="settings.animations" @change="toggle('animations')"></label>
     <label><span>Подсказки<small>Подсказывать доступные действия</small></span><input type="checkbox" role="switch" :checked="settings.hints" @change="toggle('hints')"></label>
     <label><span>Подтверждение хода<small>Спрашивать перед завершением</small></span><input type="checkbox" role="switch" :checked="settings.confirmEnd" @change="toggle('confirmEnd')"></label>
    </div>

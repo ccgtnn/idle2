@@ -1,0 +1,100 @@
+// Pure adapter from a resolved command to a bounded presentation timeline.
+// Times are milliseconds from launch. None of these values participate in dispatch.
+import {slots,type BattleStep,type Card,type Catalog} from '../model'
+import {targetKey} from '../presentation'
+
+export type Tint='ice'|'flame'|'gold'|'grove'|'violet'|'blight'|'steel'
+export type Shot='pearl'|'lance'|'squall'|'ember'|'recall'
+type Style={tint:Tint;shot?:Shot}
+const signature:Record<string,Style>={
+ 'ice-bead':{tint:'ice',shot:'pearl'},'ice-crack':{tint:'ice',shot:'lance'},
+ 'white-night':{tint:'ice',shot:'squall'},'ice-elemental':{tint:'ice'},
+ 'frost-lord':{tint:'ice',shot:'lance'},
+ ssr23:{tint:'grove'},ssr44:{tint:'flame',shot:'ember'},
+ ssr45:{tint:'violet'},cel:{tint:'violet',shot:'recall'}
+}
+function style(c:Card|undefined,enemy:boolean):Style{
+ if(c&&signature[c.id])return signature[c.id]
+ if(c?.school==='ice')return {tint:'ice',shot:'pearl'}
+ if(c?.school==='fire')return {tint:'flame',shot:'ember'}
+ return {tint:enemy?'blight':'gold'}
+}
+export interface Cue{
+ kind:'summon'|'impact'|'freeze'|'thaw'|'death'|'bounce'|'buff'|'mana'
+ at:string;start:number;duration:number;tint:Tint
+ amount?:number;armor?:number;legendary?:boolean;to?:string
+}
+export interface Route{
+ kind:Shot|'strike';from:string;to:string;start:number;contact:number;tint:Tint
+}
+export interface Plan{
+ route?:Route;cues:Cue[];commit:number;unlock:number;end:number;seed:number
+}
+export function planFx(catalog:Catalog,{before,after,command:a}:BattleStep):Plan{
+ const cues:Cue[]=[]
+ const side=a.side
+ const source=a.kind==='play'?before.sides[side].hand.find(h=>h.uid===a.hand)?.card:
+  a.kind==='attack'?before.sides[side].board[a.slot]?.card:undefined
+ const card=source?catalog[source]:undefined
+ const {tint,shot}=style(card,side===1)
+ const deploy=a.kind==='play'&&a.slot!==undefined
+ const legend=card?.rarity==='legendary'
+ const origin=deploy||a.kind==='attack'?'unit-'+side+'-'+a.slot:'hero-'+side
+ let route:Route|undefined
+ if(a.kind==='attack'){
+  route={kind:'strike',from:origin,to:targetKey(a.target),start:0,contact:188,tint}
+ }else if(a.kind==='play'&&a.target&&shot){
+  const start=deploy?(legend?235:140):76
+  const duration=shot==='squall'?380:shot==='lance'?270:shot==='ember'?375:330
+  route={kind:shot,from:origin,to:targetKey(a.target),start,contact:start+duration,tint}
+ }
+ const commit=route?.contact??(deploy?(legend?245:115):0)
+ for(const e of after.events){
+  const id=e.target?targetKey(e.target):undefined
+  if(e.type==='buff'){
+   // Current combat buffs always belong to one of the two combatants.
+   const at=e.side===side?origin:route?.to
+   if(at)cues.push({kind:'buff',at,tint:'gold',start:commit+100,duration:570,amount:e.amount})
+   continue
+  }
+  if(!id)continue
+  const unit=e.target?.kind==='unit'?before.sides[e.side].board[e.target.slot]:null
+  const frozen=!!unit?.frozenUntil
+  switch(e.type){
+   case 'summon':{
+    const summoned=e.card?catalog[e.card]:undefined
+    const rare=summoned?.rarity==='legendary'
+    cues.push({kind:'summon',at:id,legendary:rare,tint:style(summoned,e.side===1).tint,
+     start:deploy&&origin===id?0:commit,duration:rare?880:570})
+    break
+   }
+   case 'damage':{
+    const absorbed=e.absorbed??0
+    const previous=cues.find(c=>c.kind==='impact'&&c.at===id)
+    if(previous){previous.amount=(previous.amount??0)+(e.amount??0)-absorbed;previous.armor=(previous.armor??0)+absorbed}
+    else cues.push({kind:'impact',at:id,start:commit,duration:575,
+     tint:frozen?'ice':a.kind==='attack'?'gold':tint,amount:(e.amount??0)-absorbed,armor:absorbed})
+    break
+   }
+   case 'freeze':cues.push({kind:'freeze',at:id,start:commit,duration:625,tint:'ice'});break
+   case 'death':cues.push({kind:'death',at:id,start:commit,duration:560,tint:frozen||tint==='ice'?'ice':tint==='flame'?'flame':'violet'});break
+   case 'bounce':cues.push({kind:'bounce',at:id,to:'hero-'+e.side,start:commit,duration:460,tint:'violet'});break
+  }
+ }
+ if(a.kind==='end'){
+  for(const slot of slots){
+   const old=before.sides[side].board[slot],unit=after.sides[side].board[slot]
+   if(old?.frozenUntil&&old.uid===unit?.uid&&!unit.frozenUntil){
+    cues.push({kind:'thaw',at:'unit-'+side+'-'+slot,start:0,duration:480,tint:'ice'})
+   }
+  }
+ }
+ if(a.kind==='play'){
+  const gain=after.sides[side].maxMana-before.sides[side].maxMana
+  if(gain>0)cues.push({kind:'mana',at:origin,to:'mana-'+side,amount:gain,start:commit,duration:640,tint:'grove'})
+ }
+ const end=cues.reduce((n,c)=>Math.max(n,c.start+c.duration),route?commit+430:commit)
+ // A fading tail never holds the next command hostage.
+ const unlock=Math.min(end,commit+(a.kind==='attack'?215:legend?320:deploy?235:245))
+ return {route,cues,commit,unlock,end,seed:after.revision}
+}
