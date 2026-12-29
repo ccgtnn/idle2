@@ -1,3 +1,4 @@
+import {execFileSync} from 'node:child_process'
 import {build} from 'vite'
 import {createHash} from 'node:crypto'
 import vue from '@vitejs/plugin-vue'
@@ -8,7 +9,7 @@ import {mkdirSync,cpSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
 export async function bundle(mode,root=process.cwd()){
  if(!['game','lab'].includes(mode))throw Error('Unknown build')
  const game=mode==='game'
- const output=await build({root,configFile:false,publicDir:false,logLevel:'silent',plugins:[vue(),{
+ const output=await build({root,configFile:false,define:{'import.meta.env.VITE_FARM':JSON.stringify(process.env.VITE_FARM??'on')},publicDir:false,logLevel:'silent',plugins:[vue(),{
   name:'isolation',
   moduleParsed({id}){
    const path=relative(root,id).split('?')[0].replaceAll('\\','/')
@@ -34,6 +35,10 @@ if(process.argv[1]===import.meta.filename){
  for(const file of mode==='game'?['index','special','diary']:['index'])writeFileSync(out+'/'+file+'.html',html)
  if(mode==='game'){
   cpSync('pwa',out,{recursive:true})
+  if(process.env.VITE_FARM!=='off'){
+   execFileSync(process.execPath,['scripts/inline.mjs','farm'],{stdio:'inherit'})
+   cpSync('dist-sandboxes/Fellaria-Farm.html',out+'/farm.html')
+  }
   const hash=createHash('sha256').update(html)
   for(const file of ['manifest.webmanifest','icon-192.png','icon-512.png','sw.js'])hash.update(readFileSync(out+'/'+file))
   writeFileSync(out+'/sw.js',readFileSync('pwa/sw.js','utf8').replace('__VERSION__',hash.digest('hex')))

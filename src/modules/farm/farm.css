@@ -1,0 +1,53 @@
+*{box-sizing:border-box;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#092d2c;display:grid;place-items:center;height:100dvh;color:#fff6da;font:bold 16px system-ui}
+main{--yard-atlas:url(../../../art/farm/yard.webp);width:min(100vw,60dvh);height:min(100dvh,230vw);background:url(../../../art/farm/clearing.webp) center/cover;position:relative;overflow:hidden;container-type:size}
+button,main>header span,small,article,#hint{background:linear-gradient(#146061,#063637);border:2px solid #efbd60;border-radius:4cqw;color:inherit;font:inherit;text-shadow:0 1px 2px #132623;box-shadow:0 3px 4px #311c1755;padding:1cqw}
+button{cursor:pointer}button:active{filter:brightness(1.3)}button:disabled{opacity:.55}
+main>header,footer{position:absolute;left:2%;width:96%;display:flex;gap:1cqw;z-index:5;font-size:4cqw}
+main>header{top:1%}main>header>*{display:flex;align-items:center;justify-content:center;flex:1;height:11cqw;white-space:nowrap}main>header button{flex:.45}
+footer{bottom:1%}footer button{flex:1;font-size:3.25cqw;line-height:1.2}footer b{display:block;color:#ffdb87;font-size:3cqw}
+i{display:inline-block;width:10cqw;aspect-ratio:1;background:var(--yard-atlas) no-repeat;background-size:400% 400%;vertical-align:middle;pointer-events:none}
+i.extra{background-image:url(../../../art/farm/dairy.webp);background-size:300% 300%}
+footer i{display:block;width:13cqw;margin:auto}
+.obj{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;background:none;border:0;padding:0;box-shadow:none}
+div.obj,small,#hint{pointer-events:none}
+.obj i{display:block;width:100%;filter:drop-shadow(0 4px 2px #33240c50)}
+small{position:absolute;bottom:0;left:50%;transform:translate(-50%,25%);white-space:nowrap;font-size:3cqw;padding:.3cqw 1cqw;border-radius:6cqw}
+.animal small{bottom:auto;top:-15%}
+.building{z-index:2}.building b{position:absolute;top:0;left:12%;color:#ffe67b;background:#094446;border-radius:1em;padding:0 1cqw;font-size:4cqw}
+#hint{position:absolute;bottom:16.8%;left:50%;transform:translateX(-50%);font-size:3.3cqw;max-width:98%;width:max-content;padding:1.2cqw 2cqw;text-align:center;z-index:6}
+.drop{z-index:3}.enemy{z-index:4}.drop i{animation:bob 1s infinite alternate;filter:drop-shadow(0 0 5px #fff899)}@keyframes bob{to{transform:translateY(-5%)}}
+main>header button{font:bold 5cqw sans-serif;letter-spacing:0.35cqw}
+i.herd{background-image:url(../../../art/farm/herd.webp)}
+.animal,.pet,.enemy{left:0;top:0;transition:transform .1s linear}
+.animal small{top:-21%;display:flex;gap:2px;align-items:center;padding:0 5px;font-size:clamp(11px,3cqw,15px);overflow:hidden}
+.animal small i{width:19px;filter:none}
+.animal .fed{padding-bottom:3px}
+.animal em{width:100%;transform-origin:left;position:absolute;left:0;bottom:0;height:3px;background:#96ed6b}
+.animal .hungry{padding:1px 3px}
+.animal .alarm{background:#a13726;color:white;font-size:14px}
+i.cages{background-image:url(../../../art/farm/traps-grid.webp);background-size:200% 200%}
+.trap{z-index:2}
+.trap small{padding:2px 4px}
+.trap:disabled{opacity:1;cursor:default}
+.cage{z-index:4}
+.cage small{background:#884018}
+i.petArt{background-image:url(../../../art/farm/pets.webp)}
+.pet{z-index:1}
+.pet small{display:flex;align-items:center;top:-20%;bottom:auto;color:#ffdc90}
+.pet small i{width:5cqw}
+main>header .target{position:relative;overflow:hidden;font-variant-numeric:tabular-nums}
+.target em{position:absolute;bottom:0;left:0;height:4px;background:#89efc8;box-shadow:0 -1px 5px #3ce887;transition:width .24s}
+main>header button{min-height:44px;min-width:44px}
+main>header{align-items:center}
+footer .selected{border-color:#fff4a7;background:linear-gradient(#33816d,#064547)}
+footer button:active{translate:0 1px}
+.obj.drop{min-width:44px}
+.ready small{background:#15512c;border-color:#a9f782}
+.ready small:before{content:'✓ ';color:#b8ff84}
+.ready.warning small{background:#833314;border-color:#ffcc75}
+.ready.warning small:before{content:'! ';color:#ffdc8b}
+
+/* Optional fifth destination without shrinking touch targets below the minimum. */
+footer.with-apiary button{min-width:0;flex:1;font-size:3.05cqw;padding:.7cqw}
+footer.with-apiary i{width:11.5cqw}

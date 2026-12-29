@@ -18,6 +18,23 @@ try{
  for(const [port,outDir] of [[4180,'dist'],[4181,'dist-lab']]){
   servers.push(await preview({configFile:false,build:{outDir},preview:{host:'127.0.0.1',strictPort:true,port}}))
  }
+ if(process.env.VITE_FARM!=='off'){
+  const hub=await browser.newPage({viewport:{width:360,height:700},hasTouch:true})
+  const requests=[]
+  hub.on('request',r=>requests.push(r.url()))
+  await hub.goto(base)
+  await hub.getByRole('button',{name:'Поселение',exact:true}).click()
+  assert(!requests.includes(base+'farm.html'))
+  const before=await hub.evaluate(()=>localStorage.getItem('idle2.diary.personal'))
+  const [farm]=await Promise.all([hub.waitForEvent('popup'),hub.getByRole('link',{name:/Ферма Фелларии/}).click()])
+  await farm.getByRole('button',{name:'Пауза',exact:true}).click()
+  assert.equal(farm.url(),base+'farm.html')
+  assert.equal(await farm.evaluate(()=>window.opener===null),true)
+  assert.equal(await farm.evaluate(()=>localStorage.getItem('idle2.diary.personal')),before)
+  await farm.close()
+  await hub.getByRole('button',{name:/Главный дом/}).waitFor()
+  await hub.close()
+ }
  await transfer(browser,base)
  await starterFlow(browser,base)
  await forgeFlow(browser,base)

@@ -1,0 +1,105 @@
+import {chromium} from 'playwright-core'
+import {readFileSync} from 'node:fs'
+import {build} from 'esbuild'
+import assert from 'node:assert/strict'
+const bundle=await build({entryPoints:['src/modules/farm/index.ts'],platform:'node',bundle:true,write:false,format:'esm'})
+const api=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'))
+const url='http://127.0.0.1/farm.html'
+const html=readFileSync('dist-sandboxes/Fellaria-Farm.html')
+async function pageFor(c){
+ const p=await c.newPage()
+ // Use a stable origin for both navigations, without contacting a network server.
+ await p.route(url,route=>route.fulfill({contentType:'text/html; charset=utf-8',body:html}))
+ return p
+}
+const key=api.saveKey
+const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox']})
+try{
+ for(const [width,height,mode] of [[320,568,'css'],[390,844,'canvas'],[1200,800,'low']]){
+  const c=await browser.newContext({viewport:{width,height},hasTouch:true})
+  const f=api.initial()
+  f.grass=[];f.water=0;f.season.active='rain';f.season.until=40
+  const text=api.encodeSave(f,{paused:false,wheat:false,muted:true})
+  await c.addInitScript(({key,text,mode})=>{
+   if(!localStorage.getItem(key))localStorage.setItem(key,text)
+   localStorage.setItem('idle2.fellaria.effects.v1',mode)
+  },{key,text,mode})
+  const p=await pageFor(c),errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  p.setDefaultTimeout(15000)
+  await p.clock.install()
+  await p.clock.pauseAt(new Date(await p.evaluate(()=>Date.now())+1000))
+  await p.goto(url);await p.clock.runFor(400)
+  const b=name=>p.getByRole('button',{name,exact:true})
+  const snap=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)).farm,key)
+  const panel=p.locator('article.well'),grain=panel.locator('[data-plant=wheat]'),grass=panel.locator('[data-plant=grass]')
+  await b('Колодец').click()
+  await panel.waitFor()
+  assert.match(await grain.innerText(),/Бесплатно/)
+  assert.match(await grass.innerText(),/×2/)
+  assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('[data-plant]')].every(n=>n.scrollWidth<=n.clientWidth+1&&n.clientHeight>=44)))
+  await p.screenshot({path:'/tmp/well41-'+width+'.png'})
+  await grass.tap()
+  assert.equal((await snap()).grass.length,2)
+  assert(await grass.isDisabled())
+  await p.clock.runFor(200)
+  await grain.tap()
+  let s=await snap()
+  assert.equal(s.wheat.length,3);assert.equal(s.water,0)
+  assert.equal(s.animals.filter(a=>a.satiety>0).length,2)
+  await p.clock.runFor(4100)
+  assert(await grain.isDisabled())
+  assert.match(await grain.innerText(),/Нет воды/)
+  assert((await snap()).tick>s.tick)
+  await b('Закрыть').click();await b('Колодец').click()
+  assert.equal(await panel.count(),0)
+  await p.clock.runFor(4200)
+  await b('Колодец').click()
+  assert.match(await grain.innerText(),/Вода −3/)
+  await grain.tap()
+  s=await snap();assert.equal(s.water,api.stat(s,'well')-3);assert.equal(s.wheat.length,3)
+  assert.equal(s.drops.filter(x=>x.item==='wheat').length,3)
+  await p.screenshot({path:'/tmp/well41-grown-'+width+'.png'})
+  await b('Пауза').click()
+  await p.clock.runFor(1300)
+  assert.equal(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).prefs.paused,key),true)
+  const original=await p.evaluate(k=>localStorage.getItem(k),key)
+  assert(api.decodeSave(original).ok,'snapshot failed validation')
+  await p.reload()
+  assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),original,'reload changed saved data')
+  await b('Продолжить').waitFor()
+  const restored=await snap()
+  assert.equal(restored.tick,s.tick);assert.equal(restored.water,s.water)
+  assert.equal(restored.wheat.length,3)
+  assert.deepEqual(errors,[])
+  console.log('Quick sow, rain, live well, refill, harvest, pause and reload',width,mode,'OK')
+  await c.close()
+ }
+ // An irrigation quote may change while a finger is held down across a weather boundary.
+ const c=await browser.newContext({viewport:{width:390,height:844}})
+ const f=api.initial()
+ f.season.active='rain';f.season.until=25
+ const text=api.encodeSave(f,{paused:false,wheat:false,muted:true})
+ await c.addInitScript(({key,text})=>localStorage.setItem(key,text),{key,text})
+ const p=await pageFor(c)
+ await p.clock.install()
+ await p.clock.pauseAt(new Date(await p.evaluate(()=>Date.now())+1000))
+ await p.goto(url);await p.clock.runFor(400)
+ await p.getByRole('button',{name:'Колодец',exact:true}).click()
+ const grain=p.locator('[data-plant=wheat]')
+ assert.match(await grain.innerText(),/Бесплатно/)
+ // Give the newly mounted listeners their own timestamp before starting a long press.
+ await p.clock.runFor(100)
+ const box=await grain.boundingBox()
+ await p.mouse.move(box.x+box.width/2,box.y+box.height/2)
+ await p.mouse.down()
+ await p.clock.runFor(2700)
+ assert.match(await grain.innerText(),/Вода −3/)
+ await p.mouse.up()
+ assert.match(await p.locator('.plot-note').innerText(),/изменились/)
+ await p.clock.runFor(1200)
+ const saved=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).farm,key)
+ assert.equal(saved.water,5);assert.equal(saved.wheat.length,0)
+ console.log('No surprise charge across a rain boundary OK')
+ await c.close()
+}finally{await browser.close()}

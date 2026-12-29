@@ -1,0 +1,86 @@
+i.forestArt{background-image:url(../../../art/farm/controls.webp);background-size:400% 200%}
+main{--gold:linear-gradient(165deg,#fffccd 0%,#fbc34d 23%,#a9580b 47%,#fff7a6 65%,#f4b23e 84%,#be680f);--jade:linear-gradient(158deg,#10605a,#003d3b 42%,#002f30 72%,#054949);--edge:0 0 0 1px #61340c,0 .85cqw .7cqw #271900aa,inset 0 0 0 1px #663404,inset 0 0 1.8cqw #001912}
+main>header,main>footer{width:96%;left:2%;gap:1.4cqw;align-items:center}
+main>header{top:1.1%;height:10cqw}
+main>header>:is(button,span),main>footer button,.building small,.trap small,#hint{
+ border:.65cqw solid transparent;background:var(--jade) padding-box,var(--gold) border-box;
+ box-shadow:var(--edge);color:#fff1bf;font:bold 4.7cqw/1 Georgia,'Times New Roman',serif;text-shadow:0 1px 2px #000}
+main>header>:is(button,span){padding:0 .6cqw;border-radius:99px;height:8.6cqw;gap:.6cqw}
+main>header span i{width:8cqw;flex:none}
+main>header .target{font-size:4.25cqw;flex:1.1}
+main>header .target i{width:6cqw}
+main>header .target em{height:.55cqw;left:0;background:#ffcd62}
+main>header span:nth-child(3){flex:1.13}
+main>header button{flex:none;width:10cqw;height:10cqw;min-width:0;min-height:0;position:relative}
+main>header button:before{content:'';width:max(100%,44px);height:max(100%,44px);position:absolute}
+main>header .pause-btn em{width:1.2cqw;height:3.6cqw;background:#ffe5a4;box-shadow:2.1cqw 0 #ffe5a4;border-radius:.3cqw;transform:translateX(-1.05cqw)}
+main>footer{bottom:2%}
+main>footer button{position:relative;min-width:0;height:22cqw;border-radius:5.4cqw;font-size:4.07cqw;padding:0 0 1.3cqw;line-height:1;display:flex;align-items:center;justify-content:flex-end;flex-direction:column}
+main>footer button i{width:16cqw;margin:0 auto -.3cqw;filter:drop-shadow(0 1px 2px #132414)}
+main>footer b{position:absolute;top:-1.25cqw;right:-.75cqw;padding:.5cqw 1cqw;border-radius:9px;background:#70400f;color:#fff3c5;border:1px solid #ffde81;font:bold 2.75cqw system-ui}
+main>footer .selected{--jade:linear-gradient(#41836b,#0e594a);box-shadow:var(--edge),0 0 10px #fff799}
+main #hint{bottom:calc(3% + 22cqw);font:600 clamp(11px,3.2cqw,17px)/1.2 system-ui;border-width:1px}
+main .building small,main .trap small{font-size:3.35cqw;padding:.45cqw 1.5cqw;border-width:.47cqw;z-index:1}
+main .building.ready small{--jade:linear-gradient(#29672c,#143817)}
+main .building.ready.warning small{--jade:linear-gradient(#a0441b,#752009)}
+/* The four illustrated buildings use the same relative hit areas on tall displays. */
+.building:is(.site-store,.site-cart,.site-well,.site-oven){height:13%;aspect-ratio:auto}
+.building.site-oven{height:19%}
+.building:is(.site-store,.site-cart,.site-well,.site-oven) .workshop{height:100%;aspect-ratio:auto}
+main .site-well small{width:65%;isolation:isolate;overflow:hidden;text-shadow:0 1px 2px #001e48,0 0 3px #001e48}
+.site-well small em{position:absolute;z-index:-1;inset:0;background:linear-gradient(#69f3fc,#009dec)}
+.site-store small:before{content:'▣ ';color:#ffcf68}
+.building:active .workshop{background:radial-gradient(#ffe58399,transparent 68%)}
+.animal:before,.pet:before{content:'';position:absolute;bottom:5%;left:15%;width:70%;height:16%;background:radial-gradient(ellipse,#3e560ccf,transparent 70%)}
+.animal small{top:-9%}
+.animal small.fed{top:0;left:73%;font-size:2.8cqw;padding:0 3px 2px}
+main .animal small i{width:4.2cqw}
+main .animal>i,main .pet>i{filter:none}
+main .drop i.forestArt{filter:drop-shadow(0 0 4px #fff69b)}
+.flock{position:absolute;inset:0;pointer-events:none;z-index:1}
+[data-hold]{-webkit-touch-callout:none}
+[data-hold]:active:after{content:'';position:absolute;bottom:0;left:0;width:100%;height:4px;background:#ffe49c;transform-origin:left;animation:hold-fill .6s linear both;border-radius:4px}
+@keyframes hold-fill{from{transform:scaleX(0)}}
+i.rareGood{background-image:url(../../../art/farm/rare.svg);background-size:300% 100%}
+/* Same painted shell as the ordinary egg, paired rather than redrawn as a flat icon.
+   Both inventory rows and ground drops use the same layout. */
+i.rareTwins{position:relative;background:none}
+i.rareTwins::before,i.rareTwins::after{
+ content:'';position:absolute;width:84%;aspect-ratio:1;
+ background:var(--yard-atlas) 33.333333% 66.666667% / 400% 400% no-repeat;
+ pointer-events:none
+}
+i.rareTwins::before{left:-10%;top:0;rotate:-12deg}
+i.rareTwins::after{right:-9%;top:12%;rotate:9deg}
+
+.obj.drop:has(.rareGood){background:radial-gradient(circle,#fffda9d9 0%,#ffcf2366 42%,transparent 70%)}
+.obj.drop i.rareGood{filter:drop-shadow(0 1px 1px #643202) drop-shadow(0 0 5px #fff872)}
+.obj.drop:has(.rareTwins){background:radial-gradient(ellipse at 50% 64%,#ffe8a080,transparent 68%)}
+.obj.drop i.rareTwins{filter:drop-shadow(0 1px 1px #643202) drop-shadow(0 0 3px #fff872)}
+
+/* Keep large accumulated counters legible without changing the playfield or other controls. */
+main>header span{min-width:0;flex-basis:0;font-variant-numeric:tabular-nums}
+main>header span.long{font-size:3.4cqw}
+main>header span.long i{width:5.5cqw}
+main>header .target.long{font-size:2.9cqw}
+main>header .target.long i{width:4.9cqw}
+
+/* Keep the artwork sharp when its independent particles or blades animate. */
+main .building .facade i{filter:none}
+main .building small.busy{isolation:isolate;overflow:hidden;display:flex;justify-content:center;align-items:center;gap:.65cqw}
+main .building:not(.site-well) small.busy{padding-bottom:1cqw}
+main .building small.busy i{width:4.3cqw;flex:none;filter:none}
+main .building:not(.site-well) small.busy em{position:absolute;bottom:0;left:0;height:.7cqw;background:#ffd36c;z-index:-1;transition:width .1s linear}
+
+/* The old revenue counter now opens the journey; its second line retains the revenue. */
+main>header .goal-entry{width:auto;min-width:0;flex:1.12;height:9.5cqw;display:flex;flex-direction:column;justify-content:center;gap:.2cqw;padding:0 .3cqw .65cqw;letter-spacing:0;overflow:visible}
+.goal-entry b{font:bold 3.4cqw/1 system-ui;color:#ffe4a5;white-space:nowrap}
+.goal-entry strong{font:bold 3.05cqw/1 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap;color:#bfe5d4}
+main>header .goal-entry em{height:.55cqw;max-width:90%;border-radius:99px;left:5%;bottom:.15cqw;box-shadow:0 0 3px #e3bf4f}
+main>header .goal-entry[aria-expanded=true]{--jade:linear-gradient(#2b6d53,#064143)}
+
+i.craftGood{background-image:url(../../../art/farm/crafts.webp);background-size:300% 300%}
+
+main>header .season-entry{letter-spacing:0;width:auto;min-width:0;flex:1.05;height:9.5cqw;display:flex;flex-direction:column;justify-content:center;gap:.45cqw;padding:0 .4cqw}
+.season-entry b{font:bold 4.1cqw/1 Georgia,serif;color:#fff1bf;white-space:nowrap;font-variant-numeric:tabular-nums}
+.season-entry strong{font:bold 2.9cqw/1 system-ui;color:#bfe5d4;white-space:nowrap}

@@ -1,0 +1,47 @@
+import {it,expect} from 'vitest'
+import {initial,used,craft,advance,upgrade,orders,deliver,ship,queueLimit} from '../src/modules/farm'
+it('reserves each batch, rejects overflow and starts the next recipe at current speed',()=>{
+ const f=initial()
+ f.stock={egg:8,flour:2}
+ expect(craft(f,'cake')).toBe('')
+ expect(craft(f,'bread')).toBe('')
+ expect(used(f)).toBe(8)
+ expect(craft(f,'cake')).toBeTruthy()
+ expect(f.stock.egg).toBe(5)
+ expect(upgrade(f,'oven')).toBe('')
+ expect(queueLimit(f,'oven')).toBe(2)
+ expect(craft(f,'cake')).toBe('')
+ for(let i=0;i<70;i++)advance(f)
+ expect(f.stock.cake).toBe(1)
+ expect(f.jobs.oven?.output).toBe('bread')
+ expect(f.jobs.oven?.ticks).toBe(54)
+ for(let i=0;i<150;i++)advance(f)
+ expect(f.stock).toEqual({egg:3,flour:1,cake:2,bread:1})
+ expect(used(f)).toBe(7)
+ expect(f.jobs.oven).toBeUndefined()
+})
+it('pays the quoted contract once, replaces just its own offer and shares the cart',()=>{
+ const f=initial()
+ expect(deliver(f,0)).toBeTruthy()
+ f.stock={egg:4,cake:1}
+ f.season.active='fair'
+ const board=orders(f.completed)
+ expect(deliver(f,0)).toBe('')
+ f.season.active=null
+ expect(f.payment).toBe(65)
+ expect(f.stock.egg).toBe(1)
+ expect(deliver(f,1)).toBeTruthy()
+ expect(ship(f,{egg:1})).toBeTruthy()
+ for(let i=0;i<89;i++)advance(f)
+ expect(f.money).toBe(60)
+ expect(orders(f.completed)).toEqual(board)
+ for(let i=0;i<10;i++)advance(f)
+ expect(f.money).toBe(125)
+ expect(f.revenue).toBe(65)
+ expect(f.completed).toEqual([1,0,0])
+ expect(orders(f.completed)[0]).not.toEqual(board[0])
+ expect(ship(f,{egg:1})).toBe('')
+ for(let i=0;i<90;i++)advance(f)
+ expect(f.revenue).toBe(75)
+ expect(f.completed).toEqual([1,0,0])
+})

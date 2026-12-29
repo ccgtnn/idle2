@@ -8,6 +8,13 @@ const game=readFileSync('dist/index.html','utf8')
 const gameCode=game.replace(/data:image\/webp;base64,[A-Za-z0-9+/]+=*/g,'')
 assert.doesNotMatch(gameCode,/idle2\.lab|Пример дня|Развитие|Лаборатория|4181|demo-task/)
 assert.doesNotMatch(readFileSync('dist-lab/index.html','utf8'),/idle2\.diary\.personal|Открыть копию|Восстановить игру|Открыть архив игры/)
+assert(!gameCode.includes('idle2.fellaria.farm'))
+if(process.env.VITE_FARM!=='off'){
+ const farm=readFileSync('dist/farm.html','utf8')
+ assert.equal(farm,readFileSync('dist-sandboxes/Fellaria-Farm.html','utf8'))
+ assert.match(farm,/idle2\.fellaria\.farm/)
+ assert.doesNotMatch(farm,/idle2\.game\.v2|idle2\.diary\.personal|idle2\.lab\./)
+}
 const root=mkdtempSync(resolve('.isolation-'))
 try{
  cpSync('src',root+'/src',{recursive:true})
