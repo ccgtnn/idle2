@@ -1,3 +1,5 @@
+import type {RelicReceipt} from './relic'
+import {relicFor} from '../../core/relics'
 import {smithInfo,type SmithReceipt} from './forge'
 import type {StarterReceipt} from './starter'
 import {type RouteReceipt,chapterOf,withinChapter,type CampaignReceipt} from './campaign'
@@ -11,7 +13,7 @@ import type {Receipt} from './settle'
 import type {HouseReceipt} from './house'
 import type {Operation} from './storage'
 export type Entry={key:string,source:'Кузница'|'Поход'|'Дом'|'Pip-Boy'|'Алтарь'|'Прокачка',title:string,at:number,amounts:Wallet,cost?:Wallet,info:string}
-type RecordOp=Operation&{result:SmithReceipt|StarterReceipt|CampaignReceipt|RouteReceipt|{type:"forest"}|Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt}
+type RecordOp=Operation&{result:RelicReceipt|SmithReceipt|StarterReceipt|CampaignReceipt|RouteReceipt|{type:"forest"}|Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt}
 const names={sleep:'Сон',excellent:'Отличный сон',task:'Дело',strength:'Силовая',pushups:'Отжимания',squats:'Приседания',abs:'Пресс'}
 export function entries(ops:RecordOp[]){
  const rows:Entry[]=[]
@@ -23,6 +25,9 @@ export function entries(ops:RecordOp[]){
     rows.push({key:id+'/'+e.key,source:'Pip-Boy',at:e.at,amounts:e.amounts,info,
      title:names[e.kind]+(e.kind==='task'?' '+ '★'.repeat(e.units):count>1?' × '+count:'')})
    }
+  }else if(r.type==='relic'){
+   const info=({awaken:'Пробуждён',equip:'Надет',remove:'Снят'})[r.kind]+' · '+relicFor(r.hero)!.name
+   rows.push({key:id,source:'Прокачка',title:pool[r.hero].name,at:r.at,amounts:{},info})
   }else if(r.type==='smith'){
    const hero='hero' in r.action?pool[r.action.hero].name:''
    rows.push({key:id,source:'Кузница',title:r.title,at:r.at,info:[hero,smithInfo(r.info)].filter(Boolean).join(' · '),cost:r.cost,amounts:r.amounts})

@@ -106,7 +106,7 @@ onMounted(()=>heading.value?.focus({preventScroll:true}))
      <button @click="emit('altar')">К алтарю ›</button>
     </div>
    </template>
-   <HeroSkills v-else-if="tab==='Навыки'" :hero="hero" illustrated/>
+   <HeroSkills v-else-if="tab==='Навыки'" :hero="hero" :relic-active="unit?.relic==='equipped'" illustrated/>
    <GearPanel v-else-if="unit" v-model:slot="slot" @forge="forge(true)" :hero="hero" :progress="progress" @busy="lock"/>
   </div>
  </div>

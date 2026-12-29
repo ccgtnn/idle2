@@ -1,3 +1,4 @@
+import {useRelic,relicKey,type RelicReceipt} from '../progress/relic'
 import {smith,smithInfo,smithKey,type SmithReceipt,type Forge} from '../progress/forge'
 import {claimStarter,starterId,starterKey,type StarterReceipt,type StarterState} from '../progress/starter'
 import {win} from './expedition/river'
@@ -15,7 +16,7 @@ import {credit,type Wallet} from '../../modules/inventory/wallet'
 import {validateGame,type Game,type Receipt} from '../progress/settle'
 import type {Operation} from '../progress/storage'
 
-type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:SmithReceipt|StarterReceipt|CampaignReceipt|RouteReceipt|{type:"forest"}|Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt})[]}
+type Copy={backup:{source:string|null,completed:true,importSource?:string|null},current:Game,operations:(Operation&{result:RelicReceipt|SmithReceipt|StarterReceipt|CampaignReceipt|RouteReceipt|{type:"forest"}|Receipt[]|HouseReceipt|Recruitment|Training|MeetingReceipt})[]}
 function check(ok:unknown):asserts ok{
  if(!ok)throw Error('Копия повреждена или несовместима')
 }
@@ -59,6 +60,10 @@ function verifyHistory({current:s,operations}:Copy){
   check(/^[a-f0-9-]{36}$/i.test(op.id))
   if(!Array.isArray(op.result)){
    const r=op.result
+   if(r?.type==='relic'){
+    check(r.version===1&&op.signature===relicKey(r.hero,r.kind,r.at)&&same(useRelic(holding,r.hero,r.kind,r.at),r))
+    continue
+   }
    if(r?.type==='smith'){
     check(r.version===1&&op.signature===smithKey(r.action,r.at)&&same(smith(holding,r.action,r.at),{...r,info:smithInfo(r.info)}))
     continue

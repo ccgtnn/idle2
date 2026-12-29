@@ -10,6 +10,9 @@ import {portrait} from './album'
 import type {Progress} from './session'
 import GearIcon from './GearIcon.vue'
 import GearSetCard from './GearSetCard.vue'
+import PersonalRelic from './PersonalRelic.vue'
+import type {RelicAction} from '../../core/relics'
+const relicMessage=ref('')
 const props=defineProps<{progress:Progress,hero:Id}>()
 const game=props.progress.current
 const items=computed(()=>game.value?.forge?.items??[])
@@ -44,6 +47,15 @@ const label=(x:Gear)=>statNames[primary[x.slot]]+' +'+bonus(x)[primary[x.slot]]/
 const wallet=computed(()=>game.value?.wallet??{})
 const canImprove=computed(()=>item.value&&item.value.level<levelCap(item.value.tier))
 const change=(n:number)=>{slot.value=n;pick.value=undefined;message.value=''}
+async function relicAct(kind:RelicAction){
+ if(busy.value)return
+ busy.value=true;emit('busy',true)
+ try{
+  await props.progress.relic(props.hero,kind)
+  relicMessage.value=({awaken:'Артефакт пробуждён и надет',equip:'Артефакт надет',remove:'Артефакт снят'})[kind]
+ }catch(e){relicMessage.value=(e as Error).message}
+ finally{busy.value=false;emit('busy',false)}
+}
 async function act(action:SmithAction){
  if(busy.value)return
  busy.value=true;emit('busy',true)
@@ -79,6 +91,7 @@ async function act(action:SmithAction){
    </button>
   </div>
   <HeroStats v-if="game" :hero="hero" :game="game"/>
+  <PersonalRelic :hero="hero" :unit="game?.party?.book[hero]" :busy="busy" :message="relicMessage" @action="relicAct"/>
   <section v-if="wornSets.length" class="worn-sets" aria-label="Активные комплекты">
    <GearSetCard v-for="s in wornSets" :key="s.id" :id="s.id" :count="s.count"/>
   </section>
