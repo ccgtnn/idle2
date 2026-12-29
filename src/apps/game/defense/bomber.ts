@@ -2,7 +2,7 @@ import {pads,range,onRoad,type Battle,type Point} from '../../../modules/defense
 
 type Shot=Battle['shots'][number]
 type Pose={frame:number,side:number,recovery:number}
-export function windupMotion(skill:3|4|5){
+export function windupMotion(skill:2|3|4|5){
  const mage=skill===5, artillery=skill===4, anticipation:number= mage?12:artillery?10:9
  const poses=new WeakMap<object,Pose>(),origins=new WeakMap<Shot,Point>()
  function update(b:Battle){

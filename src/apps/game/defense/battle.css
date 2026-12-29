@@ -1,5 +1,5 @@
 .td-shell{position:fixed;inset:0;z-index:5000;background:#101d20;display:grid;place-items:center;color:#ffebbd;font:600 15px system-ui}
-.field{position:relative;width:min(100vw,56.25dvh);aspect-ratio:9/16;overflow:hidden;container-type:inline-size;background:url('./forest.webp') center/cover}
+.field{position:relative;width:min(100vw,56.25dvh);aspect-ratio:9/16;overflow:clip;container-type:inline-size;background:url('./forest.webp') center/cover}
 .td-shell *{box-sizing:border-box}
 .field button{font:inherit;color:inherit;cursor:pointer;padding:1.8cqw 2.4cqw;background:linear-gradient(#64503a,#31251f);border:1px solid #c59d59;border-radius:2cqw;touch-action:manipulation}
 .field button:disabled{opacity:.55;cursor:default}
@@ -8,38 +8,29 @@
 .hud{top:1%}.foot{bottom:1%}.foot img{width:8.6%;max-height:9cqw;object-fit:contain}
 .foot button{background:linear-gradient(#569149,#1e5338);min-width:26%;padding:2.4cqw}
 .hint{position:absolute;top:9%;left:50%;transform:translateX(-50%);padding:2cqw;white-space:nowrap;font-size:3.8cqw;pointer-events:none}
-.pad,.ring,.bug{position:absolute;transform:translate(-50%,-50%)}
-.field .pad{z-index:1;width:14%;aspect-ratio:1;border:none;padding:0;background:none;overflow:visible;display:grid;place-items:center;font-size:3cqw}
-.base{position:absolute;width:100%;filter:drop-shadow(0 .7cqw .6cqw #22301788)}
+.pad,.ring{position:absolute;transform:translate(-50%,-50%)}
+.field .pad{z-index:2;width:14%;aspect-ratio:1;border:none;padding:0;background:none;overflow:visible;display:grid;place-items:center;font-size:3cqw}
+.pad .plinth{position:absolute;width:117%;top:-15%;pointer-events:none;filter:drop-shadow(0 .7cqw .6cqw #22301788)}
 .pad span,.pad small,.pad strong{position:relative;text-shadow:0 1px 3px black}
 .pad span{font-size:7cqw;color:#fff3aa;text-shadow:0 0 6px #d37809,0 1px 2px #813}
 .hero{position:absolute;bottom:38%;height:18.6cqw;max-width:none;filter:drop-shadow(0 .6cqw .5cqw #0006)}
 .hero.portrait{width:12cqw;height:12cqw;object-fit:cover;object-position:top;border:2px solid #f9d98c;border-radius:50%}
 .air{animation:float 1.4s infinite alternate ease-in-out}
 @keyframes float{to{translate:0 -1cqw}}
-.pad small{position:absolute;bottom:0;background:#14212e;border-radius:5px;padding:0 4px;color:#ffe692}
-.pad .acid{background:#587610}
-.bug,.ring,.hit,.shot{pointer-events:none}
-.bug img{width:100%;display:block}
-.bug>i{display:block;height:3px;background:#fb5042;box-shadow:0 0 1px 1px #301}
+.ring,.hit,.shot{pointer-events:none}
 .ring{border-radius:50%;border:1px solid #fff9c6;background:#ffee9533;aspect-ratio:1}
 .veil{position:absolute;inset:0;z-index:9;display:flex;align-items:end;background:#07162238}
 .upper{align-items:start}.center{align-items:center;background:#07162299}
 .panel{width:96%;margin:2%;padding:3cqw;max-height:48%;overflow:auto;font-size:3.75cqw;text-align:center}
 .panel button{margin:1cqw auto;display:block;min-height:9cqw}
 .panel .close{float:right;margin:0;font-size:6cqw;padding:0 3cqw}
-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
-.body{overflow:hidden;transition:transform .14s linear}
-.bug .body img{width:800%;max-width:none}
-.bug{z-index:0;transition:top 50ms linear,left 50ms linear}
-.bug:before{content:'';position:absolute;inset:32% 10% 1%;background:radial-gradient(ellipse,#37172288,transparent 72%);z-index:-1}
-.bug>i{position:absolute;top:-10%;border-radius:3px}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.field .trial.demo{bottom:17%;background:linear-gradient(#31665f,#163f38)}
 .hero{transform-origin:50% 93%;transition:transform .15s,filter .18s;animation:arrive .36s ease-out}
 .hero.air{animation:float 1.6s infinite alternate ease-in-out}
 .hero.firing{transform:translateY(-3%) rotate(-3deg);filter:brightness(1.10) drop-shadow(0 0 2px #fff0a7);transition-duration:.06s}
 @keyframes arrive{from{opacity:.1;translate:0 -3cqw;filter:brightness(2)}}
 .frozen :not(.hero),.frozen .hero.air{animation-play-state:paused!important}
-.pad small{font-size:2.7cqw;border:1px solid #b08e52;bottom:2%}
 .coverage{position:absolute;inset:0;pointer-events:none;fill:none;stroke-linecap:round;stroke-linejoin:round;width:100%;height:100%}
 .ring{background:#72ffdd26;border:1px solid #bbffed;box-shadow:inset 0 0 18px #6effe184}
 .hero.ghost{opacity:.85;animation:none;filter:drop-shadow(0 0 5px #72ffe5)}
@@ -55,27 +46,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-in
 .order .buy{margin:0;background:linear-gradient(#408765,#1f533b);min-height:11cqw}
 .incoming{display:flex;gap:1.3cqw;align-items:center}
 .incoming span{display:grid;justify-items:center;font-size:2.9cqw;line-height:1}
-.incoming img{width:7.5cqw;height:5.8cqw;object-fit:contain}
 .field .trial{position:absolute;bottom:10%;left:50%;translate:-50% 0;white-space:nowrap;background:linear-gradient(#61356b,#311b45);font-size:3.6cqw;z-index:3}
 .royal{position:absolute;top:9%;left:10%;width:80%;z-index:4;background:linear-gradient(115deg,#231531f5,#361845ed);border:1px solid #e2ba7b;border-radius:2cqw;box-shadow:0 2px 6px #14072e88;padding:1.6cqw 3cqw;font-size:3.5cqw;text-align:center;pointer-events:none}
 .alertTD span{display:block;color:#f3dffc;font-size:3.2cqw;margin-top:1cqw}
 .track{border-radius:1cqw;background:#150b1b;height:1.9cqw;margin:.7cqw 0;overflow:hidden}
 .track div{height:100%;background:linear-gradient(90deg,#973dda,#fb99ff);transition:width .12s}
 .red .track div{background:linear-gradient(90deg,#db253e,#ffc064)}
-.queen,.crowned{--gem:#d65bff;filter:drop-shadow(0 0 4px var(--gem))}
-.queen.red{--gem:#ff4f27}
-.queen.red .body img{filter:hue-rotate(85deg) saturate(1.8)}
-.queen.charge:after{content:'';position:absolute;inset:-12%;border:2px dashed var(--gem);border-radius:50%;animation:pulseTD .65s ease-out infinite}
-@keyframes pulseTD{from{scale:.65;opacity:1}to{scale:1.15;opacity:0}}
-.wings{position:absolute;inset:0;transition:transform .14s linear}
-.queen .wings i{position:absolute;left:31%;top:-31%;width:41%;height:80%;border-radius:80% 12% 70% 4%;border:1px solid #f3bfff;background:repeating-linear-gradient(65deg,#fff3 0 1px,transparent 1px 6px),linear-gradient(145deg,#fff,var(--gem) 40%,#33113f);transform-origin:10% 100%;animation:wingTD .38s ease-in-out infinite alternate;box-shadow:none}
-.queen .wings i+i{rotate:-83deg;scale:-1 1}
-.queen.red .wings i{animation-duration:.14s}
-@keyframes wingTD{from{transform:rotate(-6deg) scaleY(.7)}to{transform:rotate(10deg)}}
-.diadem{position:absolute;display:flex;align-items:end;left:29%;top:-12%;width:40%;height:44%;filter:drop-shadow(0 1px 1px #23052f)}
-.diadem span{width:33%;height:75%;clip-path:polygon(52% 0,100% 36%,73% 100%,20% 100%,0 36%);background:linear-gradient(100deg,#fff 12%,var(--gem) 51%,#501564 53%,var(--gem));rotate:-24deg}
-.diadem span:nth-child(2){height:100%;rotate:0deg}
-.diadem span:last-child{rotate:24deg}
+.crowned{--gem:#d65bff;filter:drop-shadow(0 0 4px var(--gem))}
 .meter{top:auto;bottom:1%;left:2%;width:96%;display:grid;grid-template-columns:auto auto;align-items:center;justify-content:space-between;gap:1cqw;padding:2cqw 3cqw}
 .track{grid-row:2;grid-column:1/-1}
 .hero.ranger{height:19.3cqw;aspect-ratio:4/5;overflow:hidden;animation:none}
@@ -83,13 +60,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-in
 
 .hero.fairy{height:22cqw;aspect-ratio:1;overflow:hidden;animation:none;bottom:39%}
 .hero.fairy img{display:block;width:800%;height:100%;max-width:none}
-.hero.mage,.hero.bomber{height:22.8cqw;aspect-ratio:1;bottom:29%;overflow:hidden;animation:none}
-.hero.mage img,.hero.bomber img{display:block;width:800%;height:100%;max-width:none}
+.hero.trapper,.hero.mage,.hero.bomber{height:22.8cqw;aspect-ratio:1;bottom:29%;overflow:hidden;animation:none}
+.hero.trapper img,.hero.mage img,.hero.bomber img{display:block;width:800%;height:100%;max-width:none}
 .hero.bomber i{position:absolute;width:1cqw;aspect-ratio:1;background:#fffbd0;border-radius:50%;box-shadow:0 0 .6cqw .35cqw #ffba28,0 0 1.4cqw .8cqw #ff5700;animation:fuse .1s infinite alternate}
 @keyframes fuse{to{scale:.55;translate:0 -.28cqw}}
-/* Ground magic stays under defenders while projectiles remain visible. */
-canvas{z-index:1}
-.pad{z-index:2}
+/* Bugs 0, effects 1, defender buttons 2. Keep the layer on .field .pad. */
 
 .hero.artillery{height:22.8cqw;aspect-ratio:1;bottom:31%;overflow:hidden;animation:none}
 .hero.artillery img{display:block;width:800%;height:100%;max-width:none}
@@ -113,3 +88,9 @@ canvas{z-index:1}
 .foot .next{position:relative;left:auto;top:auto;flex:0 0 16cqw}
 
 .foot .next{display:none!important}
+
+.field .countdown{position:absolute;translate:-50% -50%;z-index:4;pointer-events:none;box-shadow:0 0 0 .4cqw #351338,0 0 2cqw #a447f2;display:grid;place-items:center;width:9.5cqw;aspect-ratio:1;border-radius:50%;font:bold 4.3cqw system-ui;font-variant-numeric:tabular-nums;color:#ffdf91;background:radial-gradient(closest-side,#0c2330 77%,transparent 81%),conic-gradient(currentColor var(--remaining),#334550 0)}
+.field .countdown.urgent{color:#ff9760}
+.panel button.fund{width:100%;font-size:3.5cqw;color:#ffdf91}
+
+.field .alertTD{left:30%;width:68%;font-size:3.2cqw}

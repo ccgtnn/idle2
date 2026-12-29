@@ -76,3 +76,20 @@ it('can beat the final region with summoned skills and no trial artillery',()=>{
  expect(b.phase).toBe('won')
  expect(()=>start(team,97)).toThrow()
 })
+
+it('quick battle shows nonfatal hits and clears the starting wave',()=>{
+ for(const stage of [1,96]){
+  const b=start(team,stage)
+  place(b,0,'0');place(b,1,'1');place(b,2,'1')
+  expect(b.gold).toBe(5)
+  launch(b)
+  let tinted=false
+  for(let i=0;i<550&&b.phase==='fight';i++){
+   step(b)
+   if(b.fx.some(f=>!f.kill&&f.ticks===10))tinted=true
+  }
+  expect(tinted).toBe(true)
+  expect(b.phase).toBe('ready')
+  expect(b.lives).toBe(20)
+ }
+})
