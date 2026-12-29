@@ -4,6 +4,7 @@ import {heroes,pool,type Hero} from '../../modules/summon'
 import {starLabel,starColor} from '../../modules/heroes'
 import {portrait,factions} from './album'
 import Album from './Album.vue'
+import StoryAtlas from '../atlas/StoryAtlas.vue'
 import type {Game} from './settle'
 const props=defineProps<{game:Game}>()
 const emit=defineEmits<{altar:[],inspect:[id:Hero,cards:Hero[]]}>()
@@ -24,6 +25,7 @@ const cards=computed(()=>{
  <div class="lineup">
   <div class="count"><strong>Коллекция · {{owned.length}} / {{heroes.length}}</strong><span>Осколки · {{game.wallet.shard??0}}</span></div>
   <Album :book="book"/>
+  <StoryAtlas/>
   <div class="filters">
    <input type="search" placeholder="Имя героини" aria-label="Найти героиню" v-model="query">
    <select v-model="filter" aria-label="Фильтр коллекции">
