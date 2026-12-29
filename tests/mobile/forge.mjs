@@ -47,8 +47,21 @@ export async function forgeFlow(browser,base){
   await tap('Браслет')
   await tap('Надеть')
   await page.locator('.gear .options b').waitFor()
+  const profile=page.locator('.hero-profile')
+  assert.equal(await profile.evaluate(el=>el.getAnimations({subtree:true}).length),0)
+  assert.equal(await profile.locator('.flare').count(),0)
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await profile.evaluate(el=>{
+   window.pulses=[]
+   el.addEventListener('animationstart',e=>{
+    if(e.target.matches('.flare'))window.pulses.push(e.target.closest('button').getAttribute('aria-label'))
+   })
+  })
   await page.locator('.gear button').filter({hasText:'Улучшить'}).tap()
   await page.locator('.gear .parameters').getByText('+1.7%',{exact:true}).waitFor()
+  await page.waitForFunction(()=>window.pulses.length>0)
+  await profile.locator('.flare').waitFor({state:'detached'})
+  assert.deepEqual(await page.evaluate(()=>window.pulses),['Браслет'])
   await check('.vault')
   await tap('Героиня')
   await page.locator('.upgrade').getByText('+1.7%',{exact:true}).waitFor()

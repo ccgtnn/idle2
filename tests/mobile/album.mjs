@@ -102,6 +102,7 @@ export async function albumFlow(browser,base){
   assert.ok(await action('Следующая героиня').isDisabled())
   assert.equal(await profile.locator('.identity strong').innerText(),last)
   assert.equal(await profile.locator('.skill').count(),5)
+  assert.equal(await profile.locator('.skill .emblem[aria-hidden=true]').count(),5)
   await page.keyboard.press('Escape')
   await profile.locator('.preview').waitFor()
   await action('К коллекции').tap()
