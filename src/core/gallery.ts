@@ -18,7 +18,7 @@ const cards=castIds.map(id=>{
  const c=pool[id]
  return {...c,key:c.rank+':'+c.number,id}
 })
-const art=new Map<string,string>()
+const art=new Map<string,{src:string,photoPath:string}>()
 for(const [path,group] of Object.entries(catalogs)){
  const rank=path.split('/').at(-3)?.toUpperCase()
  for(const item of group.images){
@@ -27,12 +27,12 @@ for(const [path,group] of Object.entries(catalogs)){
   const src=images[path.replace('manifest.json',item.file)]
   if(!src||art.has(key)||!card||(item.gameId&&item.gameId!==card.id)||group.faction!==card.faction||card.name!==item.name)
    throw Error('Некорректная иллюстрация '+key)
-  art.set(key,src)
+  art.set(key,{src,photoPath:path.split('/').slice(-3,-1).join('/')+'/'+item.file})
  }
 }
 export const album=cards.map(c=>{
- const src=art.get(c.key)
- if(!src)throw Error('Нет портрета '+c.key)
- return {...c,src}
+ const entry=art.get(c.key)
+ if(!entry)throw Error('Нет портрета '+c.key)
+ return {...c,...entry}
 })
 export const portrait=(id:Hero)=>album.find(card=>card.id===id)!.src
