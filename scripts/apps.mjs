@@ -1,5 +1,6 @@
 import {build} from 'vite'
 import {createHash} from 'node:crypto'
+import {bundleCards} from './cards.mjs'
 import vue from '@vitejs/plugin-vue'
 import {resolve,relative} from 'node:path'
 import {mkdirSync,cpSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
@@ -33,8 +34,9 @@ if(process.argv[1]===import.meta.filename){
  mkdirSync(out)
  for(const file of mode==='game'?['index','special','diary']:['index'])writeFileSync(out+'/'+file+'.html',html)
  if(mode==='game'){
+  writeFileSync(out+'/cards.html',await bundleCards())
   cpSync('pwa',out,{recursive:true})
-  const hash=createHash('sha256').update(html)
+  const hash=createHash('sha256').update(html).update(readFileSync(out+'/cards.html'))
   for(const file of ['manifest.webmanifest','icon-192.png','icon-512.png','sw.js'])hash.update(readFileSync(out+'/'+file))
   writeFileSync(out+'/sw.js',readFileSync('pwa/sw.js','utf8').replace('__VERSION__',hash.digest('hex')))
  }

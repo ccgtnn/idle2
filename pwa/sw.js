@@ -18,6 +18,11 @@ self.addEventListener('fetch',event=>{
  if(req.method!=='GET')return
  const url=req.url.split('?')[0]
  const page=pages.has(url)&&req.mode==='navigate'
+ const cards=url===root+'cards.html'&&req.mode==='navigate'
+ if(cards){event.respondWith((async()=>{
+  const cache=await caches.open(version)
+  try{const response=await fetch(req);if(response.ok)await cache.put(url,response.clone());return response}catch{return (await cache.match(url))||Response.error()}
+ })());return}
  if(!page&&!assets.includes(url))return
  event.respondWith((async()=>{
   try{

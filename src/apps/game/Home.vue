@@ -27,7 +27,9 @@ import Forge from '../progress/Forge.vue'
 import {gearArt} from '../progress/gear-art'
 import House from "../House.vue"
 import type {Progress} from "../progress/session"
+import {cardsHref} from '../cards/roster'
 const props=defineProps<{progress:Progress,now:()=>number,away?:number}>()
+const cardsLink=computed(()=>cardsHref(props.progress.current.value?.party?.book))
 const talking=ref(false)
 const wallet=computed(()=>props.progress.current.value?.wallet)
 const clock=ref(Math.floor(props.now()))
@@ -80,6 +82,7 @@ function go(n:string){
  <Notifications v-else-if="page==='Уведомления'" :progress="progress" @altar="emit('crew','Алтарь')"/>
  <House v-else-if="page===buildings[0][1]" :progress="progress" :now="now" :image="house" :away="away"/>
  <template v-else><p>{{notes[page]}}</p>
+ <a v-if="page==='Таверна'" class="line" :href="cardsLink"><img :src="tavern" alt="">Хроники Скверны <small>Карты</small></a>
  <Install v-if="page==='Настройки'"/>
  <button v-if="page==='Настройки'" @click="emit('stock')">Запасы и архив</button>
  <Reset v-if="page==='Настройки'" :progress="progress"/>
