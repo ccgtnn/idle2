@@ -16,19 +16,20 @@ import {planFx} from './fx/plan'
 import {FxPlayer,type Anchors} from './fx/player'
 import type {Point as FxPoint} from './fx/light'
 
-const props=defineProps<{roster:readonly HeroStars[];settings:Settings}>()
+const props=defineProps<{roster:readonly HeroStars[];settings:Settings;focus?:HeroStars['id']}>()
 const emit=defineEmits<{back:[]}>()
-const state=shallowRef(training(props.roster)),selectedHand=ref<number|null>(null),attacker=ref<Slot|'hero'|null>(null),powerSelected=ref(false),inspectedPower=ref<HeroPower|null>(null),placement=ref<Slot|null>(null),message=ref(''),inspected=ref<Card|null>(null),confirm=ref(false)
+const state=shallowRef(training(props.roster,props.focus)),selectedHand=ref<number|null>(null),attacker=ref<Slot|'hero'|null>(null),powerSelected=ref(false),inspectedPower=ref<HeroPower|null>(null),placement=ref<Slot|null>(null),message=ref(''),inspected=ref<Card|null>(null),confirm=ref(false)
 const shell=ref<HTMLElement|null>(null),historyOpen=ref(false),busy=ref(false),history=ref<string[]>([])
 const theme=computed(()=>arenaMeta(props.settings.arena))
 const player=computed(()=>state.value.sides[0]),enemy=computed(()=>state.value.sides[1])
 const heroArt=computed(()=> 'cel')
 const chosen=computed(()=>{const h=player.value.hand.find(h=>h.uid===selectedHand.value);return h?catalog[h.card]:null})
+const untargeted=computed(()=>!!chosen.value&&chosen.value.type!=='unit'&&!chosen.value.aim)
 const heroLegal=computed(()=>heroAttackTargets(catalog,state.value,0))
 const powerLegal=computed(()=>heroPowerTargets(state.value,0))
 const legal=computed<Target[]>(()=>powerSelected.value?powerLegal.value:attacker.value==='hero'?heroLegal.value:attacker.value!==null?attackTargets(catalog,state.value,0,attacker.value):chosen.value?.aim?aims(state.value,0,chosen.value.aim):[])
 const active=computed(()=>!busy.value&&state.value.active===0&&state.value.winner===null)
-const hint=computed(()=>message.value||(busy.value?(state.value.active===1?'Ход ордена':'Розыгрыш…'):attacker.value!==null?'Выберите цель атаки':powerSelected.value?heroPowers[player.value.power].name+' · выберите цель':chosen.value?.type==='unit'&&placement.value===null?'Выберите свободную ячейку':chosen.value?'Выберите цель':'Ход '+Math.ceil(state.value.turn/2)+' · Ваш ход'))
+const hint=computed(()=>message.value||(busy.value?(state.value.active===1?'Ход ордена':'Розыгрыш…'):attacker.value!==null?'Выберите цель атаки':powerSelected.value?heroPowers[player.value.power].name+' · выберите цель':chosen.value?.type==='unit'&&placement.value===null?'Выберите свободную ячейку':untargeted.value?'Подтвердите розыгрыш':chosen.value?'Выберите цель':'Ход '+Math.ceil(state.value.turn/2)+' · Ваш ход'))
 const ready=(slot:Slot)=>attackTargets(catalog,state.value,0,slot).length>0
 const rows=[[0,1,2,3],[4,5,6,7]] as const
 function clear(){selectedHand.value=null;attacker.value=null;powerSelected.value=false;placement.value=null;message.value=''}
@@ -56,7 +57,7 @@ function selectHand(uid:number,toggle=true){
  const card=catalog[h.card]
  if(card.mana>player.value.mana){inspected.value=card;message.value='Недостаточно маны';return false}
  if(card.type==='unit'&&player.value.board.every(Boolean)){message.value='Поле заполнено';return false}
- if(card.type==='spell'&&!aims(state.value,0,card.aim).length){inspected.value=card;message.value='Нет допустимой цели';return false}
+ if(card.type==='spell'&&card.aim&&!aims(state.value,0,card.aim).length){inspected.value=card;message.value='Нет допустимой цели';return false}
  selectedHand.value=uid;return true
 }
 function play(target?:Target){
@@ -162,6 +163,7 @@ function finishGesture(e:PointerEvent){
  }
  if(was.mode!=='drag')return
  blockClick=true
+ if(untargeted.value&&(contains('hero-0',e.clientX,e.clientY)||contains('weapon-0',e.clientX,e.clientY)||slots.some(s=>contains('unit-0-'+s,e.clientX,e.clientY))||slots.some(s=>contains('unit-1-'+s,e.clientX,e.clientY)))){play();return}
  if(chosen.value?.type==='unit'){
   const open=slots.find(s=>!player.value.board[s]&&contains('unit-0-'+s,e.clientX,e.clientY))
   if(open!==undefined){own(open);return}
@@ -177,7 +179,7 @@ function cancelGesture(){
 function resetClick(){blockClick=false}
 function suppress(e:MouseEvent){if(blockClick){blockClick=false;e.preventDefault();e.stopPropagation()}}
 const arrowStyle=computed(()=>{
- const d=drag.value;if(!d||d.source.kind==='card'&&chosen.value?.type==='unit')return null
+ const d=drag.value;if(!d||d.source.kind==='card'&&(chosen.value?.type==='unit'||untargeted.value))return null
  const dx=d.at.x-d.origin.x,dy=d.at.y-d.origin.y
  return {left:d.origin.x+'px',top:d.origin.y+'px',width:Math.hypot(dx,dy)+'px',transform:'rotate('+Math.atan2(dy,dx)+'rad)'}
 })
@@ -207,9 +209,9 @@ function anchors(step:BattleStep):Anchors{
   const key=targetKey(e.target),art=catalog[e.card]?.art
   if(e.type==='death'||e.type==='bounce'){
    const image=zone(key)?.querySelector<HTMLImageElement>('.unit-token img')
-   if(image)images.set(key,image)
+   if(image)images.set('depart:'+key,image)
   }else if(e.type==='summon'&&art){
-   const image=imageFor(art);if(image)images.set(key,image)
+   const image=imageFor(art);if(image)images.set('summon:'+key,image)
   }
  }
  if(step.command.kind==='heroAttack')attacker=zone('hero-'+step.command.side)??undefined
@@ -246,7 +248,7 @@ async function perform(command:Command){
 }
 function end(){confirm.value=false;perform({kind:'end',side:0})}
 function restart(){
- epoch++;effects?.clear();cancelGesture();busy.value=false;history.value=[];historyOpen.value=false;inspected.value=null;inspectedPower.value=null;confirm.value=false;state.value=training(props.roster);clear()
+ epoch++;effects?.clear();cancelGesture();busy.value=false;history.value=[];historyOpen.value=false;inspected.value=null;inspectedPower.value=null;confirm.value=false;state.value=training(props.roster,props.focus);clear()
 }
 onBeforeUnmount(()=>{epoch++;effects?.dispose();portraits.clear();stopTimer();held=null})
 function fanStyle(i:number,count:number){
@@ -288,7 +290,7 @@ function fanStyle(i:number,count:number){
     <div class="turn-details"><b class="hero-mana" data-zone="mana-0">◆ {{player.mana}}/{{player.maxMana}}</b><small>{{state.active===0?'Ваш ход':'Ход ордена'}} · {{Math.ceil(state.turn/2)}}</small></div>
     <button class="hero-portrait" :class="{targetable:isTarget({kind:'hero',side:0}),heroReady:heroLegal.length&&active,heroChosen:attacker==='hero'}" data-zone="hero-0" aria-label="Ваш герой" @pointerdown="startGesture($event,{kind:'hero'})" @click="ownHero()"><img :src="portrait(heroArt)" alt="" draggable="false"><b class="hero-hp">{{Math.max(0,player.health)}}</b><span v-if="player.armor" class="hero-armor">{{player.armor}}</span></button>
     <HeroTools :fighter="player" :side="0" :available="active&&powerLegal.length>0" :selected="powerSelected" :armed="active&&heroLegal.length>0" @weapon="ownHero()" @power="selectPower(0)" @power-down="startGesture($event,{kind:'power',side:0})"/>
-    <button class="gold-button end-turn" :disabled="!active" @click="settings.confirmEnd?confirm=true:end()">Конец хода</button>
+    <button class="gold-button end-turn" :disabled="!active" @click="untargeted?play():settings.confirmEnd?confirm=true:end()">{{untargeted?'Разыграть':'Конец хода'}}</button>
    </div>
    <div class="hand" :class="{overflowing:player.hand.length>5}" aria-label="Ваша рука">
     <button v-for="(h,i) in player.hand" :key="h.uid" class="hand-card" :style="fanStyle(i,player.hand.length)" :class="{selected:selectedHand===h.uid,unaffordable:catalog[h.card].mana>player.mana}" :aria-label="catalog[h.card].name" @pointerdown="startGesture($event,{kind:'card',uid:h.uid})" @click="selectHand(h.uid)"><CardView :card="catalog[h.card]" compact/></button>

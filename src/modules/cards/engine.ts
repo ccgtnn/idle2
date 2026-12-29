@@ -1,4 +1,4 @@
-import {other,slots,type Battle,type BattleEvent,type CardId,type Catalog,type Command,type Fighter,type HeroPowerId,type Weapon,type Result,type Side,type Slot,type Target,type Trigger,type Unit} from './model'
+import {other,slots,type Battle,type BattleEvent,type CardId,type Catalog,type Command,type Fighter,type HeroPowerId,type Weapon,type School,type Result,type Side,type Slot,type Target,type Trigger,type Unit} from './model'
 import {aims,attackTargets,heroAttackTargets,heroPowerTargets,sameTarget,unitAt} from './targets'
 import {heroPowers,validWeapon} from './hero'
 import {applyEffect,type EffectContext} from './effects'
@@ -31,14 +31,19 @@ function freeze(b:Battle,t:Target){
  u.frozenUntil=Math.max(u.frozenUntil,b.sides[t.side].turns+1)
  log(b,{type:'freeze',side:t.side,target:t,card:u.card})
 }
-function sweep(b:Battle){
- for(const side of [0,1] as const)for(const slot of slots){
-  const u=b.sides[side].board[slot]
-  if(u&&u.health<=0){b.sides[side].board[slot]=null;b.sides[side].grave.push(u.card);log(b,{type:'death',side,card:u.card,target:{kind:'unit',side,slot}})}
+function sweep(c:Catalog,b:Battle){
+ // Resolve simultaneous casualties before any death trigger. New casualties are
+ // processed in stable slot order, never reusing an already removed instance.
+ while(true){
+  const dead:{side:Side;slot:Slot;unit:Unit}[]=[]
+  for(const side of [0,1] as const)for(const slot of slots){
+   const u=b.sides[side].board[slot]
+   if(u&&u.health<=0){b.sides[side].board[slot]=null;b.sides[side].grave.push(u.card);dead.push({side,slot,unit:u});log(b,{type:'death',side,card:u.card,target:{kind:'unit',side,slot}})}
+  }
+  if(!dead.length)break
+  for(const {side,unit} of dead)trigger(c,b,side,unit,'death')
  }
- if(b.sides[0].health<=0||b.sides[1].health<=0){
-  b.winner=b.sides[0].health<=0?(b.sides[1].health<=0?'draw':1):0
- }
+ if(b.sides[0].health<=0||b.sides[1].health<=0)b.winner=b.sides[0].health<=0?(b.sides[1].health<=0?'draw':1):0
 }
 function summon(c:Catalog,b:Battle,side:Side,id:CardId,slot:Slot):Unit{
  const card=c[id]
@@ -46,23 +51,23 @@ function summon(c:Catalog,b:Battle,side:Side,id:CardId,slot:Slot):Unit{
  const u:Unit={uid:b.nextId++,card:id,attack:card.attack,health:card.health,maxHealth:card.health,armor:card.armor??0,canAttack:!!card.rush,heroRestricted:!!card.rush,frozenUntil:0,tempAttack:0}
  b.sides[side].board[slot]=u;log(b,{type:'summon',side,card:id,target:{kind:'unit',side,slot}});return u
 }
-function context(c:Catalog,b:Battle,side:Side,source?:Unit,target?:Target,playedSchool?:'ice'|'fire'):EffectContext{
- return {catalog:c,state:b,side,source,target,playedSchool,damage:(t,n)=>damage(b,t,n),freeze:t=>freeze(b,t),summon:(s,id,slot)=>summon(c,b,s,id,slot),choose:n=>advanceSeed(b,n)}
+function context(c:Catalog,b:Battle,side:Side,source?:Unit,target?:Target,playedSchool?:School):EffectContext{
+ return {catalog:c,state:b,side,source,target,playedSchool,damage:(t,n)=>damage(b,t,n),heal:(t,n)=>heal(b,t,n),draw:()=>draw(b,side),freeze:t=>freeze(b,t),summon:(s,id,slot)=>summon(c,b,s,id,slot),choose:n=>advanceSeed(b,n)}
 }
-function trigger(c:Catalog,b:Battle,side:Side,u:Unit,on:Trigger,target?:Target,school?:'ice'|'fire'){
+function trigger(c:Catalog,b:Battle,side:Side,u:Unit,on:Trigger,target?:Target,school?:School){
  const card=c[u.card]
  if(card?.type!=='unit')return
- for(const ability of card.abilities)if(ability.on===on)applyEffect(context(c,b,side,u,target,school),ability.effect)
+ for(const ability of card.abilities)if(ability.on===on&&(!ability.school||ability.school===school))applyEffect(context(c,b,side,u,target,school),ability.effect)
 }
 function draw(b:Battle,side:Side){
  const f=b.sides[side],card=f.deck.shift()
  if(!card){damage(b,{kind:'hero',side},++f.fatigue);return}
  if(f.hand.length<limit){f.hand.push({uid:b.nextId++,card});log(b,{type:'draw',side,card})}
 }
-function begin(b:Battle,side:Side){
+function begin(c:Catalog,b:Battle,side:Side){
  b.active=side;b.turn++;const f=b.sides[side];f.turns++;f.maxMana=Math.min(10,f.maxMana+1);f.mana=f.maxMana;f.powerUsed=false;f.heroAttacked=false
- for(const u of f.board)if(u){u.canAttack=true;u.heroRestricted=false}
- log(b,{type:'turn',side});draw(b,side);sweep(b)
+ for(const u of f.board)if(u){u.canAttack=true;u.heroRestricted=false;u.followupUsed=false}
+ log(b,{type:'turn',side});draw(b,side);sweep(c,b)
 }
 export function startBattle(c:Catalog,decks:readonly [readonly CardId[],readonly CardId[]],options:{seed?:number;health?:number;shuffle?:boolean;powers?:readonly [HeroPowerId,HeroPowerId];weapons?:readonly [Weapon|null,Weapon|null]}={}):Battle{
  for(const deck of decks)for(const id of deck)if(!c[id])throw Error('Unknown card '+id)
@@ -76,7 +81,7 @@ export function startBattle(c:Catalog,decks:readonly [readonly CardId[],readonly
  const b:Battle={sides:[fresh(decks[0],hp,powers[0],weapons[0]),fresh(decks[1],hp,powers[1],weapons[1])],active:0,turn:0,nextId:1,seed:(options.seed??1)>>>0,winner:null,events:[],revision:0}
  if(options.shuffle)for(const f of b.sides)for(let i=f.deck.length-1;i>0;i--){const j=advanceSeed(b,i+1);[f.deck[i],f.deck[j]]=[f.deck[j],f.deck[i]]}
  for(const s of [0,1] as const)for(let i=0;i<3&&b.sides[s].deck.length;i++)draw(b,s)
- begin(b,0);return b
+ begin(c,b,0);return b
 }
 export function validate(c:Catalog,b:Battle,a:Command):string|null{
  if(b.winner!==null)return 'Бой завершён'
@@ -97,6 +102,7 @@ export function validate(c:Catalog,b:Battle,a:Command):string|null{
  const hand=f.hand.find(h=>h.uid===a.hand),card=hand&&c[hand.card]
  if(!card)return 'Карты нет в руке'
  if(f.mana<card.mana)return 'Недостаточно маны'
+ if(card.type!=='unit'&&a.slot!==undefined)return 'Этой карте не нужна ячейка'
  if(card.type==='unit'&&(a.slot===undefined||!slots.includes(a.slot)||f.board[a.slot]))return 'Выберите свободную ячейку'
  const choices=card.aim?aims(b,a.side,card.aim):[]
  if(card.aim&&(choices.length||card.type==='spell')&&(!a.target||!choices.some(t=>sameTarget(t,a.target!))))return 'Выберите допустимую цель'
@@ -111,8 +117,11 @@ export function dispatch(c:Catalog,b:Battle,a:Command):Result{
  if(a.kind==='play'){
   const i=f.hand.findIndex(h=>h.uid===a.hand),card=c[f.hand[i].card];f.hand.splice(i,1);f.mana-=card.mana;log(n,{type:'play',side:a.side,card:card.id})
   if(card.type==='unit'){const u=summon(c,n,a.side,card.id,a.slot!);trigger(c,n,a.side,u,'deploy',a.target)}
-  else{
-   applyEffect(context(c,n,a.side,undefined,a.target),card.effect);sweep(n)
+  else if(card.type==='weapon'){
+   f.weapon={id:card.id,name:card.name,attack:card.attack,durability:card.durability,art:card.art}
+   log(n,{type:'equip',side:a.side,card:card.id,target:{kind:'hero',side:a.side}})
+  }else{
+   applyEffect(context(c,n,a.side,undefined,a.target),card.effect);sweep(c,n)
    if(n.winner===null)for(const u of [...f.board])if(u&&u.health>0)trigger(c,n,a.side,u,'spellPlayed',undefined,card.school)
   }
  }else if(a.kind==='attack'){
@@ -148,9 +157,9 @@ export function dispatch(c:Catalog,b:Battle,a:Command):Result{
   }
   if(--weapon.durability===0){f.weapon=null;log(n,{type:'weaponBreak',side:a.side,target:{kind:'hero',side:a.side}})}
  }else if(a.kind==='end'){
-  for(const u of [...f.board])if(u&&u.health>0){trigger(c,n,a.side,u,'turnEnd');sweep(n);if(n.winner!==null)break}
+  for(const u of [...f.board])if(u&&u.health>0){trigger(c,n,a.side,u,'turnEnd');sweep(c,n);if(n.winner!==null)break}
   for(const u of f.board)if(u){u.tempAttack=0;if(u.frozenUntil&&f.turns>=u.frozenUntil)u.frozenUntil=0}
-  if(n.winner===null)begin(n,other(a.side))
+  if(n.winner===null)begin(c,n,other(a.side))
  }
- sweep(n);return {ok:true,state:n}
+ sweep(c,n);return {ok:true,state:n}
 }

@@ -21,6 +21,22 @@ export default async({page,click,see})=>{
  await see('Требуется 6★')
  await page.getByLabel('Закрыть').click()
  await page.getByLabel('Назад').click()
+ await page.getByLabel('Найти героиню').fill('')
+ for(const name of ['Райна','Эстель','Селестия','Флора','Роксана','Оникс']){
+  await page.getByRole('button',{name:'Открыть набор '+name}).click()
+  assert.equal(await page.locator('.card-grid .cc-card').count(),5)
+  await page.waitForFunction(()=>[...document.querySelectorAll('.card-grid img')].every(i=>i.complete&&i.naturalWidth>0))
+  for(const width of [320,390,430]){
+   await page.setViewportSize({width,height:844})
+   for(const card of await page.locator('.card-grid .cc-card').all()){
+    const rule=await card.locator('.card-rule').boundingBox(),face=await card.boundingBox(),stats=await card.locator('.stat.attack').count()?await card.locator('.stat.attack').boundingBox():null
+    assert(rule.y>=face.y,'Card description clips at top')
+    if(stats)assert(rule.y+rule.height<=stats.y+1,'Card description overlaps stats')
+   }
+  }
+  await page.getByLabel('Назад').click()
+ }
+ await page.setViewportSize({width:360,height:800})
  await page.getByLabel('Назад').click()
  await click('Настройки')
  const hints=page.getByRole('switch',{name:/Подсказки/})
@@ -170,5 +186,33 @@ export default async({page,click,see})=>{
     assert(Math.abs((row[2].left+row[2].right)/2-width/2)<1,'Hero not centered')
    }
   }
+  // V0.5: choose an archetype and use a real weapon, then a targetless nature spell.
+  await touch.setViewportSize({width:390,height:844})
+  await touch.getByLabel('В меню').tap()
+  await touch.getByLabel('Набор боя').selectOption('ssr09')
+  await touch.getByText('Начать бой',{exact:true}).tap()
+  await touch.getByText('Конец хода',{exact:true}).tap()
+  await touch.locator('.battle-shell[aria-busy=false]').waitFor()
+  await touch.getByRole('button',{name:'Коралловый клинок',exact:true}).tap()
+  await touch.getByText('Разыграть',{exact:true}).tap()
+  const weapon=touch.getByRole('button',{name:/Коралловый клинок · 2 атака · 2 прочность/})
+  await weapon.waitFor()
+  await weapon.tap();await touch.getByLabel('Герой ордена').tap()
+  assert.equal(await touch.locator('[data-zone="hero-1"] .hero-hp').textContent(),'22')
+  await touch.getByRole('button',{name:/Коралловый клинок · 2 атака · 1 прочность/}).waitFor()
+  await touch.getByText('Конец хода',{exact:true}).tap()
+  await touch.locator('.battle-shell[aria-busy=false]').waitFor()
+  await touch.getByLabel('Ваш герой').tap();await touch.getByLabel('Герой ордена').tap()
+  assert.equal(await touch.locator('.weapon-tool.sealed').count(),2)
+  await touch.getByLabel('В меню').tap()
+  await touch.getByLabel('Набор боя').selectOption('ssr23')
+  await touch.getByText('Начать бой',{exact:true}).tap()
+  const seed=touch.getByRole('button',{name:'Семя жизни',exact:true})
+  const seedDrag=center(await seed.boundingBox()),seedDest=center(await touch.getByLabel('Ваш отряд 1').boundingBox())
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[seedDrag]})
+  for(let i=1;i<=12;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:seedDrag.x+(seedDest.x-seedDrag.x)*i/12,y:seedDrag.y+(seedDest.y-seedDrag.y)*i/12}]})
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+  await touch.getByLabel('Ваш отряд 1').locator('.unit-token').waitFor()
+  assert.equal(await touch.locator('.player-fighter .hero-mana').textContent(),'◆ 0/1')
  }finally{await touchContext.close()}
 }

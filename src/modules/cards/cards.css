@@ -8,3 +8,5 @@
 .cc-card:not(.compact) .card-writing{bottom:calc(clamp(26px,20cqw,44px) + 4px);padding-bottom:3px}
 .cc-card:not(.compact):has(.spell-school) .card-writing{bottom:21px}
 .cc-card:not(.compact).legendary .card-glow{background:linear-gradient(180deg,transparent 29%,#5c3b1313 39%,#4b2c06e8 64%,#211302 100%)}
+
+.training-deck{display:flex;flex-direction:column;gap:8px;margin:0 0 14px;color:#e8d9ba;font-size:13px}.training-deck select{appearance:auto;width:100%;padding:12px;border:1px solid #ac946450;border-radius:10px;background:#122431;color:#f0e4cd;font:inherit;font-size:15px;min-height:44px}

@@ -13,6 +13,7 @@ const roster=computed(()=>props.roster??previewRoster)
 const sets=computed(()=>ownedSets(catalog,roster.value))
 const settings=ref<Settings>({...defaultSettings,...props.initialSettings})
 const emit=defineEmits<{settings:[Settings]}>()
+const focus=ref<HeroStars['id']|''>('')
 const screen=ref<'menu'|'collection'|'campaign'|'battle'|'settings'>('menu')
 const menu=()=>screen.value='menu'
 function toggle(key:'animations'|'hints'|'confirmEnd'){settings.value={...settings.value,[key]:!settings.value[key]};emit('settings',settings.value)}
@@ -28,14 +29,15 @@ function setArena(arena:ArenaId){settings.value={...settings.value,arena};emit('
     <button class="settings-tile" @click="screen='settings'"><span>⚙</span><h2>Настройки</h2><span>›</span></button>
    </div>
    <a v-if="demo===false" href="./index.html" class="return-game">Вернуться в Фелларию</a>
-   <footer class="menu-footer"><span>V0.4 · {{demo===false?'Карточная игра':'Демонстрационная коллекция'}}</span><span class="ornament">✦</span></footer>
+   <footer class="menu-footer"><span>V0.5 · {{demo===false?'Карточная игра':'Демонстрационная коллекция'}}</span><span class="ornament">✦</span></footer>
   </section>
   <Collection v-else-if="screen==='collection'" :roster="roster" @back="menu"/>
-  <BattleField v-else-if="screen==='battle'" :roster="roster" :settings="settings" @back="screen='campaign'"/>
+  <BattleField v-else-if="screen==='battle'" :roster="roster" :settings="settings" :focus="focus||undefined" @back="screen='campaign'"/>
   <section v-else-if="screen==='campaign'" class="screen">
    <header class="topbar"><button class="back" aria-label="Назад" @click="menu">‹</button><div><h1>Кампания</h1><p>Глава I · Тайный орден</p></div><span class="top-mark">✦</span></header>
    <div class="chapter-cover" :style="{backgroundImage:'linear-gradient(180deg,transparent,#070e17d9),url('+portrait('cultist')+')'}"><h2>След Скверны</h2><p>Первые столкновения с тайным орденом.</p></div>
    <div class="stage"><div class="stage-symbol">Ⅰ</div><div><h3>Послушники</h3><p>Учебный бой · без наград</p></div></div>
+   <label v-if="sets.length>1" class="training-deck"><span>Набор боя</span><select v-model="focus" aria-label="Набор боя"><option value="">Смешанный набор</option><option v-for="s in sets" :key="s.id" :value="s.id">{{s.name}} · {{s.unlocked}} карт</option></select></label>
    <button class="gold-button full" :disabled="!sets.length" @click="screen='battle'">Начать бой</button>
    <p class="note">Противник действует по фиксированному сценарию. Полноценный ИИ и награды будут добавлены отдельно.</p>
   </section>

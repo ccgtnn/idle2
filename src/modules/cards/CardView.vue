@@ -14,8 +14,8 @@ defineProps<{card:Card;locked?:boolean;stars?:number;compact?:boolean}>()
    <div class="card-name">{{card.name}}</div>
    <div class="card-rule">{{card.text}}</div>
   </div>
-  <span v-if="card.type==='unit'" class="stat attack">{{card.attack}}</span>
-  <span v-if="card.type==='unit'" class="stat health">{{card.health}}</span>
-  <span v-if="card.type==='spell'" class="spell-school">{{card.school==='ice'?'Лёд':'Заклинание'}}</span>
+  <span v-if="card.type!=='spell'" class="stat attack">{{card.attack}}</span>
+  <span v-if="card.type!=='spell'" class="stat health">{{card.type==='unit'?card.health:card.durability}}</span>
+  <span v-if="card.type==='spell'" class="spell-school">{{({ice:'Лёд',fire:'Огонь',nature:'Природа',water:'Вода',arcane:'Магия',shadow:'Тьма',steel:'Сталь'})[card.school??'arcane']}}</span>
  </article>
 </template>

@@ -75,9 +75,9 @@ export function impact(s:Scene,p:Point,t:number,c:Cue){
 }
 export function label(s:Scene,p:Point,t:number,c:Cue){
  const {g}=s
- const armor=c.armor??0,hp=c.amount??0
+ const armor=c.armor??0,hp=c.amount??0,healthGain=c.healthGain??0
  const gain=c.kind==='buff'||c.kind==='mana'||c.kind==='heal'
- if((!hp&&!armor)||t<.04||t>=1)return
+ if((!hp&&!armor&&!healthGain)||t<.04||t>=1)return
  const lift=p.r*(.15+.73*t*t),size=clamp(t*5)*1.26-.26*ease((t-.2)/.23)
  const radius=Math.min(26,p.r*.81)
  g.save();g.translate(p.x,p.y-lift);g.scale(size,size)
@@ -87,8 +87,8 @@ export function label(s:Scene,p:Point,t:number,c:Cue){
   g.lineWidth=4;g.strokeStyle='#150f17';g.strokeText(text,0,y)
   g.fillStyle=ink;g.fillText(text,0,y)
  }
- if(armor)draw('⛨ −'+armor,hp?-radius*.56:0,'#9feaff')
- if(hp)draw((gain?'+':'−')+hp,armor?radius*.56:0,gain?'#c7ff91':'#fff1cb')
+ if(armor)draw('⛨ '+(gain?'+':'−')+armor,hp||healthGain?-radius*.56:0,'#9feaff')
+ if(hp||healthGain)draw(healthGain?(hp?'+'+hp+'/+'+healthGain:'+'+healthGain+' HP'):(gain?'+':'−')+hp,armor?radius*.56:0,gain?'#c7ff91':'#fff1cb')
  g.restore()
 }
 export function depart(s:Scene,p:Point,t:number,c:Cue,image?:HTMLImageElement,to?:Point){

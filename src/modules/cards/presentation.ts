@@ -26,7 +26,12 @@ export function eventText(c:Catalog,before:Battle,after:Battle,e:BattleEvent):st
   case 'draw':return e.side===0?'В руке: '+name:'Орден берёт карту'
   case 'turn':return e.side===0?'Ваш ход':'Ход ордена'
   case 'bounce':return name+' возвращается в руку'
-  case 'buff':return name+' получает +'+e.amount+' к атаке'
+  case 'buff':return (e.card?name:target)+' · '+(e.amount?'+'+e.amount+' атака':'')+(e.healthGain?(e.amount?' · ':'')+'+'+e.healthGain+' HP':'')
+  case 'armor':return target+' · +'+e.amount+' брони'
+  case 'copy':return e.side===0?'Скопировано в руку: '+name:'Орден копирует карту'
+  case 'equip':return actor(e.side)+': экипировано «'+name+'»'
+  case 'mana':return actor(e.side)+' · +'+e.amount+' к максимуму маны'
+  case 'extraAttack':return name+' получает ещё одну атаку'
   case 'end':return 'Бой завершён'
  }
 }

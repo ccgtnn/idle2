@@ -28,7 +28,7 @@ describe('visual timeline',()=>{
   const p=plan(b,{kind:'attack',side:0,slot:7,target:{kind:'unit',side:1,slot:0}})
   expect(p.route?.kind).toBe('strike')
   expect(p.cues.filter(c=>c.kind==='impact').map(c=>[c.at,c.start,c.amount,c.armor])).toEqual([
-   ['unit-1-0',p.commit,3,1],['unit-0-7',p.commit,2,0]
+   ['unit-1-0',p.commit,4,1],['unit-0-7',p.commit,2,0]
   ])
   expect(p.unlock).toBeLessThan(p.end)
  })
@@ -50,7 +50,7 @@ describe('visual timeline',()=>{
  })
  it('legend enters before its spell, thaw only affects a surviving unit',()=>{
   const b=setup('ssr46')
-  const p=plan(b,{kind:'play',side:0,hand:b.sides[0].hand[0].uid,slot:0,target:{kind:'unit',side:1,slot:0}})
+  const p=plan(b,{kind:'play',side:0,hand:b.sides[0].hand[0].uid,slot:0,target:{kind:'row',side:1,row:0}})
   expect(p.route?.from).toBe('unit-0-0');expect(p.cues.find(c=>c.kind==='summon')).toMatchObject({legendary:true,start:0})
   b.sides[0].board[0]=unit('tiger',65);b.sides[0].board[0]!.frozenUntil=b.sides[0].turns
   expect(plan(b,{kind:'end',side:0}).cues.some(c=>c.kind==='thaw')).toBe(true)

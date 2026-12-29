@@ -6,8 +6,9 @@ export const unitTargets=(b:Battle,side:Side):Target[]=>slots.filter(slot=>b.sid
 export function aims(b:Battle,side:Side,aim:Aim):Target[]{
  const enemy=other(side)
  if(aim==='enemyRow')return ([0,1] as const).map(row=>({kind:'row',side:enemy,row}))
- const targets=unitTargets(b,enemy)
- if(aim==='enemyCharacter')targets.push({kind:'hero',side:enemy})
+ const ally=aim==='allyUnit'||aim==='allyCharacter',recipient=ally?side:enemy
+ const targets=unitTargets(b,recipient)
+ if(aim==='enemyCharacter'||aim==='allyCharacter')targets.push({kind:'hero',side:recipient})
  return targets
 }
 // Normal attacks share the same provocation rule for heroes and creatures.

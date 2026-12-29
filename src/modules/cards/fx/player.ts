@@ -34,7 +34,7 @@ function paintCue(s:Scene,c:Cue,run:Run,age:number){
  const to=c.to?run.anchors.points.get(c.to):undefined
  switch(c.kind){
   case 'summon':{
-   const img=run.anchors.images.get(c.at)
+   const img=run.anchors.images.get('summon:'+c.at)
    if(age<run.plan.commit&&img)reveal(s,p,t,img)
    summon(s,p,t,c);break
   }
@@ -44,7 +44,7 @@ function paintCue(s:Scene,c:Cue,run:Run,age:number){
   case 'freeze':freeze(s,p,t);break
   case 'thaw':burst(s,p,t,'ice','thaw',23);break
   case 'death':
-  case 'bounce':depart(s,p,t,c,run.anchors.images.get(c.at),to);break
+  case 'bounce':depart(s,p,t,c,run.anchors.images.get('depart:'+c.at),to);break
   case 'buff':glow(s,c.tint,p.x,p.y,p.r*1.8,Math.sin(Math.PI*t));burst(s,p,t,c.tint,'dust',15);label(s,p,t,c);break
   case 'mana':if(to)mana(s,p,to,t,c);break
  }

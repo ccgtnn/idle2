@@ -10,7 +10,7 @@ type Style={tint:Tint;shot?:Shot}
 const signature:Record<string,Style>={
  'ice-bead':{tint:'ice',shot:'pearl'},'ice-crack':{tint:'ice',shot:'lance'},
  'white-night':{tint:'ice',shot:'squall'},'ice-elemental':{tint:'ice'},
- 'frost-lord':{tint:'ice',shot:'lance'},
+ 'frost-lord':{tint:'ice',shot:'lance'},ssr46:{tint:'ice',shot:'squall'},
  ssr23:{tint:'grove'},ssr44:{tint:'flame',shot:'ember'},
  ssr45:{tint:'violet'},cel:{tint:'violet',shot:'recall'}
 }
@@ -18,12 +18,16 @@ function style(c:Card|undefined,enemy:boolean):Style{
  if(c&&signature[c.id])return signature[c.id]
  if(c?.school==='ice')return {tint:'ice',shot:'pearl'}
  if(c?.school==='fire')return {tint:'flame',shot:'ember'}
+ if(c?.school==='nature')return {tint:'grove'}
+ if(c?.school==='water')return {tint:'ice',shot:c.type==='spell'?'heal':undefined}
+ if(c?.school==='arcane'||c?.school==='shadow')return {tint:'violet',shot:c.type==='spell'?'recall':undefined}
+ if(c?.school==='steel')return {tint:'steel'}
  return {tint:enemy?'blight':'gold'}
 }
 export interface Cue{
  kind:'summon'|'impact'|'freeze'|'thaw'|'death'|'bounce'|'buff'|'mana'|'heal'|'weaponBreak'
  at:string;start:number;duration:number;tint:Tint
- amount?:number;armor?:number;legendary?:boolean;to?:string
+ amount?:number;armor?:number;healthGain?:number;legendary?:boolean;to?:string
 }
 export interface Route{
  kind:Shot|'strike';from:string;to:string;start:number;contact:number;tint:Tint
@@ -57,8 +61,8 @@ export function planFx(catalog:Catalog,{before,after,command:a}:BattleStep):Plan
   const id=e.target?targetKey(e.target):undefined
   if(e.type==='buff'){
    // Current combat buffs always belong to one of the two combatants.
-   const at=e.side===side?origin:route?.to
-   if(at)cues.push({kind:'buff',at,tint:'gold',start:commit+100,duration:570,amount:e.amount})
+   const at=id??(e.side===side?origin:route?.to)
+   if(at)cues.push({kind:'buff',at,tint:'gold',start:commit+100,duration:570,amount:e.amount,healthGain:e.healthGain})
    continue
   }
   if(!id)continue
@@ -80,6 +84,9 @@ export function planFx(catalog:Catalog,{before,after,command:a}:BattleStep):Plan
      tint:frozen?'ice':a.kind==='attack'||a.kind==='heroAttack'?'gold':tint,amount:(e.amount??0)-absorbed,armor:absorbed})
     break
    }
+   case 'equip':cues.push({kind:'summon',at:'weapon-'+e.side,start:commit,duration:540,tint:'steel'});break
+   case 'armor':cues.push({kind:'buff',at:id,start:commit,duration:570,tint:'steel',armor:e.amount});break
+   case 'extraAttack':cues.push({kind:'buff',at:id,start:commit,duration:450,tint:'gold'});break
    case 'heal':cues.push({kind:'heal',at:id,start:commit,duration:720,tint:'grove',amount:e.amount});break
    case 'weaponBreak':cues.push({kind:'weaponBreak',at:'weapon-'+e.side,start:commit,duration:510,tint:'steel'});break
    case 'freeze':cues.push({kind:'freeze',at:id,start:commit,duration:625,tint:'ice'});break

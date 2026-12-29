@@ -1,13 +1,22 @@
-import {other,slots,type Effect,type Battle,type Catalog,type Side,type Slot,type Target,type Unit,type CardId} from './model'
+import {other,slots,type Effect,type Battle,type Catalog,type Side,type Slot,type Target,type Unit,type CardId,type School} from './model'
 import {unitAt,unitTargets,vacant} from './targets'
 export interface EffectContext {
- state:Battle;catalog:Catalog;side:Side;source?:Unit;target?:Target;playedSchool?:'ice'|'fire'
+ state:Battle;catalog:Catalog;side:Side;source?:Unit;target?:Target;playedSchool?:School
  damage:(target:Target,amount:number)=>void
+ heal:(target:Target,amount:number)=>void
+ draw:()=>void
  summon:(side:Side,id:CardId,slot:Slot)=>Unit
  freeze:(target:Target)=>void
  choose:(count:number)=>number
 }
 export type EffectHandler<K extends Effect['kind']>=(ctx:EffectContext,effect:Extract<Effect,{kind:K}>)=>void
+const sourceTarget=(ctx:EffectContext):Target|undefined=>{
+ const slot=slots.find(s=>ctx.state.sides[ctx.side].board[s]?.uid===ctx.source?.uid&&ctx.source)
+ return slot===undefined?undefined:{kind:'unit',side:ctx.side,slot}
+}
+function summonMany(ctx:EffectContext,id:CardId,count:number){
+ for(let i=0;i<count;i++){const slot=vacant(ctx.state,ctx.side);if(slot===undefined)break;ctx.summon(ctx.side,id,slot)}
+}
 const handlers:{[K in Effect['kind']]:EffectHandler<K>}={
  freeze:({target,freeze})=>{if(target)freeze(target)},
  damage:({state,target,damage},e)=>{
@@ -25,16 +34,57 @@ const handlers:{[K in Effect['kind']]:EffectHandler<K>}={
    if(unitAt(state,t)){damage(t,e.amount);freeze(t)}
   }
  },
- summonIfFrozen:({state,side,summon},e)=>{
-  const slot=vacant(state,side)
-  if(slot!==undefined&&state.sides[other(side)].board.some(u=>u&&u.health>0&&u.frozenUntil))summon(side,e.card,slot)
+ damageGroup:({state,side,target,damage,freeze},e)=>{
+  const enemy=other(side)
+  const targets=unitTargets(state,enemy).filter(t=>e.scope!=='row'||target?.kind==='row'&&t.kind==='unit'&&Math.floor(t.slot/4)===target.row)
+  if(e.scope==='enemies')targets.push({kind:'hero',side:enemy})
+  for(const t of targets){damage(t,e.amount);if(e.freeze)freeze(t)}
  },
- buffAttack:({source,state,side},e)=>{
+ summonIfFrozen:(ctx,e)=>{
+  if(ctx.state.sides[other(ctx.side)].board.some(u=>u&&u.health>0&&u.frozenUntil))summonMany(ctx,e.card,e.count??1)
+ },
+ summon:(ctx,e)=>summonMany(ctx,e.card,e.count),
+ sequence:(ctx,e)=>{for(const step of e.effects)applyEffect(ctx,step)},
+ buffAttack:(ctx,e)=>{
+  const {source,state,side}=ctx
   if(!source||source.health<=0)return
   if(e.temporary)source.tempAttack+=e.amount;else source.attack+=e.amount
-  state.events.push({type:'buff',side,card:source.card,amount:e.amount})
+  state.events.push({type:'buff',side,card:source.card,amount:e.amount,target:sourceTarget(ctx)})
  },
- increaseMana:({state,side},e)=>{const f=state.sides[side];f.maxMana=Math.min(10,f.maxMana+e.amount)},
+ buffStats:(ctx,e)=>{
+  const {state,side,source,target}=ctx
+  if(e.minMana!==undefined&&state.sides[side].maxMana<e.minMana)return
+  const own=sourceTarget(ctx)
+  const targets=e.scope==='target'?(target?[target]:[]):e.scope==='source'?(own?[own]:[]):unitTargets(state,side).filter(t=>e.scope!=='otherAllies'||unitAt(state,t)?.uid!==source?.uid)
+  for(const t of targets){
+   const u=unitAt(state,t),v=t.kind==='hero'?state.sides[t.side]:u
+   if(!v||v.health<=0)continue
+   const attack=u?(e.attack??0):0,health=e.health??0,armor=e.armor??0
+   if(u)u.attack+=attack
+   v.health+=health;v.maxHealth+=health;v.armor+=armor
+   if(attack||health)state.events.push({type:'buff',side:t.side,card:u?.card,target:t,amount:attack,healthGain:health})
+   if(armor)state.events.push({type:'armor',side:t.side,target:t,amount:armor})
+  }
+ },
+ heal:({side,target,heal},e)=>{const t=e.hero?{kind:'hero',side} as const:target;if(t)heal(t,e.amount)},
+ draw:({draw},e)=>{for(let i=0;i<e.count;i++)draw()},
+ copyCard:({state,side,target,choose},e)=>{
+  const f=state.sides[side];if(f.hand.length>=10)return
+  const hand=state.sides[other(side)].hand
+  const id=e.from==='target'?unitAt(state,target)?.card:hand.length?hand[choose(hand.length)].card:undefined
+  if(id){f.hand.push({uid:state.nextId++,card:id});state.events.push({type:'copy',side,card:id})}
+ },
+ hunt:(ctx,e)=>{
+  const {state,side,source}=ctx
+  if(!source||source.health<=0||state.active!==side||source.followupUsed||source.canAttack)return
+  source.followupUsed=true;source.canAttack=true;source.heroRestricted=true
+  applyEffect(ctx,{kind:'buffAttack',amount:e.amount})
+  state.events.push({type:'extraAttack',side,card:source.card,target:sourceTarget(ctx)})
+ },
+ increaseMana:({state,side},e)=>{
+  const f=state.sides[side],previous=f.maxMana;f.maxMana=Math.min(10,f.maxMana+e.amount)
+  if(f.maxMana>previous)state.events.push({type:'mana',side,target:{kind:'hero',side},amount:f.maxMana-previous})
+ },
  bounce:({state,target,catalog})=>{
   if(target?.kind!=='unit')return
   const v=unitAt(state,target);if(!v)return
@@ -43,11 +93,14 @@ const handlers:{[K in Effect['kind']]:EffectHandler<K>}={
   else if(catalog[v.card]?.type==='unit')f.grave.push(v.card)
   state.events.push({type:'bounce',side:target.side,card:v.card,target})
  },
- revive:({state,catalog,side,summon,choose})=>{
-  const f=state.sides[side],slot=vacant(state,side)
-  const eligible=f.grave.map((id,i)=>({id,i})).filter(({id})=>catalog[id]?.type==='unit')
-  if(slot===undefined||!eligible.length)return
-  const pick=eligible[choose(eligible.length)];f.grave.splice(pick.i,1);summon(side,pick.id,slot)
+ revive:({state,catalog,side,summon,choose},e)=>{
+  const f=state.sides[side]
+  for(let i=0;i<(e.count??1);i++){
+   const slot=vacant(state,side)
+   const eligible=f.grave.map((id,i)=>({id,i})).filter(({id})=>{const c=catalog[id];return c?.type==='unit'&&!c.token&&(e.maxMana===undefined||c.mana<=e.maxMana)})
+   if(slot===undefined||!eligible.length)break
+   const pick=eligible[choose(eligible.length)];f.grave.splice(pick.i,1);summon(side,pick.id,slot)
+  }
  },
  fireSweep:({state,side,playedSchool,damage},e)=>{
   if(playedSchool!=='fire')return
@@ -55,7 +108,6 @@ const handlers:{[K in Effect['kind']]:EffectHandler<K>}={
  }
 }
 export function applyEffect(ctx:EffectContext,effect:Effect){
- // Discriminant and handler share the same registry key.
  const run=handlers[effect.kind] as (ctx:EffectContext,effect:Effect)=>void
  run(ctx,effect)
 }

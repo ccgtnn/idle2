@@ -48,7 +48,7 @@ function back(){if(detail.value)detail.value=null;else if(selected.value)selecte
   <div v-if="detail" class="overlay" @click.self="detail=null"><section class="modal detail-modal" role="dialog" aria-modal="true" :aria-label="detail.name">
    <button class="close" aria-label="Закрыть" @click="detail=null">×</button>
    <CardView :card="detail" :locked="lockedDetail"/>
-   <div class="detail-info"><h2>{{detail.name}}</h2><p>{{detail.text}}</p><p v-if="lockedDetail" class="gold">Требуется {{detail.unlockAt}}★</p><div v-if="detail.type==='unit'" class="detail-stats">Мана {{detail.mana}} · Атака {{detail.attack}} · Здоровье {{detail.health}}</div><div v-else class="detail-stats">Мана {{detail.mana}} · Заклинание</div></div>
+   <div class="detail-info"><h2>{{detail.name}}</h2><p>{{detail.text}}</p><p v-if="lockedDetail" class="gold">Требуется {{detail.unlockAt}}★</p><div v-if="detail.type==='unit'" class="detail-stats">Мана {{detail.mana}} · Атака {{detail.attack}} · Здоровье {{detail.health}}</div><div v-else-if="detail.type==='weapon'" class="detail-stats">Мана {{detail.mana}} · Атака {{detail.attack}} · Прочность {{detail.durability}}</div><div v-else class="detail-stats">Мана {{detail.mana}} · Заклинание</div></div>
   </section></div>
  </section>
 </template>
