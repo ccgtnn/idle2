@@ -29,6 +29,7 @@ export function context(edges,query='',root=process.cwd()){
  if(tests.length)lines.push('Локально · npm test -- '+tests.sort().join(' '))
  if(mobile.length)lines.push('UI · '+mobile.sort().join(', ')+' · CHROME=/path/to/chrome npm run mobile')
  if(['special','economy','inventory'].includes(name))lines.push('Контракт · docs/special-economy.md')
+ if(name==='farm')lines.push('Карта задач и стилей · docs/farm.md · npm run farm')
  const map=readFileSync(resolve(root,'docs/idle1-map.md'),'utf8')
  const rows=map.split('\n').filter(l=>l.startsWith('| '+(name==='special'?'Pip-Boy':name)+' |'))
  const matches=part?rows.filter(l=>l.toLowerCase().includes(part.toLowerCase())):[]

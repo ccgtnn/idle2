@@ -1,0 +1,25 @@
+main,.obj.drop{touch-action:none}
+.shade,.shade *{touch-action:manipulation}
+i.gestures{background-image:url(../../../art/farm/gestures.webp)}
+.animal small.fed,.animal small.hungry,.animal small.alarm{top:auto;bottom:99%;left:50%;transform:translate(-50%);font-size:clamp(10px,3cqw,16px)}
+.animal small.joy{background:none;box-shadow:none;color:#ff614f;border:0;font-size:4.4cqw;text-shadow:0 0 2px #72211d,0 1px 3px #fff;animation:delight .85s ease-out alternate infinite}
+@keyframes delight{to{translate:0 -1.6cqw;scale:1.15}}
+.sprout{transform-origin:50% 85%;animation:breeze 2.6s ease-in-out infinite alternate}
+.sprout:nth-child(even){animation-delay:-2s}
+main:has(.glade.wind) .sprout{animation-duration:.72s}
+@keyframes breeze{from{rotate:-4deg}to{rotate:5deg}}
+.site-well .workshop:after{content:'';position:absolute;left:29%;top:69%;width:44%;height:9%;border-radius:100%;border:1px solid #ceffff;animation:ripple 2.1s ease-out infinite}
+@keyframes ripple{from{scale:.1;opacity:1}to{scale:1;opacity:0}}
+.oven .steam span{top:-5%;left:16%;background:#fff7daae;box-shadow:1cqw 0 1cqw #fff9de9e}
+.drop{animation:land .56s ease-out}
+@keyframes land{0%{translate:0 1cqw;scale:.45}40%{translate:0 -4cqw}72%{translate:0 0}88%{translate:0 -1cqw}}
+.effects .water:before{content:'';position:absolute;inset:35% -28% -30%;background:radial-gradient(ellipse,#684711a6,transparent 70%);animation:soak 1s both}
+@keyframes soak{0%,100%{opacity:0}35%{opacity:1}}
+.effects .coins span{position:absolute;width:72%;animation:scatter .85s cubic-bezier(.4,.05,.45,1) calc(var(--i)*.035s) both}
+@keyframes scatter{
+ 0%{scale:.25}
+ 30%{transform:translate(calc((var(--i) - 3)*4cqw),calc(-2cqh - var(--i)*.85cqh)) rotate(170deg)}
+ 90%,100%{transform:translate(var(--dx),var(--dy)) rotate(360deg);scale:1}
+ 100%{opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.animal,.pet,.enemy,.glade{transition:none}}

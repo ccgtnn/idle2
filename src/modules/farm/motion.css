@@ -1,0 +1,58 @@
+i.workArt{background-image:url(../../../art/farm/workshop.webp);background-size:200% 200%}
+.workshop,.effects,.effects *{pointer-events:none}
+.workshop{position:relative;width:100%;aspect-ratio:1}
+.workshop .rotor{width:87%;position:absolute;left:14%;top:1%;transform-origin:49.5% 52%}
+.working .rotor{animation:mill-turn 2.3s linear infinite}
+@keyframes mill-turn{to{transform:rotate(360deg)}}
+.progress{position:absolute;bottom:17%;width:74%;left:13%;height:2cqw;border-radius:2cqw;background:#103534;border:1px solid #ffdb91;overflow:hidden}
+.progress span{display:block;background:linear-gradient(#fff299,#f2a537);height:100%;transform-origin:left;transition:transform .1s linear}
+.well .progress span{background:#4bdeff}
+.workshop .output,.workshop .route{position:absolute;top:3%;right:0;width:38%;background:#0c4646;border:1px solid #ffc970;border-radius:50%}
+.mill .output{left:-4%;top:0}
+.workshop .route{width:47%;top:22%;left:26%;border:2px dashed #fff3ad;background:#184a3e91}
+.workshop .route i{animation:bob .6s alternate infinite}
+.wagon{position:absolute;inset:0;animation:journey 9s linear both}
+@keyframes journey{
+ 0%{transform:translateX(0) scaleX(-1)}
+ 6%{transform:translate(46%,-5%) scaleX(-1)}
+ 12%,49%{transform:translateX(125%) scaleX(-1)}
+ 50%,88%{transform:translateX(125%)}
+ 94%{transform:translate(46%,-5%)}
+ 100%{transform:translateX(0)}
+}
+.wagon i{animation:road .19s ease-in-out infinite alternate}
+@keyframes road{to{translate:0 -2%;rotate:1deg}}
+.steam,.spring,.fire{position:absolute;inset:0}
+.steam span,.spring span{position:absolute;left:18%;top:7%;background:#fffae3e6;border-radius:50%;width:13%;aspect-ratio:1;animation:puff 1.8s infinite both}
+.dairy .steam span{left:49%;top:28%}
+.spring span{left:43%;top:69%;background:#40dfff;border:1px solid #fff;animation:water-rise 1.15s infinite both}
+.steam span:nth-child(2),.spring span:nth-child(2){animation-delay:.43s}
+.steam span:last-child,.spring span:last-child{animation-delay:.86s}
+@keyframes puff{from{transform:scale(.4);opacity:0}25%{opacity:1}to{transform:translate(140%,-320%) scale(1.8);opacity:0}}
+@keyframes water-rise{0%{transform:scale(.5)}50%{transform:translate(90%,-180%)}100%{transform:translate(120%,-250%) scale(.2);opacity:0}}
+.fire{background:radial-gradient(circle at 42% 58%,#fff784c9,#ff821685 16%,transparent 32%);animation:flicker .38s ease infinite alternate}
+@keyframes flicker{to{opacity:.4;translate:0 -4%}}
+.sprout i,.crop i{transform-origin:50% 85%}
+.sprout i{animation:sprout .55s ease-out both}
+@keyframes sprout{0%{scale:.12}75%{scale:1.1}100%{scale:1}}
+.obj.crop i{animation:ripen 8s linear both}
+@keyframes ripen{0%{scale:.26;filter:hue-rotate(55deg)}60%{scale:.78;filter:hue-rotate(32deg)}100%{scale:1;filter:hue-rotate(0deg)}}
+.effects{position:absolute;inset:0;z-index:7;overflow:hidden}
+.effects>div{width:11cqw;position:absolute;translate:-50% -50%}
+.effects i{width:100%;filter:drop-shadow(0 1px 3px #fff491)}
+.goods{animation:into-store .72s cubic-bezier(.43,0,.52,1) both}
+@keyframes into-store{
+ 0%{transform:scale(1)}
+ 35%{transform:translate(calc(var(--dx)*.28),calc(var(--dy)*.28 - 7cqh)) scale(1.25)}
+ 88%{transform:translate(var(--dx),var(--dy)) scale(.84)}
+ 100%{transform:translate(var(--dx),var(--dy)) scale(.25);opacity:0}
+}
+.water i{animation:pour .64s ease both}
+@keyframes pour{0%{opacity:0;transform:translate(70%,-45%)}30%,65%{opacity:1;transform:translate(58%,-80%) rotate(-32deg)}100%{opacity:0;transform:translate(73%,-90%)}}
+.water span{position:absolute;left:47%;top:0;width:1.4cqw;aspect-ratio:1;border-radius:70% 30% 60% 45%;background:#36dafa;border:1px solid white;animation:splash .45s ease-in calc(.12s + var(--i)*.036s) both}
+@keyframes splash{0%{opacity:0}15%{opacity:1}80%{transform:translate(calc((var(--i) - 4)*1.45cqw),6cqw)}100%{opacity:0;transform:translate(calc((var(--i) - 4)*2cqw),5cqw)}}
+main.paused *{animation-play-state:paused!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){
+ main *{animation:none!important;transition:none!important}
+ .effects,.steam,.spring,.wagon{display:none}
+}
