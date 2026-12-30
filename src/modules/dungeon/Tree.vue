@@ -56,7 +56,7 @@ function apply(index:number,clear=false){
 </div>
 </template>
 <style scoped>
-.tree{--atlas:url('../../../art/dungeon/tree/interface.webp?inline');position:absolute;inset:0;z-index:8;overflow:auto;background:#090f19 url('../../../art/dungeon/tree/roots.webp?inline') center/100% 100% no-repeat;color:#ede5dc;font:13px system-ui;text-align:center;padding:clamp(12px,3.5dvh,36px) 3.6% 26px;scrollbar-width:thin}
+.tree{--atlas:url('../../../art/dungeon/tree/interface.webp');position:absolute;inset:0;z-index:8;overflow:auto;background:#090f19 url('../../../art/dungeon/tree/roots.webp') center/100% 100% no-repeat;color:#ede5dc;font:13px system-ui;text-align:center;padding:clamp(12px,3.5dvh,36px) 3.6% 26px;scrollbar-width:thin}
 .bar,.actions{display:flex;align-items:center;justify-content:space-between;gap:5px}
 .bar h1{font:700 clamp(18px,5.4vw,26px) Georgia;color:#fff0c5;letter-spacing:.3px;text-shadow:0 2px 5px #000}
 .bar b,.bank strong{color:#ffdc85;font:700 15px system-ui}

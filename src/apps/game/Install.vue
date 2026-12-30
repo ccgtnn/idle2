@@ -3,7 +3,7 @@ import {shallowRef,ref} from 'vue'
 type Invitation=Event&{prompt():Promise<void>}
 const invite=shallowRef<Invitation>()
 const installed=ref(matchMedia('(display-mode: standalone)').matches||(navigator as Navigator&{standalone?:boolean}).standalone===true)
-const offline=ref(false)
+const offline=ref(false),updateReady=ref(false)
 const web=location.protocol==='https:'||location.protocol==='http:'
 if(web){
  window.addEventListener('beforeinstallprompt',e=>{
@@ -12,7 +12,18 @@ if(web){
  })
  window.addEventListener('appinstalled',()=>{installed.value=true;invite.value=undefined})
  if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+   function track(){
+    const worker=reg.installing
+    if(!worker)return
+    worker.addEventListener('statechange',()=>{
+     updateReady.value=!!reg.active&&worker.state==='installed'
+    })
+   }
+   updateReady.value=!!reg.waiting&&!!reg.active
+   reg.addEventListener('updatefound',track)
+   track()
+  }).catch(()=>{})
   navigator.serviceWorker.ready.then(worker=>{
    if(worker.scope===new URL('./',location.href).href)offline.value=true
   })
@@ -37,6 +48,7 @@ async function install(){
    <p>iPhone · Открой игру в Safari → Поделиться → На экран «Домой».</p>
   </div>
   <small v-if="offline">Игра доступна без сети</small>
+  <small v-if="updateReady" role="status">Обновление готово. Закройте все окна и вкладки Фелларии и откройте игру снова.</small>
  </section>
 </template>
 <style scoped>

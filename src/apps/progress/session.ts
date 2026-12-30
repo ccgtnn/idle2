@@ -1,3 +1,4 @@
+import {writeQueue} from './queue'
 import {useRelic,relicKey,type RelicReceipt} from './relic'
 import type {RelicAction} from '../../core/relics'
 import {smith,smithKey,type SmithAction,type SmithReceipt} from './forge'
@@ -25,7 +26,7 @@ export function progress({name,read,now,seed,chapter,win}:Options){
  const reward=shallowRef<Receipt[]>([])
  const warning=shallowRef('')
  let db:IDBDatabase|undefined
- let tail=Promise.resolve()
+ const {enqueue,idle}=writeQueue()
  let closed=false
  const stamp=(s:Game)=>s.generation?{generation:s.generation,revision:s.revision}:{revision:s.revision}
  const today=()=>calendarDate(now())
@@ -56,7 +57,7 @@ export function progress({name,read,now,seed,chapter,win}:Options){
  function persist(next:Diary,restore=false){
   const at=now(),level=chapter?.()??balance.startChapter
   const serialized=encode(next)
-  const job=tail.then(async()=>{
+  return enqueue(async()=>{
    try{
     const rows=decode(serialized,calendarDate(at))
     if(!current.value){
@@ -67,23 +68,19 @@ export function progress({name,read,now,seed,chapter,win}:Options){
     return ''
    }catch(e){return warning.value=message(e)}
   })
-  tail=job.then(()=>{})
-  return job
  }
  function perform<R>(id:string,signature:string,apply:(game:Game)=>R){
   const origin=current.value&&stamp(current.value)
-  const job=tail.then(async()=>{
+  return enqueue(async()=>{
    if(!db||closed||!origin)throw Error('Сохранение недоступно')
    const outcome=await commit<Game,R>(db,read,{id,...origin,signature},apply)
    current.value=outcome.state
    return outcome.result
   })
-  tail=job.then(()=>{},()=>{})
-  return job
  }
  function building(kind:Command,hero?:Id){
   const at=Math.floor(now()),id=crypto.randomUUID(),expected=current.value?.house?.level
-  const job=tail.then(async()=>{
+  return enqueue(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
    const signature=houseKey(kind,at,hero)
    const outcome=await commit<Game,HouseReceipt>(db,read,{id,...stamp(current.value),signature},s=>{
@@ -93,12 +90,10 @@ export function progress({name,read,now,seed,chapter,win}:Options){
    current.value=outcome.state
    return outcome.result
   })
-  tail=job.then(()=>{},()=>{})
-  return job
  }
  function reset(){
   const expected=current.value
-  const job=tail.then(async()=>{
+  return enqueue(async()=>{
    if(!db||!expected||closed)throw Error('Сохранение недоступно')
    current.value=await restart(db,read,expected,s=>{
     validateGame(s,today())
@@ -109,37 +104,31 @@ export function progress({name,read,now,seed,chapter,win}:Options){
    reward.value=[]
    warning.value=''
   })
-  tail=job.then(()=>{},()=>{})
-  return job
  }
  function starter(){
   const at=Math.floor(now())
-  const job=tail.then(async()=>{
+  return enqueue(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
    const op={id:starterId,signature:starterKey,...stamp(current.value)}
    const outcome=await commit<Game,StarterReceipt>(db,read,op,s=>claimStarter(s,at))
    current.value=outcome.state
    return outcome.result
   })
-  tail=job.then(()=>{},()=>{})
-  return job
  }
  function summon(source:Source,count:number){
   const at=Math.floor(now()),id=crypto.randomUUID()
-  const job=tail.then(async()=>{
+  return enqueue(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
    const op={id,...stamp(current.value),signature:signature(source,count,at)}
    const outcome=await commit<Game,Recruitment>(db,read,op,s=>recruit(s,source,count,at,s.rates.seed))
    current.value=outcome.state
    return outcome.result
   })
-  tail=job.then(()=>{},()=>{})
-  return job
  }
  function smithing(action:SmithAction){
   const at=Math.floor(now()),id=crypto.randomUUID(),expected=current.value
   const request=structuredClone(action)
-  const job=tail.then(async()=>{
+  return enqueue(async()=>{
    if(!db||!expected||closed)throw Error('Сохранение недоступно')
    if(current.value!==expected)throw Error('Прогресс изменился. Проверьте заказ.')
    const op={id,...stamp(expected),signature:smithKey(request,at)}
@@ -147,12 +136,10 @@ export function progress({name,read,now,seed,chapter,win}:Options){
    current.value=outcome.state
    return outcome.result
   })
-  tail=job.then(()=>{},()=>{})
-  return job
  }
  function relic(hero:Id,kind:RelicAction){
   const at=Math.floor(now()),id=crypto.randomUUID(),expected=current.value
-  const job=tail.then(async()=>{
+  return enqueue(async()=>{
    if(!db||!expected||closed)throw Error('Сохранение недоступно')
    if(current.value!==expected)throw Error('Прогресс изменился. Проверьте артефакт.')
    const op={id,...stamp(expected),signature:relicKey(hero,kind,at)}
@@ -160,12 +147,10 @@ export function progress({name,read,now,seed,chapter,win}:Options){
    current.value=outcome.state
    return outcome.result
   })
-  tail=job.then(()=>{},()=>{})
-  return job
  }
  function improve(hero:Id,quantity:Quantity=1){
   const at=Math.floor(now()),id=crypto.randomUUID(),revision=current.value?.revision
-  const job=tail.then(async()=>{
+  return enqueue(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
    if(revision!==current.value.revision)throw Error('Прогресс изменился. Проверьте цену.')
    const chapter=current.value.maxReachedChapter
@@ -174,22 +159,18 @@ export function progress({name,read,now,seed,chapter,win}:Options){
    current.value=outcome.state
    return outcome.result
   })
-  tail=job.then(()=>{},()=>{})
-  return job
  }
  function answer(choice:Answer){
   const at=Math.floor(now()),id=crypto.randomUUID()
-  const job=tail.then(async()=>{
+  return enqueue(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
    const op={id,...stamp(current.value),signature:meetingKey(choice,at)}
    const result=await commit<Game,MeetingReceipt>(db,read,op,s=>meet(s,choice,at))
    current.value=result.state
   })
-  tail=job.catch(()=>{})
-  return job
  }
  function reload(){
-  const job=tail.then(async()=>{
+  return enqueue(async()=>{
    try{
     const state=await readCurrent<Game>(db!,read)
     validateGame(state,today())
@@ -202,8 +183,6 @@ export function progress({name,read,now,seed,chapter,win}:Options){
     throw Error(warning.value)
    }
   })
-  tail=job.then(()=>{},()=>{})
-  return job
  }
  async function load():Promise<Session>{
   try{
@@ -232,7 +211,7 @@ export function progress({name,read,now,seed,chapter,win}:Options){
  }
  // Count actual summons, including duplicates converted into shards.
  async function defenseCopies(){
-  await tail
+  await idle()
   if(!db||!current.value)throw Error('Коллекция недоступна')
   const counts:Partial<Record<Id,number>>={}
   const ops=await readOperations<{result?:Recruitment}>(db,current.value.revision,current.value.generation)
@@ -243,7 +222,7 @@ export function progress({name,read,now,seed,chapter,win}:Options){
  }
  function victory(stage:number,input:CampaignReceipt['input']){
   const copy=structuredClone(input),at=Math.floor(now()),id=crypto.randomUUID()
-  const job=tail.then(async()=>{
+  return enqueue(async()=>{
    if(!db||!current.value||closed||!win)throw Error('Сохранение недоступно')
    if(stage<=(current.value.campaignStage??0))return
    const op={id,signature:campaignKey(stage),...stamp(current.value)}
@@ -251,11 +230,9 @@ export function progress({name,read,now,seed,chapter,win}:Options){
    current.value=outcome.state
    return outcome.result
   })
-  tail=job.then(()=>{},()=>{})
-  return job
  }
  async function campaignTeams(){
-  await tail
+  await idle()
   if(!db||!current.value||closed)throw Error('Журнал недоступен')
   const teams:Record<number,number[]>={}
   const ops=await readOperations<{result?:CampaignReceipt}>(db,current.value.revision,current.value.generation)
@@ -265,17 +242,15 @@ export function progress({name,read,now,seed,chapter,win}:Options){
  }
  function setDestination(destination:Choice){
   const id=crypto.randomUUID()
-  const job=tail.then(async()=>{
+  return enqueue(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
    const op={id,signature:routeKey(destination),...stamp(current.value)}
    const outcome=await commit<Game,RouteReceipt>(db,read,op,s=>chooseDestination(s,destination))
    current.value=outcome.state
   })
-  tail=job.then(()=>{},()=>{})
-  return job
  }
  function clearForest(stage=1){
-  const job=tail.then(async()=>{
+  return enqueue(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
    if(!Number.isInteger(stage)||stage<1||stage>lastStage)throw Error('Неизвестный этап')
    if(stage<=completed(current.value))return
@@ -288,11 +263,9 @@ export function progress({name,read,now,seed,chapter,win}:Options){
    })
    current.value=outcome.state
   })
-  tail=job.then(()=>{},()=>{})
-  return job
  }
  async function archive(){
-  await tail
+  await idle()
   const copy=await snapshot<Game>(db!)
   const text=JSON.stringify(copy)
   const parsed=JSON.parse(text)
@@ -302,7 +275,7 @@ export function progress({name,read,now,seed,chapter,win}:Options){
   return text
  }
  async function history(){
-  await tail
+  await idle()
   if(!db||!current.value)throw Error("Хранилище недоступно")
   return entries(await readOperations(db,current.value.revision,current.value.generation))
  }

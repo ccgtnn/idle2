@@ -22,12 +22,18 @@ export async function albumFlow(browser,base){
   await page.context().setOffline(true)
   await page.reload()
   // The home portrait is embedded. Every other variant must survive a cold offline reload.
-  assert.equal(await page.evaluate(async()=>{
+  assert.deepEqual(await page.evaluate(async()=>{
    const keys=await caches.keys()
    const cache=await caches.open(keys.find(k=>k.startsWith('fellaria:')))
    const images=(await cache.keys()).filter(r=>r.url.endsWith('.webp'))
-   return images.length
-  }),139)
+   const dungeon=images.filter(r=>new URL(r.url).pathname.includes('/assets/depths-'))
+   await Promise.all(dungeon.map(async request=>{
+    const img=new Image()
+    img.src=request.url
+    await img.decode()
+   }))
+   return [images.length-dungeon.length,dungeon.length]
+  }),[139,14])
   await page.locator('#tabs').getByRole('button',{name:'Героини'}).tap()
   await page.locator('.lineup .entry').tap()
   const gallery=page.locator('dialog.album[open]'),view=page.locator('dialog.viewer[open]')

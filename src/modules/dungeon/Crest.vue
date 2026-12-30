@@ -20,13 +20,13 @@ defineProps<{branch:number,cell:number,rank:number,badge?:boolean}>()
 </span>
 </template>
 <style scoped>
-.glyph[data-sheet="6"]{background-image:url("../../../art/dungeon/tree/talents.webp?inline")}
-.glyph[data-sheet="5"]{background-image:url('../../../art/dungeon/tree/luck.webp?inline')}
-.glyph[data-sheet="4"]{background-image:url('../../../art/dungeon/tree/loot.webp?inline')}
-.glyph[data-sheet="3"]{background-image:url('../../../art/dungeon/tree/guard.webp?inline')}
-.glyph[data-sheet="2"]{background-image:url('../../../art/dungeon/tree/magic.webp?inline')}
-.glyph[data-sheet="1"]{background-image:url('../../../art/dungeon/tree/tempo.webp?inline')}
-.glyph[data-sheet="0"]{background-image:url('../../../art/dungeon/tree/power.webp?inline')}
+.glyph[data-sheet="6"]{background-image:url("../../../art/dungeon/tree/talents.webp")}
+.glyph[data-sheet="5"]{background-image:url('../../../art/dungeon/tree/luck.webp')}
+.glyph[data-sheet="4"]{background-image:url('../../../art/dungeon/tree/loot.webp')}
+.glyph[data-sheet="3"]{background-image:url('../../../art/dungeon/tree/guard.webp')}
+.glyph[data-sheet="2"]{background-image:url('../../../art/dungeon/tree/magic.webp')}
+.glyph[data-sheet="1"]{background-image:url('../../../art/dungeon/tree/tempo.webp')}
+.glyph[data-sheet="0"]{background-image:url('../../../art/dungeon/tree/power.webp')}
 .crestBox{display:block;position:relative;width:clamp(65px,10.8dvh,92px);max-width:96%;aspect-ratio:1;margin:auto;color:#999397;isolation:isolate}
 .crestBox:before,.glyph{content:"";position:absolute;inset:6%;background:radial-gradient(color-mix(in srgb,var(--tint) 20%,#050616),#04030c 78%);border-radius:13%}
 .crestBox:not(.badge,.full):before{inset:0;border-radius:6%;background:var(--atlas) 12.9289% 17.2996% / 492.3077% 327.3381% no-repeat}

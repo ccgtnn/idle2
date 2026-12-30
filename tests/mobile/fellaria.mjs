@@ -5,6 +5,7 @@ import {chaptersFlow} from './chapters.mjs'
 import {starterFlow} from './starter.mjs'
 import {depths} from "./depths.mjs"
 import {albumFlow} from './album.mjs'
+import {pwaUpdate} from "./pwa-update.mjs"
 import {meetingFlow} from './meeting.mjs'
 import {recruitFlow} from './recruit.mjs'
 import {transfer} from './transfer.mjs'
@@ -52,6 +53,7 @@ try{
  await depths(browser,base)
  await meetingFlow(browser,base)
  await albumFlow(browser,base)
+ await pwaUpdate(browser)
  await atlasFlow(browser,base)
  const town=await browser.newPage({viewport:{width:360,height:604},isMobile:true,hasTouch:true})
  town.setDefaultTimeout(6000)

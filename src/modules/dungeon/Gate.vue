@@ -68,8 +68,8 @@ h1{font-size:27px}
 .zone:nth-child(n+4){background-image:linear-gradient(115deg,#10152e,#213f54);border-color:#728db0}
 .zone:nth-child(2n+4){background-image:linear-gradient(125deg,#311b38,#151329);border-color:#aa759b}
 .map{max-height:31dvh;overflow-y:auto;display:grid;gap:7px;flex:0 0 auto}
-.zone{border:1px solid #ac915a;border-radius:14px;padding:7px;background:linear-gradient(#05091944,#070b20cc),url('../../../art/dungeon/mine.webp?inline') center 30%/cover;display:flex;flex-direction:column;justify-content:space-between;gap:6px;font:bold 16px Georgia}
-.zone+ .zone{border-color:#548e92;background-image:linear-gradient(#05091944,#070b20cc),url('../../../art/dungeon/caves.webp?inline')}
+.zone{border:1px solid #ac915a;border-radius:14px;padding:7px;background:linear-gradient(#05091944,#070b20cc),url('../../../art/dungeon/mine.webp') center 30%/cover;display:flex;flex-direction:column;justify-content:space-between;gap:6px;font:bold 16px Georgia}
+.zone+ .zone{border-color:#548e92;background-image:linear-gradient(#05091944,#070b20cc),url('../../../art/dungeon/caves.webp')}
 .zone:nth-child(3){border-color:#b886d7;background-image:linear-gradient(#230f36a6,#120a24e8),repeating-conic-gradient(from 12deg at 80% 30%,#d2bbff 0deg 1deg,#57356b 1deg 19deg)}
 .nodes span{width:9%;max-width:34px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:#090f22e6;border:1px solid #666981;font:12px system-ui;color:#c5c8df}
 .nodes .reached{color:#80ffe2;border-color:#50c7b5}

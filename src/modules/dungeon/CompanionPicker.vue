@@ -27,12 +27,12 @@ defineEmits<{choose:[id:Companion],enter:[],test:[],lab:[],train:[],menu:[]}>()
 </div>
 </template>
 <style>
-.solo{--accent:#f7cb80;--glow:#c8862c;--hero:url('../../../art/dungeon/mine.webp?inline');--pos:center 28%}
+.solo{--accent:#f7cb80;--glow:#c8862c;--hero:url('../../../art/dungeon/mine.webp');--pos:center 28%}
 .solo-note{font-size:13px;color:#f7cb80;margin:8px auto}
 .picker .card.solo .cardname{font-size:clamp(14px,4.3vw,20px)}
 
-.tiger{--accent:#ff9a78;--glow:#df4933;--hero:url('../../../art/ssr/huntresses/raina.webp?inline');--pos:50% 20%}
-.cel{--accent:#92dfff;--glow:#377fff;--hero:url('../../../art/ssr/researchers/celestia.webp?inline');--pos:50% 20%}
+.tiger{--accent:#ff9a78;--glow:#df4933;--hero:url('../../../art/ssr/huntresses/raina.webp');--pos:50% 20%}
+.cel{--accent:#92dfff;--glow:#377fff;--hero:url('../../../art/ssr/researchers/celestia.webp');--pos:50% 20%}
 .picker .switch{font:600 13px system-ui;background:#21243e;color:#f9d68c;align-self:center;min-height:29px;padding:3px 16px;border-radius:20px;border:1px solid #967b56}
 .picker{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;gap:clamp(5px,1.15dvh,12px);padding:3dvh 4% 1.6dvh;background:linear-gradient(#05082280,#080e24 65%);text-align:center;overflow:auto}
 .picker .eyebrow{color:#f6ce83;font-size:10px;font-weight:700;letter-spacing:3px;text-shadow:0 1px 4px black}
