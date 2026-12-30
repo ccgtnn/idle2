@@ -46,7 +46,10 @@ const shades=['#b4c4cf','#6ee9a2','#69c7ff','#ce8aff','#ffbf52','#f47875']
  box-shadow:inset 0 0 5px #010713b0
 }
 .gear-icon[data-tier="0"]::before,.gear-icon[data-tier="1"]::before{background:none}
-.gear-icon>span{position:absolute;z-index:1;inset:0;background-repeat:no-repeat;filter:drop-shadow(1px 2px 2px #000a)}
+.gear-icon>span{
+ --gear-common:url('./equipment/common-rare.webp');
+ --gear-epic:url('./equipment/epic-mythic.webp');
+ position:absolute;z-index:1;inset:0;background-repeat:no-repeat;filter:drop-shadow(1px 2px 2px #000a)}
 .gear-icon>span.ingot{inset:7%;background-size:500% 500%}
 .corner{
  position:absolute;z-index:2;top:0;left:0;width:27%;height:27%;pointer-events:none;
