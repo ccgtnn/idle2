@@ -9,6 +9,7 @@ it('selects a distinct illustration for all 24 equipment designs in rarity and s
  expect(new Set(pictures.map(p=>p.backgroundImage)).size).toBe(2)
  for(let tier=0;tier<tiers.length;tier++)for(let slot=0;slot<slots.length;slot++){
   const p=equipmentIcon(slot,tier)
+  expect(p.backgroundImage).toBe(tier<3?"var(--gear-common)":"var(--gear-epic)")
   expect(p.backgroundSize).toBe('400% 300%')
   expect(p.backgroundPosition).toBe((slot*100/3)+'% '+(tier%3*50)+'%')
  }
