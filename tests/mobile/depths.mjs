@@ -80,6 +80,7 @@ export async function depths(browser,base){
   await root.getByText('Войти · 150 кристаллов').waitFor()
   await click('В окрестности')
   await p.reload();await click('Инвентарь');await click('История');await click('Подземелье')
+  await dialog.locator('article .cost [data-item=crystals]').waitFor()
   assert.equal(await dialog.locator('article').count(),4)
   assert.equal(await dialog.locator('.cost [data-item=crystals]').count(),1)
   assert.equal(await p.evaluate(()=>localStorage.getItem('idle2.lab.dungeon.v1')),null)
