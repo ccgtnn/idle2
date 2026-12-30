@@ -20,13 +20,11 @@ export function readFrame(s:Game,raw:string){
  if(frame.done)dungeonOperation({...s},{kind:'end',key:s.dungeon!.key,snapshot:frame.snapshot,abandon:frame.abandon},frame.at,'check')
  return {p,frame}
 }
-export function includeDescent(text:string){
- const copy=JSON.parse(text),s:Game=copy.current
- if(!s.dungeon?.key)return text
+export function includeDescent(s:Game){
+ if(!s.dungeon?.key)return
  const raw=cache(s.dungeon.localSlot??s.dungeon.key).read()??s.dungeon.resume
  delete s.dungeon.localSlot
  if(raw){readFrame(s,raw);s.dungeon.resume=raw}
- return JSON.stringify(copy)
 }
 export async function connect(progress:Progress,close:()=>void):Promise<JourneyHost>{
  const current=()=>progress.current.value!

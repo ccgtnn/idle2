@@ -22,13 +22,16 @@ export function openProgress(name:string){
 }
 
 type Read=(key:string)=>IDBRequest
-function transact<T>(db:IDBDatabase,keys:string[],work:(store:IDBObjectStore,values:any[])=>T,all=false,mode:IDBTransactionMode='readwrite'){
+function transact<T>(db:IDBDatabase,keys:string[],work:(store:IDBObjectStore,values:any[])=>T,operations:'all'|'count'|undefined=undefined,mode:IDBTransactionMode='readwrite'){
  return new Promise<T>((resolve,reject)=>{
   const tx=db.transaction('records',mode)
   const store=tx.objectStore('records')
   const get:Read=k=>store.get(k)
   const reads=keys.map(get)
-  if(all)reads.push(store.getAll(IDBKeyRange.bound('op/','op/\uffff')))
+  if(operations){
+   const range=IDBKeyRange.bound('op/','op/\uffff')
+   reads.push(operations==='count'?store.count(range):store.getAll(range))
+  }
   let result:T,reason:unknown
   reads.at(-1)!.onsuccess=()=>{
    try{result=work(store,reads.map(r=>r.result))}
@@ -41,7 +44,7 @@ function transact<T>(db:IDBDatabase,keys:string[],work:(store:IDBObjectStore,val
 export type Snapshot={generation?:string,version:2,migrated:true,revision:number,frozen:boolean}
 type Source=()=>string|null
 export const conflict='Старая версия изменила дневник. Сохраните обе копии для сверки.'
-function check(s:Snapshot){
+export function checkSnapshot(s:Snapshot){
  if(s?.version!==2||s.migrated!==true||!Number.isSafeInteger(s.revision))throw Error('Неизвестный формат сохранения')
 }
 export async function migrate<S extends Snapshot>(db:IDBDatabase,read:Source,init:(raw:string|null)=>S,validate:(s:S)=>void){
@@ -56,7 +59,7 @@ export async function migrate<S extends Snapshot>(db:IDBDatabase,read:Source,ini
   if(backup?.source!==source||read()!==source)throw Error(conflict)
   if(backup.completed!==(current!==undefined))throw Error('Неполный снимок. Запись остановлена.')
   const s:S=current===undefined?init(source):current
-  check(s)
+  checkSnapshot(s)
   validate(s)
   if(current===undefined){
    store.add(s,'current')
@@ -68,18 +71,18 @@ export async function migrate<S extends Snapshot>(db:IDBDatabase,read:Source,ini
 // Never initialize a missing profile or replay the operation journal on refresh.
 export function readCurrent<S extends Snapshot>(db:IDBDatabase,read:Source){
  return transact(db,['backup','current'],(_store,[backup,current])=>{
-  check(current)
+  checkSnapshot(current)
   if(!backup?.completed||read()!==backup.source)throw Error(conflict)
   if(current.frozen)throw Error('Запись остановлена для отката')
   return current as S
- },false,'readonly')
+ },undefined,'readonly')
 }
 export type Operation={generation?:string,id:string,revision:number,signature:string}
 export function commit<S extends Snapshot,R>(db:IDBDatabase,read:Source,op:Operation,apply:(s:S)=>R){
  if(!op.id)throw Error('Нет ID операции')
  return transact(db,['backup','current','op/'+op.id],(store,[backup,state,previous])=>{
   const s:S=state
-  check(s)
+  checkSnapshot(s)
   if(!backup?.completed||read()!==backup.source)throw Error(conflict)
   if(s.frozen)throw Error('Запись остановлена для отката')
   if(s.generation!==op.generation)throw Error('Игра начата заново. Обновите страницу.')
@@ -100,7 +103,7 @@ export function commit<S extends Snapshot,R>(db:IDBDatabase,read:Source,op:Opera
 export function restart<S extends Snapshot>(db:IDBDatabase,read:Source,expected:S,create:(s:S)=>S){
  return transact(db,['backup','current'],(store,[backup,state])=>{
   const s:S=state
-  check(s)
+  checkSnapshot(s)
   if(!backup?.completed||read()!==backup.source)throw Error(conflict)
   if(s.frozen||s.revision!==expected.revision||s.generation!==expected.generation)
    throw Error('Прогресс изменился. Обновите страницу перед сбросом.')
@@ -115,21 +118,21 @@ export function restart<S extends Snapshot>(db:IDBDatabase,read:Source,expected:
 
 export function snapshot<S extends Snapshot>(db:IDBDatabase,freeze=false){
  return transact(db,['backup','current'],(store,[backup,current,operations])=>{
-  check(current)
+  checkSnapshot(current)
   if(freeze){
    current.frozen=true
    store.put(current,'current')
   }
   return {backup,current:current as S,operations}
- },true)
+ },'all')
 }
 
 // All checks and inserts share the same writer lock. Never clear the destination.
 export function install<S extends Snapshot>(db:IDBDatabase,read:Source,empty:(state:S)=>boolean,
  copy:{current:S,backup:{source:string|null,importSource?:string|null},operations:Operation[]}){
- return transact(db,['backup','current'],(store,[backup,local,ops])=>{
-  check(local)
-  if(!backup?.completed||backup.source!==null||read()!==null||ops.length||!empty(local))
+ return transact(db,['backup','current'],(store,[backup,local,count])=>{
+  checkSnapshot(local)
+  if(!backup?.completed||backup.source!==null||read()!==null||count||!empty(local))
    throw Error('В профиле уже есть данные. Выберите пустой профиль.')
   const incoming={...copy.current,revision:Math.max(copy.current.revision,1)}
   if(local.generation)incoming.generation=crypto.randomUUID()
@@ -137,7 +140,7 @@ export function install<S extends Snapshot>(db:IDBDatabase,read:Source,empty:(st
   store.put({...backup,importSource:copy.backup.importSource??copy.backup.source},'backup')
   store.put(incoming,'current')
   if(read()!==null)throw Error(conflict)
- },true)
+ },'count')
 }
 
 
