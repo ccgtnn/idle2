@@ -1,4 +1,4 @@
-import { Unit, validate, weak, adjacent, type Input } from './model'
+import { Unit, validate, lastTick, weak, adjacent, type Input } from './model'
 
 const control = ['stun', 'root', 'mute', 'disarm', 'taunt', 'lock']
 // The viewer opts into one step of resolved events, never part of a save or replay.
@@ -54,11 +54,12 @@ export class Combat {
   penalties: (() => void)[] = []
   heals: (() => void)[] = []
   returns: (() => void)[] = []
+  readonly commandsAt?: (tick: number) => number
   constructor(
     public input: Input,
     public trace = false,
   ) {
-    validate(input)
+    this.commandsAt = validate(input)
     this.units = input.teams.flatMap((team, s) => team.flatMap((p, i) => (p ? [new Unit(p, s, i)] : [])))
     // One independent stream per slot. Flipping bit 31 exchanges the two
     // banks for a paired replay, never the initiative or execution order.
@@ -414,6 +415,6 @@ export class Combat {
   }
   get outcome() {
     const [a, b] = [0, 1].map((s) => this.units.some((u) => !u.dead && u.side === s))
-    return !a && !b ? 'draw' : !a ? 'B' : !b ? 'A' : this.t >= 900 ? 'draw' : 'playing'
+    return !a && !b ? 'draw' : !a ? 'B' : !b ? 'A' : this.t >= lastTick ? 'draw' : 'playing'
   }
 }

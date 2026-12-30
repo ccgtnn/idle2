@@ -36,7 +36,7 @@ function finish() {
 }
 function fire(slot:number) {
   const tick = b.t + 1
-  if (!props.replay && b.input.manual && !b.input.commands.some(c => c.slot === slot && c.tick === tick))
+  if (!props.replay && b.commandsAt && !(b.commandsAt(tick) & (1 << slot)))
     b.input.commands.push({tick,slot})
 }
 watch([speed, () => props.cleared], () => { if (running.value) play() })

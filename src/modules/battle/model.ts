@@ -2,6 +2,7 @@ import {battleRelic,relicStars,type RelicDefinition} from '../../core/relics'
 import { combatStats, roles, outfit, type GearBonus } from '../../core/combat-stats'
 export { roles }
 export const version = '06.4'
+export const lastTick = 900
 export type PickSlot = { id: number; level: number; stars: number; power?: number; health?: number; gear?: GearBonus; relic?: 1 }
 export type Team = (PickSlot | null)[]
 export type Input = {
@@ -180,20 +181,27 @@ export function validate(p: Input) {
         seen.add(u.id)
       }
   }
-  const keys = new Set()
-  for (const c of p.commands) {
-    const k = c.tick * 5 + c.slot
-    if (
-      !p.manual ||
-      !Number.isInteger(c.tick) ||
-      c.tick < 1 ||
-      c.tick > 900 ||
-      !Number.isInteger(c.slot) ||
-      !p.teams[0][c.slot] ||
-      keys.has(k)
-    )
-      throw Error('Команда вне боя или повтор')
-    keys.add(k)
+  if (!p.manual) {
+    if (p.commands.length) throw Error('Команда вне боя или повтор')
+    return
+  }
+  // One byte per tick, one bit per allied slot. Live playback only appends orders.
+  const masks = new Uint8Array(lastTick + 1)
+  let indexed = 0
+  function sync() {
+    while (indexed < p.commands.length) {
+      const { tick, slot } = p.commands[indexed]
+      if (!Number.isInteger(tick) || tick < 1 || tick > lastTick ||
+          !Number.isInteger(slot) || slot < 0 || slot >= 5 || !p.teams[0][slot] ||
+          (masks[tick] & (1 << slot))) throw Error('Команда вне боя или повтор')
+      masks[tick] |= 1 << slot
+      indexed++
+    }
+  }
+  sync()
+  return (tick: number) => {
+    sync()
+    return masks[tick]
   }
 }
 export type Effect = { end: number; v: number; from: Unit; bad: boolean }
