@@ -74,3 +74,44 @@ it('rolls back journal deletion and snapshot together if the original changes',a
  db.close()
  p.close()
 })
+
+it('does not move queued construction, gifts or diary earnings into a reset game',async()=>{
+ const opts=options('restart-queue')
+ const p=progress(opts)
+ try{
+  const diary=await p.load()
+  const rows=save([],at,{kind:'training',strength:false,pushups:25,squats:0,abs:0})
+  for(let i=0;i<2;i++){
+   const [reset,house,gift,training]=await Promise.allSettled([
+    p.reset(),p.building('build'),p.starter(),diary.persist(rows)
+   ])
+   expect(reset.status).toBe('fulfilled')
+   expect(house.status).toBe('rejected')
+   expect(gift.status).toBe('rejected')
+   expect(training).toMatchObject({status:'fulfilled',value:expect.stringMatching(/заново/)})
+   const state=JSON.parse(await p.archive())
+   expect(state.operations).toEqual([])
+   expect(state.current).toMatchObject({revision:0,wallet:{},rows:[]})
+   expect(state.current.house).toBeUndefined()
+  }
+  await Promise.all([p.building('build'),p.starter()])
+  expect(p.current.value?.house?.level).toBe(1)
+  expect(p.current.value?.wallet.ticket_normal).toBe(20)
+ }finally{p.close()}
+})
+
+it('keeps pre-refresh actions out of a new game started in another tab',async()=>{
+ const opts=options('restart-refresh')
+ const a=progress(opts),b=progress(opts)
+ try{
+  await a.load()
+  const diary=await b.load()
+  await a.reset()
+  const [refresh,build]=await Promise.allSettled([diary.reload!(),b.building('build')])
+  expect(refresh.status).toBe('fulfilled')
+  expect(build.status).toBe('rejected')
+  expect(await a.history()).toEqual([])
+  await b.building('build')
+  expect(b.current.value?.house?.level).toBe(1)
+ }finally{a.close();b.close()}
+})
