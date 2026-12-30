@@ -18,7 +18,7 @@ export type Receipt=Fact&ReturnType<typeof quote>&{
  from:number,at:number,day:string,chapter:number,rate:string,operation:string,revision:number
 }
 export type Game=Snapshot&StarterState&Journey&{
- forge?:Forge,forestCleared?:true,forestStage?:number,meeting?:Encounter,party?:Party,house?:Building,rows:Diary,limits:Limits,maxReachedChapter:number,rates:RateState,recent:Receipt[]
+  dungeon?:{base:string,key:string,awardDay:string,awards:number[],resume?:string},forge?:Forge,forestCleared?:true,forestStage?:number,meeting?:Encounter,party?:Party,house?:Building,rows:Diary,limits:Limits,maxReachedChapter:number,rates:RateState,recent:Receipt[]
 }
 export function initialGame(rows:Diary,seed:number):Game{
  const limits=emptyLimits()
@@ -49,7 +49,7 @@ export function validateGame(s:Game,today:string){
  validateParty(s.party)
  validateForge(s)
  validateMeeting(s)
- validateHouse(s.house)
+ validateHouse(s.house,s.party)
  credit({},s.wallet)
  if(!Array.isArray(s.recent)||!s.limits?.paid||!s.limits.baseline||!s.rates?.carry||!s.rates.reps||
   !Number.isSafeInteger(s.limits.lastId)||s.limits.lastId<(s.rows.at(-1)?.id??0)||

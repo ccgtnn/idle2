@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import {computed} from 'vue'
+import {relicFor} from '../../core/relics'
 import {kits,roster,skillSlots,type Id} from '../../modules/heroes'
 import GildedFrame from './GildedFrame.vue'
 import {portrait} from './album'
-const props=defineProps<{hero:Id,illustrated?:boolean}>()
+const props=defineProps<{hero:Id,illustrated?:boolean,relicActive?:boolean}>()
+const relic=computed(()=>relicFor(props.hero))
 const info=computed(()=>roster[props.hero])
 const kit=computed(()=>kits[info.value.name])
 const emblems=[
@@ -29,6 +31,7 @@ const emblems=[
    </svg>
    <small>{{label}}</small>
    <div>{{kit[i+1]}}</div>
+   <div v-if="relicActive&&relic?.skills.includes(i)" class="relic-effect" :style="{color:relic.color}"><b>{{relic.name}}</b> · {{relic.effect}}</div>
   </div>
  </div>
 </template>
@@ -51,6 +54,7 @@ const emblems=[
 .illustrated .skill:last-child::before{bottom:50%}
 .illustrated .skill+.skill::after{content:"";position:absolute;inset:0 12px auto 60px;height:1px;background:linear-gradient(90deg,#eec67e47,transparent)}
 .illustrated .skill small{color:var(--ink);font-size:13px;letter-spacing:.2px;display:block;margin-bottom:3px}
+.relic-effect{margin-top:8px;padding:8px;border-radius:6px;background:#d5b77212;border:1px solid #d5b77244;font-size:12px}
 .emblem{position:absolute;left:13px;top:calc(50% - 20px);width:40px;color:var(--ink);filter:drop-shadow(0 0 4px color-mix(in srgb,currentColor 38%,transparent))}
 .illustrated .skill:last-child{background:radial-gradient(ellipse at bottom left,#f5af3e2b,transparent 83%);padding-bottom:18px}
 @media(max-width:360px){
