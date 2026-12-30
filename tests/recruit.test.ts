@@ -120,3 +120,56 @@ it('restores a real five-hero archive for each old receipt version and continues
   p.close()
  }
 })
+
+it('spends only one confirmed batch from the same profile snapshot and allows the next after refresh',async()=>{
+ const opts={name:'altar-same-snapshot',read:()=>null,now:()=>at,seed:()=>42}
+ const p=progress(opts)
+ try{
+  await p.load()
+  await p.starter()
+  const [first,second]=await Promise.allSettled([p.summon('normal',10),p.summon('normal',10)])
+  expect(first.status).toBe('fulfilled')
+  expect(second.status).toBe('rejected')
+  const {copy}=await unpack(await pack(await p.archive()),at)
+  expect(copy.current.wallet.ticket_normal).toBe(10)
+  expect(copy.operations).toHaveLength(2)
+  const model=ready()
+  recruit(model,'normal',10,at,42)
+  expect(copy.current.party).toEqual(model.party)
+  await p.summon('normal',10)
+  recruit(model,'normal',10,at,42)
+  expect(p.current.value!.party).toEqual(model.party)
+  expect(p.current.value!.wallet.ticket_normal).toBe(0)
+  expect((await unpack(await pack(await p.archive()),at)).copy.operations).toHaveLength(3)
+ }finally{p.close()}
+})
+
+it('keeps a valid queued summon after a refused purchase without advancing the wrong pity counter',async()=>{
+ const p=progress({name:'altar-retry',read:()=>null,now:()=>at,seed:()=>42})
+ try{
+  await p.load()
+  await p.starter()
+  const [denied,ok]=await Promise.allSettled([p.summon('cel',10),p.summon('normal',1)])
+  expect([denied.status,ok.status]).toEqual(['rejected','fulfilled'])
+  const model=ready()
+  recruit(model,'normal',1,at,42)
+  expect(p.current.value!.party).toEqual(model.party)
+  expect(p.current.value!.wallet.ticket_normal).toBe(19)
+ }finally{p.close()}
+})
+
+it('awards one shard per capped copy including a forced SSR and preserves the other banner',()=>{
+ const s=ready()
+ s.party={cursor:{...initial(7),featured:49,normal:49},chestSeed:2,
+  book:Object.fromEntries(ids.map(id=>[id,{stars:maxStars(id),level:1,breaks:[]}]))}
+ const before=structuredClone(s.party.book)
+ const batch=recruit(s,'cel',10,at,7)
+ expect(batch.results[0].forced).toBe(true)
+ expect(pool[batch.results[0].id].rank).toBe('SSR')
+ expect(batch.results.every(h=>h.shard&&!h.fresh)).toBe(true)
+ expect(s.party.book).toEqual(before)
+ expect(s.party.cursor.normal).toBe(49)
+ expect(s.wallet).toMatchObject({ticket_gold:90,shard:10})
+ expect(recruit(s,'normal',1,at,7).results[0].forced).toBe(true)
+ expect(s.wallet.shard).toBe(11)
+})

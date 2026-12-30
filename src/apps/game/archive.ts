@@ -132,7 +132,7 @@ function verifyHistory({current:s,operations}:Copy){
  check(holding.campaignStage===s.campaignStage&&holding.maxReachedChapter===s.maxReachedChapter)
  check(forest===(s.forestStage??(s.forestCleared?1:0)))
  if(s.dungeon?.resume!==undefined){check(!!s.dungeon.key);readFrame(s,s.dungeon.resume)}
- check(same(holding.dungeon,s.dungeon&&{...s.dungeon,resume:undefined}))
+ check(same(holding.dungeon,s.dungeon&&{...s.dungeon,resume:undefined,localSlot:undefined}))
  check(same(holding.meeting,s.meeting))
  check(same(holding.party,s.party)&&same(holding.house,s.house)&&same(holding.wallet,s.wallet)&&same(recent,s.recent)&&same(paid,s.limits.paid))
  check(same(rates.reps,s.rates.reps)&&same(rates.carry,s.rates.carry))

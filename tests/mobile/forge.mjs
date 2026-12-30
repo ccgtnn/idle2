@@ -1,4 +1,30 @@
 import assert from 'node:assert/strict'
+// Do not let Playwright wait for re-enabling before the second press.
+async function repeatPurchase(button){
+ const blocked=await button.evaluate(el=>{
+  const price=el.textContent
+  return new Promise((resolve,reject)=>{
+   const change=new MutationObserver(()=>{
+    if(el.textContent===price)return
+    clearTimeout(timer)
+    change.disconnect()
+    // Let Vue release the in-flight lock after publishing the new price.
+    setTimeout(()=>{
+     const locked=el.disabled
+     el.click()
+     resolve(locked)
+    },0)
+   })
+   const timer=setTimeout(()=>{
+    change.disconnect()
+    reject(Error('Цена после покупки не обновилась'))
+   },5000)
+   change.observe(el,{subtree:true,childList:true,characterData:true})
+   el.click()
+  })
+ })
+ assert.equal(blocked,true)
+}
 export async function forgeFlow(browser,base){
  const page=await browser.newPage({viewport:{width:320,height:640},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
  page.setDefaultTimeout(8000)
@@ -113,6 +139,40 @@ export async function forgeFlow(browser,base){
   assert.equal(await set.locator('.effects .active').count(),1)
   await page.locator('.gear .parameters').getByText('+6%',{exact:true}).waitFor()
   await check('.vault')
+
+  // Plenty of ore for two purchases. The second press must not pay the next price.
+  await tap('Меч')
+  const improve=page.locator('.gear .detail button').filter({hasText:'Улучшить'})
+  const funds=selector=>page.locator(selector).evaluateAll(nodes=>nodes.slice(0,2).map(n=>Number(n.textContent.replace(/\s/g,''))))
+  const gearFunds=()=>funds('.gear .resources span')
+  const [ore,gold]=await gearFunds()
+  assert.ok(ore>=75&&gold>=300)
+  await repeatPurchase(improve)
+  await page.locator('.gear .hint').getByText('Улучшение').waitFor()
+  await page.locator('.gear .detail button:enabled').filter({hasText:'Улучшить'}).waitFor()
+  assert.match(await page.locator('.gear .detail strong').first().innerText(),/ур. 2 \//)
+  assert.deepEqual(await gearFunds(),[ore-30,gold-100])
+  await improve.tap()
+  await page.locator('.gear .detail').getByText(/ур. 3 \//).waitFor()
+  assert.deepEqual(await gearFunds(),[ore-75,gold-300])
+  // Earn enough ore to afford two consecutive forge expansions.
+  await tap('Закрыть')
+  await enter()
+  for(let day=2;day<=6;day++){
+   await page.evaluate(day=>sessionStorage.setItem('offset',String(day*86400000)),day)
+   await tap('Собрать · 480')
+   await page.getByRole('button',{name:'Собрать · 0',exact:true}).waitFor()
+  }
+  const forgeFunds=()=>funds('.smithy .funds span')
+  const [stock,coins]=await forgeFunds()
+  assert.ok(stock>=2350&&coins>=1500)
+  await tap('Кузница · 1')
+  await repeatPurchase(page.getByRole('button',{name:'Улучшить до ур. 2',exact:true}))
+  await page.locator('.smithy button:enabled').filter({hasText:'Улучшить до ур. 3'}).waitFor()
+  assert.deepEqual(await forgeFunds(),[stock-1000,coins-500])
+  await page.reload();await enter()
+  await page.getByRole('button',{name:'Кузница · 2',exact:true}).waitFor()
+  assert.deepEqual(await forgeFunds(),[stock-1000,coins-500])
 
  }finally{await page.close()}
 }
