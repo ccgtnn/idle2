@@ -1,6 +1,7 @@
 import {atlasFlow} from './atlas.mjs'
 import {relicFlow} from './relic.mjs'
 import {forgeFlow,forgeLab} from './forge.mjs'
+import {salvagePages} from "./salvage.mjs"
 import {chaptersFlow} from './chapters.mjs'
 import {starterFlow} from './starter.mjs'
 import {depths} from "./depths.mjs"
@@ -50,6 +51,7 @@ try{
  await forgeFlow(browser,base)
  await relicFlow(browser,base)
  await forgeLab(browser,sandbox)
+ await salvagePages(browser,base)
  await chaptersFlow(browser,base)
  await recruitFlow(browser,base)
  await depths(browser,base)

@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto'
+import {pack,unpack} from '../src/apps/game/archive'
 import {progress} from '../src/apps/progress/session'
 import {expect,it} from 'vitest'
 import {initialGame,settle,validateGame,type Game} from '../src/apps/progress/settle'
@@ -89,4 +90,49 @@ it('keeps the committed profile on ambiguous partial restore after reopening Ind
  expect(await reopened.persist(rows,true)).toBe('')
  expect(second.current.value?.wallet.crystals).toBe(100)
  second.close()
+})
+
+it('matches renumbered tasks by day and title without scanning the whole history for every row',()=>{
+ const rows=Array.from({length:500},(_,i)=>({...walk,id:i+1,date:i%2?'2026-12-22':'2026-12-23',title:'Дело '+Math.floor(i/2)}))
+ const s=initialGame(rows,41)
+ const ids=s.limits.ids!
+ let scans=0
+ ids.tasks=new Proxy(ids.tasks,{ownKeys(target){scans++;return Reflect.ownKeys(target)}})
+ const renumbered=rows.slice().reverse().map((r,i)=>({...r,id:rows.length+i+1}))
+ expect(write(s,renumbered,true)).toEqual([])
+ expect(scans).toBeLessThanOrEqual(1)
+ expect(renumbered.map(r=>ids.aliases[r.id])).toEqual(rows.map(r=>r.id).reverse())
+ expect(write(s,renumbered)).toEqual([])
+ expect(s.wallet).toEqual({})
+})
+
+it('reserves a live task and pairs identical removed tasks once each on v1 restore',()=>{
+ const s=initialGame([],41)
+ for(let i=0;i<3;i++)add(s,1)
+ const rows=s.rows
+ write(s,[],true)
+ const imported=[rows[1],{...rows[0],id:4},{...rows[2],id:5}]
+ expect(write(s,imported,true)).toEqual([])
+ expect(imported.map(r=>s.limits.ids!.aliases[r.id])).toEqual([2,1,3])
+ expect(write(s,imported)).toEqual([])
+ expect(s.wallet.crystals).toBe(150)
+})
+
+it('checks all paid nights in a full archive even after the diary has been cleared',async()=>{
+ const p=progress({name:'paid-nights',read:()=>null,now:()=>at,seed:()=>41})
+ try{
+  const session=await p.load()
+  const hour=3600000
+  let rows:Diary=[]
+  for(let i=30;i>0;i--){
+   const end=at-(24*i+3)*hour
+   rows=save(rows,at,{kind:'sleep',start:end-10*hour,end})
+  }
+  expect(await session.persist(rows)).toBe('')
+  expect(await session.persist([],true)).toBe('')
+  const {copy}=await unpack(await pack(await p.archive()),at)
+  expect(copy.current.limits.paid['excellent/30']).toBe(1)
+  delete copy.current.limits.ids!.nights[rows[12].date]
+  await expect(unpack(await pack(JSON.stringify(copy)),at)).rejects.toThrow(/повреждена/)
+ }finally{p.close()}
 })
