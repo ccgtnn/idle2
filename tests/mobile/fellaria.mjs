@@ -8,6 +8,7 @@ import {albumFlow} from './album.mjs'
 import {meetingFlow} from './meeting.mjs'
 import {recruitFlow} from './recruit.mjs'
 import {transfer} from './transfer.mjs'
+import {diaryReplay} from './diary-replay.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {preview} from 'vite'
@@ -43,6 +44,7 @@ try{
  assert.ok(await previewHouse.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
  await demo.close()
  await transfer(browser,base)
+ await diaryReplay(browser,base)
  await starterFlow(browser,base)
  await forgeFlow(browser,base)
  await relicFlow(browser,base)
