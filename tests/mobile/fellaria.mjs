@@ -1,3 +1,4 @@
+import {diaryHistory} from './diary-history.mjs'
 import {blockedUpgrade} from './blocked-upgrade.mjs'
 import {ledgerPages} from './ledger.mjs'
 import {atlasFlow} from './atlas.mjs'
@@ -47,6 +48,7 @@ try{
  await previewHouse.getByText('За час · 180 золота и 15 древесины').waitFor()
  assert.ok(await previewHouse.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
  await demo.close()
+ await diaryHistory(browser,base)
  await transfer(browser,base)
  await diaryReplay(browser,base)
  await starterFlow(browser,base)

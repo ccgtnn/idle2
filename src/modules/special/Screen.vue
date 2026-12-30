@@ -84,6 +84,7 @@ const marked=computed(()=>new Set(rows.value.map(r=>r.date)))
 const result=computed(()=>summary(rows.value,selected.value))
 const tasks=computed(()=>rows.value.filter((r):r is Extract<Entry,{kind:'task'}>=>
  r.kind==='task'&&r.date===selected.value).reverse())
+const historyNumber=ref(1)
 const panel=ref<HTMLElement>()
 const workoutKey=ref(0)
 function changeTraining(data:Training){
@@ -212,7 +213,7 @@ function submit(){
  <template v-else-if="tab===1">
  <ReloadDiary v-if="canReload&&store.reload" :draft="draft" @reload="reload"/>
  <component :key="backupKey" :is="backup" v-if="backup" :now="now" :rows="rows" :today="today" :draft="draft" :restore="restore" :original="original" :blocked="store.blocked" :future="store.future"/>
- <History :rows="rows" @choose="choose" @edit="open($event.kind,$event)"/>
+ <History v-model:page="historyNumber" :rows="rows" @choose="choose" @edit="open($event.kind,$event)"/>
  </template>
  <template v-else>
   <component :is="extra?.panel"/>
