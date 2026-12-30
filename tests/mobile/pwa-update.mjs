@@ -8,13 +8,16 @@ export async function pwaUpdate(browser){
  const game=readFileSync('dist/index.html')
  const template=readFileSync('pwa/sw.js','utf8')
  let release='a',broken=false,navigations=0
+ const requests=new Map()
+ const shared='assets/portrait-Bc34sG42.webp',evicted='assets/ore-9b1kfT2s.webp'
  const server=createServer((req,res)=>{
   const path=req.url.split('?')[0].slice('/idle2/'.length)
   res.setHeader('Cache-Control','no-store')
   if(path==='sw.js'){
    res.setHeader('Content-Type','text/javascript')
-   return res.end(template.replace('__VERSION__',release).replace('/*IMAGE_FILES*/','"'+release+'.webp"'))
+   return res.end(template.replace('__VERSION__',release).replace('/*IMAGE_FILES*/',JSON.stringify([release+'.webp',shared,evicted]).slice(1,-1)))
   }
+  if(path.endsWith('.webp'))requests.set(path,(requests.get(path)??0)+1)
   if(path.endsWith('.webp')&&broken){res.writeHead(503);return res.end()}
   if(!path||path.endsWith('.html')){
    if(req.headers['sec-fetch-mode']==='navigate')navigations++
@@ -33,7 +36,8 @@ export async function pwaUpdate(browser){
  try{
   await page.goto(base)
   await page.evaluate(async()=>{
-   await caches.open('unrelated')
+   const other=await caches.open('unrelated')
+   await other.put('./c.webp',new Response('wrong scope'))
   })
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
   await page.getByLabel('Настройки профиля').tap()
@@ -67,9 +71,15 @@ export async function pwaUpdate(browser){
   assert.deepEqual(await page.evaluate(()=>caches.keys()).then(keys=>keys.sort()),['fellaria:'+base+':a','unrelated'])
   assert.equal(await page.evaluate(async()=>await (await fetch('./a.webp')).text()),'a')
   broken=false
+  assert.equal(await page.evaluate(async({base,evicted})=>{
+   const cache=await caches.open('fellaria:'+base+':a')
+   return cache.delete(base+evicted)
+  },{base,evicted}),true)
   release='c'
   assert.equal(await update(),'installed')
   await notice.waitFor()
+  assert.equal(requests.get(shared),1,'unchanged hashed image should be read from the installed release')
+  assert.equal(requests.get(evicted),2,'missing image must be fetched again')
   await page.reload()
   assert.equal(await page.title(),'a')
   assert.equal(navigations,1)
@@ -86,6 +96,9 @@ export async function pwaUpdate(browser){
    assert.equal(await page.title(),'c')
   }
   assert.equal(await page.evaluate(async()=>await (await fetch('./c.webp')).text()),'c')
+  for(const [name,value] of [[shared,'a'],[evicted,'c']]){
+   assert.equal(await page.evaluate(async name=>(await fetch('./'+name)).text(),name),value)
+  }
   assert.deepEqual(await page.evaluate(()=>caches.keys()).then(keys=>keys.sort()),['fellaria:'+base+':c','unrelated'])
  }finally{
   await context.close()
