@@ -4,6 +4,9 @@ export async function albumFlow(browser,base){
  page.setDefaultTimeout(7000)
  try{
   await page.goto(base)
+  // CSS lives in the HTML, not under assets/. The home screen needs no secondary WebP.
+  assert.deepEqual(await page.evaluate(()=>performance.getEntriesByType('resource')
+   .filter(r=>r.name.includes('/assets/screen-')).map(r=>r.name)),[])
   const sizes=await page.evaluate(async()=>{
    const manifest=await (await fetch(document.querySelector('link[rel=manifest]').href)).json()
    return Promise.all(manifest.icons.map(async icon=>{
@@ -27,13 +30,17 @@ export async function albumFlow(browser,base){
    const cache=await caches.open(keys.find(k=>k.startsWith('fellaria:')))
    const images=(await cache.keys()).filter(r=>r.url.endsWith('.webp'))
    const dungeon=images.filter(r=>new URL(r.url).pathname.includes('/assets/depths-'))
-   await Promise.all(dungeon.map(async request=>{
+   const screens=images.filter(r=>new URL(r.url).pathname.includes('/assets/screen-'))
+   const css=document.querySelector('style').textContent
+   const gear=css.match(/--gear-common:url\(([^)]+)\)/)?.[1]
+   if(!gear||!screens.some(r=>r.url===new URL(gear,document.baseURI).href))throw Error('Missing equipment sheet')
+   for(const request of [...dungeon,...screens]){
     const img=new Image()
     img.src=request.url
     await img.decode()
-   }))
-   return [images.length-dungeon.length,dungeon.length]
-  }),[139,14])
+   }
+   return [images.length-dungeon.length-screens.length,dungeon.length,screens.length]
+  }),[139,14,13])
   await page.locator('#tabs').getByRole('button',{name:'Героини'}).tap()
   await page.locator('.lineup .entry').tap()
   const gallery=page.locator('dialog.album[open]'),view=page.locator('dialog.viewer[open]')
