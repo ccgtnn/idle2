@@ -1,3 +1,4 @@
+import {readChapterTeams} from './campaign-journal'
 import {writeQueue} from './queue'
 import {useRelic,relicKey,type RelicReceipt} from './relic'
 import type {RelicAction} from '../../core/relics'
@@ -243,14 +244,10 @@ export function progress({name,read,now,seed,chapter,win}:Options){
    return outcome.result
   })
  }
- async function campaignTeams(){
+ async function campaignTeams(chapter:number){
   await idle()
   if(!db||!current.value||closed)throw Error('Журнал недоступен')
-  const teams:Record<number,number[]>={}
-  const ops=await readOperations<{result?:CampaignReceipt}>(db,current.value.revision,current.value.generation,'campaign')
-  for(const {result:r} of ops)if(r?.type==='campaign'&&r.stage%5===0)
-   teams[r.stage]=r.input.teams[0].flatMap(u=>u?[u.id]:[])
-  return teams
+  return readChapterTeams(db,stamp(current.value),chapter)
  }
  function setDestination(destination:Choice){
   const id=crypto.randomUUID()
