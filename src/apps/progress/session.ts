@@ -31,6 +31,13 @@ export function progress({name,read,now,seed,chapter,win}:Options){
  const stamp=(s:Game)=>s.generation?{generation:s.generation,revision:s.revision}:{revision:s.revision}
  const today=()=>calendarDate(now())
  const message=(e:unknown)=>e instanceof Error&&!(e instanceof DOMException)?e.message:'Ошибка хранилища. Скачайте копию в истории.'
+ // A receipt replay can refresh the game without refreshing the open diary editor.
+ let diaryBase:{rows:Diary,lastId:number}
+ function acceptDiary(s:Game){
+  diaryBase={rows:s.rows,lastId:s.limits.lastId}
+  current.value=s
+  return diaryBase
+ }
  async function start(replacement?:Diary){
   db??=await openProgress(name)
   const state=await migrate(db,read,raw=>{
@@ -42,16 +49,18 @@ export function progress({name,read,now,seed,chapter,win}:Options){
   },s=>validateGame(s,today()))
   if(state.frozen)throw Error('Сохранение остановлено для отката')
   if(replacement&&encode(state.rows)!==encode(replacement))throw Error('Другая вкладка уже восстановила данные')
-  current.value=state
+  acceptDiary(state)
  }
  async function write(rows:Diary,restore:boolean,at:number,id:string,level:number){
   const s=current.value!
+  if(s.limits.lastId!==diaryBase.lastId||s.rows!==diaryBase.rows&&encode(s.rows)!==encode(diaryBase.rows))
+   throw Error('Другая вкладка изменила дневник. Загрузите актуальные записи в «Истории».')
   // Bind operation keys to the whole request without copying personal text into the log.
   const bytes=new TextEncoder().encode(JSON.stringify([rows,restore,at,level]))
   const signature=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).join('.')
   const committed=await commit<Game,Receipt[]>(db!,read,{id,...stamp(s),signature},
    state=>settle(state,{rows,restore,at,id,chapter:level}))
-  current.value=committed.state
+  acceptDiary(committed.state)
   if(!committed.replay&&committed.result.length)reward.value=committed.result
  }
  function persist(next:Diary,restore=false){
@@ -116,9 +125,11 @@ export function progress({name,read,now,seed,chapter,win}:Options){
   })
  }
  function summon(source:Source,count:number){
+  const expected=current.value
   const at=Math.floor(now()),id=crypto.randomUUID()
   return enqueue(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
+   if(current.value!==expected)throw Error('Прогресс изменился. Проверьте остаток и гарант перед призывом.')
    const op={id,...stamp(current.value),signature:signature(source,count,at)}
    const outcome=await commit<Game,Recruitment>(db,read,op,s=>recruit(s,source,count,at,s.rates.seed))
    current.value=outcome.state
@@ -174,10 +185,10 @@ export function progress({name,read,now,seed,chapter,win}:Options){
    try{
     const state=await readCurrent<Game>(db!,read)
     validateGame(state,today())
-    current.value=state
+    const diary=acceptDiary(state)
     reward.value=[]
     warning.value=''
-    return {rows:state.rows,lastId:state.limits.lastId}
+    return diary
    }catch(e){
     warning.value=message(e)
     throw Error(warning.value)

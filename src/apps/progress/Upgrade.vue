@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import {computed,onUnmounted,ref} from 'vue'
+import {usePurchaseGuard} from './purchase-guard'
+import {computed,ref} from 'vue'
 import {action,cap,maxStars,starColor,starLabel,type Id} from '../../modules/heroes'
 import {catalog,icon,type Item} from '../../modules/inventory/wallet'
 import {preview,quantities,type Quantity} from './training'
@@ -7,13 +8,12 @@ import type {Progress} from './session'
 import HeroStats from './HeroStats.vue'
 import type {Game} from './settle'
 
+const {cooling,purchased}=usePurchaseGuard()
 const props=defineProps<{hero:Id,game:Game,progress:Progress}>()
 const emit=defineEmits<{busy:[value:boolean]}>()
 const unit=computed(()=>props.game.party!.book[props.hero]!)
 const quantity=ref<Quantity>(1)
-const busy=ref(false),cooling=ref(false),message=ref(''),error=ref('')
-let unlock:ReturnType<typeof setTimeout>|undefined
-onUnmounted(()=>clearTimeout(unlock))
+const busy=ref(false),message=ref(''),error=ref('')
 const step=computed(()=>preview(props.hero,unit.value,props.game.maxReachedChapter,props.game.wallet,quantity.value))
 const price=computed(()=>Object.entries(step.value?.cost??{}).map(([key,n])=>{
  const id=key as Item,have=props.game.wallet[id]??0
@@ -31,8 +31,7 @@ async function improve(){
  message.value=error.value=''
  try{
   const r=await props.progress.improve(props.hero,step.value.kind==='break'?1:quantity.value)
-  cooling.value=true
-  unlock=setTimeout(()=>{cooling.value=false},400)
+  purchased()
   if(r.kind==='break')quantity.value=1
   message.value=r.kind==='level'?'Получен уровень '+r.to:'Прорыв выполнен · доступен уровень '+(r.to+1)
  }catch(e){error.value=e instanceof Error?e.message:'Не удалось сохранить развитие'}
