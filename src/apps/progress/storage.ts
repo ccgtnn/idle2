@@ -1,11 +1,23 @@
 // v1 remains untouched. The backup is read back in a second transaction before activation.
 export function openProgress(name:string){
  return new Promise<IDBDatabase>((resolve,reject)=>{
-  const r=indexedDB.open(name,1)
-  r.onupgradeneeded=()=>r.result.createObjectStore('records')
+  let blocked=false
+  const r=indexedDB.open(name,2)
+  r.onupgradeneeded=event=>{
+   if(blocked){r.transaction!.abort();return}
+   const records=event.oldVersion===0?r.result.createObjectStore('records'):r.transaction!.objectStore('records')
+   // Both paths exist only on receipts. IndexedDB also indexes the existing v1 journal.
+   records.createIndex('receiptOrder',['revision','id'])
+   records.createIndex('receiptType',['result.type','revision'])
+  }
   r.onerror=()=>reject(r.error)
-  r.onblocked=()=>reject(Error('Закройте другие вкладки игры'))
-  r.onsuccess=()=>{const db=r.result;db.onversionchange=()=>db.close();resolve(db)}
+  r.onblocked=()=>{blocked=true;reject(Error('Закройте другие вкладки игры и обновите страницу'))}
+  r.onsuccess=()=>{
+   const db=r.result
+   if(blocked){db.close();return}
+   db.onversionchange=()=>db.close()
+   resolve(db)
+  }
  })
 }
 
@@ -130,12 +142,14 @@ export function install<S extends Snapshot>(db:IDBDatabase,read:Source,empty:(st
 
 
 // Read only receipts. Do not return personal rows or the migration backup.
-export function readOperations<T>(db:IDBDatabase,revision:number,generation?:string){
+export function readOperations<T>(db:IDBDatabase,revision:number,generation?:string,type?:'campaign'|'recruit'){
  return new Promise<T[]>((resolve,reject)=>{
   const tx=db.transaction('records','readonly')
   const store=tx.objectStore('records')
   const state=store.get('current')
-  const ops=store.getAll(IDBKeyRange.bound('op/','op/\uffff'))
+  const ops=type
+   ?store.index('receiptType').getAll(IDBKeyRange.bound([type],[type,[]]))
+   :store.getAll(IDBKeyRange.bound('op/','op/\uffff'))
   tx.oncomplete=()=>state.result?.revision===revision&&state.result.generation===generation?resolve(ops.result):
    reject(Error('Обновите игру, чтобы увидеть изменения другой вкладки.'))
   tx.onabort=()=>reject(Error('Не удалось прочитать историю.'))

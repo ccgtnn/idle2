@@ -9,6 +9,7 @@ import type {Answer} from '../../modules/bonds'
 import {train,trainingKey,type Quantity,type Training} from './training'
 import type {Id} from '../../modules/heroes'
 import {recruit,signature,type Source,type Recruitment} from './recruit'
+import {readHistoryPage,type PageQuery} from './ledger-page'
 import {entries} from "./history"
 import {manage,houseKey,type Command,type HouseReceipt} from './house'
 import {shallowRef} from 'vue'
@@ -235,7 +236,7 @@ export function progress({name,read,now,seed,chapter,win}:Options){
   await tail
   if(!db||!current.value)throw Error('Коллекция недоступна')
   const counts:Partial<Record<Id,number>>={}
-  const ops=await readOperations<{result?:Recruitment}>(db,current.value.revision,current.value.generation)
+  const ops=await readOperations<{result?:Recruitment}>(db,current.value.revision,current.value.generation,'recruit')
   for(const {result} of ops)if(result?.type==='recruit'){
    for(const hit of result.results)counts[hit.id]=(counts[hit.id]??0)+1
   }
@@ -258,7 +259,7 @@ export function progress({name,read,now,seed,chapter,win}:Options){
   await tail
   if(!db||!current.value||closed)throw Error('Журнал недоступен')
   const teams:Record<number,number[]>={}
-  const ops=await readOperations<{result?:CampaignReceipt}>(db,current.value.revision,current.value.generation)
+  const ops=await readOperations<{result?:CampaignReceipt}>(db,current.value.revision,current.value.generation,'campaign')
   for(const {result:r} of ops)if(r?.type==='campaign'&&r.stage%5===0)
    teams[r.stage]=r.input.teams[0].flatMap(u=>u?[u.id]:[])
   return teams
@@ -306,7 +307,12 @@ export function progress({name,read,now,seed,chapter,win}:Options){
   if(!db||!current.value)throw Error("Хранилище недоступно")
   return entries(await readOperations(db,current.value.revision,current.value.generation))
  }
+ // A page belongs to the snapshot shown on screen. A new snapshot restarts the list.
+ async function historyPage(query:PageQuery){
+  if(!db||!current.value||closed)throw Error('Журнал недоступен')
+  return readHistoryPage(db,current.value,query)
+ }
  function close(){closed=true;db?.close()}
- return {perform,relic,smithing,reset,starter,victory,campaignTeams,setDestination,defenseCopies,clearForest,current,reward,warning,load,archive,close,building,history,summon,improve,answer}
+ return {perform,relic,smithing,reset,starter,victory,campaignTeams,setDestination,defenseCopies,clearForest,current,reward,warning,load,archive,close,building,history,historyPage,summon,improve,answer}
 }
 export type Progress=ReturnType<typeof progress>
