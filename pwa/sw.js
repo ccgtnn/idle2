@@ -4,12 +4,12 @@ const version=prefix+'__VERSION__'
 const entry=root+'index.html'
 const pages=new Set(['','index.html','special.html','diary.html'].map(name=>root+name))
 const assets=['manifest.webmanifest','icon-192.png','icon-512.png'].map(name=>root+name)
-const photos=new Set([/*PHOTO_FILES*/].map(name=>root+name))
+const images=new Set([/*IMAGE_FILES*/].map(name=>root+name))
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(version)
  await cache.addAll([entry,...assets].map(url=>new Request(url,{cache:'reload'})))
- // Hashed photos are immutable. Reuse the HTTP cache on upgrades.
- await cache.addAll([...photos])
+ // Hashed images are immutable. Reuse the HTTP cache on upgrades.
+ await cache.addAll([...images])
  await self.skipWaiting()
 })()))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
@@ -21,7 +21,7 @@ self.addEventListener('fetch',event=>{
  if(req.method!=='GET')return
  const url=req.url.split('?')[0]
  const page=pages.has(url)&&req.mode==='navigate'
- if(photos.has(url)){
+ if(images.has(url)){
   event.respondWith(caches.match(url,{cacheName:version}).then(hit=>hit||fetch(req)))
   return
  }

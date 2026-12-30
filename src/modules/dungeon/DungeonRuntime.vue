@@ -55,9 +55,9 @@ onUnmounted(()=>{
 })
 </script>
 <template>
- <img hidden ref="fungi" src="../../../art/dungeon/fungi.webp?inline" alt="">
- <img hidden ref="sheet" src="../../../art/dungeon/goblins.webp?inline" alt="">
- <img hidden ref="atlas" src="../../../art/dungeon/tokens.webp?inline" alt="">
+ <img hidden ref="fungi" src="../../../art/dungeon/fungi.webp" alt="">
+ <img hidden ref="sheet" src="../../../art/dungeon/goblins.webp" alt="">
+ <img hidden ref="atlas" src="../../../art/dungeon/tokens.webp" alt="">
  <aside v-if="loadingError" style="z-index:51"><div>Не удалось загрузить графику.
  <button @click="loadArt">Повторить</button><button v-if="!sandbox" @click="$emit('depart')" >В окрестности</button></div></aside>
 </template>

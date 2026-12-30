@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:#050817;color:#ffebbe;font:15px system-ui;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 main{position:relative;isolation:isolate;margin:auto;width:min(100%,55dvh,520px);height:100dvh;min-height:480px;display:flex;flex-direction:column;padding:0 3.2% max(10px,env(safe-area-inset-bottom));padding-inline:min(3vw,14px);overflow:hidden;background:#090c20}
-main:before{content:'';position:absolute;inset:0 0 auto;height:52%;background:linear-gradient(#050719db,transparent 38%,transparent 52%,#090c20 99%),url('../../../art/dungeon/mine.webp?inline') center 48%/cover;z-index:-1}
+main:before{content:'';position:absolute;inset:0 0 auto;height:52%;background:linear-gradient(#050719db,transparent 38%,transparent 52%,#090c20 99%),url('../../../art/dungeon/mine.webp') center 48%/cover;z-index:-1}
 header,section,nav{display:flex;align-items:center;justify-content:space-between;text-align:center}
 header{margin-top:max(10px,env(safe-area-inset-top));text-shadow:0 2px 5px black}
 small{font:bold 10px system-ui;letter-spacing:2px;color:#ffdc90}
@@ -111,7 +111,7 @@ header{min-height:46px}
 @keyframes cinema{0%{transform:translateX(-65%);opacity:0}24%,76%{opacity:1;transform:translateX(0)}100%{transform:translateX(55%);opacity:0}}
 .taken{padding:9px 0;border-bottom:1px solid #424765;font-size:13px}
 .taken strong{color:#ffe8a2}
-.cave:before{height:62%;background:linear-gradient(#04092094,transparent 32%,transparent 56%,#090c20 98%),url('../../../art/dungeon/caves.webp?inline') center 21%/cover}
+.cave:before{height:62%;background:linear-gradient(#04092094,transparent 32%,transparent 56%,#090c20 98%),url('../../../art/dungeon/caves.webp') center 21%/cover}
 .cave .portrait{max-height:19dvh;width:100%}
 article.series{--fire:#ffc443}
 article.series:before{display:none}
