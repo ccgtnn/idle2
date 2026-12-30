@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {usePurchaseGuard} from './purchase-guard'
 import {computed,onUnmounted,ref} from 'vue'
 import {icon} from '../../modules/inventory/wallet'
 import {roster,slots,primary,nextExtra,tiers,unlock,bonus,statNames,gearName,gearSets,gearSetIds,type GearSet,type Gear} from '../../modules/heroes'
@@ -6,6 +7,7 @@ import {oreReady,recipe,recipeName,expandPrice,refund,costText,canPay,type Smith
 import type {Progress} from './session'
 import GearIcon from './GearIcon.vue'
 import GearSetCard from './GearSetCard.vue'
+const {cooling,purchased}=usePurchaseGuard()
 const props=defineProps<{progress:Progress,now:()=>number,initialSlot?:number}>()
 const emit=defineEmits<{busy:[value:boolean]}>()
 const game=props.progress.current
@@ -27,10 +29,11 @@ const ore=computed(()=>forge.value?oreReady(forge.value,clock.value):0)
 const remaining=computed(()=>Math.max(0,Math.ceil(((forge.value?.queue?.ready??0)-clock.value)/1000)))
 const next=computed(()=>unlock.findIndex(n=>n>(forge.value?.level??1)))
 async function run(action:SmithAction){
- if(busy.value)return
+ if(busy.value||(action.kind==='expand'&&cooling.value))return
  busy.value=true;emit('busy',true)
  try{
   const r=await props.progress.smithing(action)
+  if(action.kind==='expand')purchased()
   message.value=[r.title,r.info].filter(Boolean).join(' · ')
   discard.value=undefined
   clock.value=props.now()
@@ -111,7 +114,7 @@ async function run(action:SmithAction){
     <small>Скидка на руду и время ковки · {{forge.level-1}}%</small>
     <template v-if="forge.level<25">
      <p>{{costText(expandPrice(forge.level))}}</p>
-     <button class="gold" :disabled="busy||!canPay(wallet,expandPrice(forge.level))" @click="run({kind:'expand'})">Улучшить до ур. {{forge.level+1}}</button>
+     <button class="gold" :disabled="busy||cooling||!canPay(wallet,expandPrice(forge.level))" @click="run({kind:'expand'})">Улучшить до ур. {{forge.level+1}}</button>
     </template>
     <p v-else>Максимальный уровень</p>
    </div>
