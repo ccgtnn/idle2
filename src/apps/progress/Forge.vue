@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GearPages,{pageSize} from './GearPages.vue'
 import {usePurchaseGuard} from './purchase-guard'
 import {computed,onUnmounted,ref} from 'vue'
 import {icon} from '../../modules/inventory/wallet'
@@ -17,7 +18,6 @@ const busy=ref(false),message=ref(''),clock=ref(props.now())
 const timer=setInterval(()=>clock.value=props.now(),500)
 onUnmounted(()=>clearInterval(timer))
 const slot=ref(props.initialSlot??0),tier=ref(0),count=ref(1),mode=ref('Ковка'),discard=ref<Gear>()
-const pageSize=15
 const page=ref(0)
 const total=computed(()=>forge.value?.items.length??0)
 const pages=computed(()=>Math.ceil(total.value/pageSize))
@@ -109,13 +109,7 @@ async function run(action:SmithAction){
     <small v-else>Заказ выполняется и вне игры</small>
    </div>
    <div v-else-if="mode==='Разбор'" ref="list" class="plate">
-    <nav v-if="pages>1" class="pages" aria-label="Страницы разбора">
-     <button aria-label="Предыдущая страница" :disabled="busy||page===0" @click="turn(page-1)">‹</button>
-     <select aria-label="Вещи для разбора" :disabled="busy" :value="page" @change="turn(Number(($event.target as HTMLSelectElement).value))">
-      <option v-for="n in pages" :key="n" :value="n-1">{{(n-1)*pageSize+1}}–{{Math.min(n*pageSize,total)}} из {{total}}</option>
-     </select>
-     <button aria-label="Следующая страница" :disabled="busy||page+1===pages" @click="turn(page+1)">›</button>
-    </nav>
+    <GearPages :page="page" :total="total" :busy="busy" label="Вещи для разбора" @turn="turn"/>
     <p v-if="!forge.items.length">Вещей пока нет</p>
     <template v-for="item in visible" :key="item.id">
      <div class="job">
@@ -159,9 +153,7 @@ async function run(action:SmithAction){
 .ore,.job,.feature{text-align:left;justify-content:space-between;padding:12px 0}
 .job>div,.feature>div{flex:1;min-width:0}
 .smithy .job.plate{padding:10px}
-.pages{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;position:sticky;top:0;z-index:2;background:#142b42;padding:4px 0}
-.pages select{min-width:0;text-align:center}
-.smithy .pages button{font-size:24px;line-height:1}
+.pages{position:sticky;top:0;z-index:2}
 .job+.job{border-top:1px solid #90aace33}
 .feature{--size:68px;gap:14px;padding:18px 4px}
 .smithy small{font:12px system-ui;letter-spacing:normal;display:block;color:#b4cedf;margin-top:4px}

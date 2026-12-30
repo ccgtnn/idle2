@@ -15,7 +15,7 @@ import Loot from './Loot.vue'
 const props=defineProps<{progress:Progress,inside:boolean,now:()=>number}>()
 const {current,reward,warning}=props.progress
 const panel=ref<HTMLDialogElement>()
-const page=ref('Предметы'),focus=ref<Item>(),historyItem=ref<Item>(),session=ref(0)
+const page=ref('Предметы'),focus=ref<Item>(),historyItem=ref<Item>(),inventoryOpen=ref(false)
 const party=ref(false),source=ref<Source>('normal'),hero=ref<Hero>(),busy=ref(false)
 const order=ref<Hero[]>([]),profile=ref<InstanceType<typeof HeroPage>>()
 let scroll=0,opener:HTMLElement|undefined
@@ -51,7 +51,7 @@ function crew(name:string,id?:Item){
 }
 function open(id?:Item){
  party.value=false
- session.value++
+ inventoryOpen.value=true
  focus.value=id
  historyItem.value=undefined
  switchTo('Предметы')
@@ -84,7 +84,7 @@ onUnmounted(()=>clearTimeout(timer))
    <div v-if="prizes" class="bonus">{{prizes}}</div>
   </div>
  </Transition>
- <dialog class="vault" ref="panel" @close="switchTo('Предметы');opener=undefined" :aria-label="party?'Героини':'Инвентарь'" @cancel="cancel">
+ <dialog class="vault" ref="panel" @close="inventoryOpen=false;switchTo('Предметы');opener=undefined" :aria-label="party?'Героини':'Инвентарь'" @cancel="cancel">
   <header v-show="!hero"><div><h2>{{party?'Героини':'Инвентарь'}}</h2><button :disabled="busy" @click="panel?.close()" aria-label="Закрыть">✕</button></div>
    <nav><button  :disabled="busy" v-for="n of (party?['Героини','Алтарь','История']:$slots.default?['Предметы','История','Архив']:['Предметы','История'])" :key="n"
     :aria-pressed="page===n" @click="switchTo(n)">{{n}}</button></nav>
@@ -99,7 +99,7 @@ onUnmounted(()=>clearTimeout(timer))
       @top="top" @busy="busy=$event" @select="inspect($event)"/>
    </KeepAlive>
    <Collection v-if="page==='Героини'" :game="current" @inspect="inspect" @altar="switchTo('Алтарь')"/>
-   <div v-show="page==='Предметы'"><Inventory :gear="current.forge?.items" @use="crew('Алтарь',$event)" :key="session" :wallet="current.wallet" :focus="focus" @history="switchTo('История',$event)"/></div>
+   <div v-show="page==='Предметы'"><Inventory v-if="inventoryOpen&&!party" :gear="current.forge?.items" @use="crew('Алтарь',$event)" :wallet="current.wallet" :focus="focus" @history="switchTo('История',$event)"/></div>
    <Ledger :altar="party" v-if="page==='История'" :progress="progress" :item="historyItem"/>
    <div class="gilt archive" v-show="page==='Архив'"><slot/></div>
   </template>
