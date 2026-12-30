@@ -61,3 +61,4 @@
 @media(max-height:385px){#hub #talk{left:62px;top:calc(74px + env(safe-area-inset-top))}}
 #hub #tools button{position:relative}
 .unread{position:absolute;left:calc(50% + 7px);top:-2px;display:grid;place-items:center;width:18px;height:18px;font:700 12px system-ui;color:white;border:1px solid #ffe3a7;border-radius:50%;background:#c73539;box-shadow:0 2px 5px #071622}
+.load-warning{position:absolute;top:50%;left:12px;right:94px;transform:translateY(-50%);max-width:340px;max-height:36%;overflow:auto;overflow-wrap:anywhere;margin:0 auto;padding:12px;border:var(--edge);border-radius:12px;background:var(--dark);color:#ffe5a8;font:16px/1.4 system-ui}

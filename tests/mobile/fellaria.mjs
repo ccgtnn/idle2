@@ -1,3 +1,4 @@
+import {blockedUpgrade} from './blocked-upgrade.mjs'
 import {ledgerPages} from './ledger.mjs'
 import {atlasFlow} from './atlas.mjs'
 import {relicFlow} from './relic.mjs'
@@ -137,6 +138,7 @@ try{
  assert.equal(widths.length,4)
  for(const [w,c,h,d] of widths)assert.ok(w<=c+1&&h<=d+1,JSON.stringify(widths))
  await ledgerPages(town)
+ await blockedUpgrade(browser,base)
  await town.close()
  const context=await browser.newContext({isMobile:true,hasTouch:true})
  const page=await context.newPage()

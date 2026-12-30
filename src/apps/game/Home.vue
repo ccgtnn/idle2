@@ -60,6 +60,7 @@ function go(n:string){
  <header><button id="profile" @click="go('Настройки')" aria-label="Настройки профиля"><span class="portrait" aria-hidden="true"></span><small>Ур. 1</small></button>
  <div id="funds"><button v-for="k of resources" :key="k" :aria-label="catalog[k][0]+' '+(wallet?.[k]??0)" @click="emit('stock',k)"><i :style="icon(k)"/>{{wallet?compact(wallet[k]??0):'—'}}</button></div></header>
  <aside id="tools"><button v-for="[src,n] of tools" :key="n" @click="go(n)"><img :src="src" alt="">{{n}}<b v-if="n==='Уведомления'&&progress.current.value&&!progress.current.value.starterClaimed" class="unread" aria-hidden="true">1</b></button></aside>
+ <p v-if="!progress.current.value && progress.warning.value" class="load-warning" role="alert">{{progress.warning.value}}</p>
  <button id="talk" v-if="progress.current.value" aria-label="Поговорить с Селестией" @click="talking=true">
   <img :src="portrait('cel')??cel" style="object-position:50% 0" alt=""><span>Селестия</span>
  </button>
