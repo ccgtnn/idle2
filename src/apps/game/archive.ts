@@ -163,14 +163,18 @@ export async function unpack(text:string,now:number){
  const valid=(id:number)=>validEntryId(id)&&id<=l.lastId
  for(const [id,key] of Object.entries(aliases))check(valid(+id)&&valid(key)&&aliases[key]===key)
  for(const [id,t] of Object.entries(tasks))check(valid(+id)&&typeof t.title==='string'&&typeof t.date==='string')
- for(const [date,id] of Object.entries(nights))check(/^\d{4}-\d\d-\d\d$/.test(date)&&valid(id))
+ const nightIds=new Set<number>()
+ for(const [date,id] of Object.entries(nights)){
+  check(/^\d{4}-\d\d-\d\d$/.test(date)&&valid(id))
+  nightIds.add(id)
+ }
  const normalized=structuredClone(l.ids)
  identify(normalized,s.rows)
  check(same(normalized,l.ids))
  for(const f of facts(s.rows,balance.excellent,aliases))check(f.units<=Math.max(l.baseline[f.key]??0,l.paid[f.key]??0))
  for(const key of [...Object.keys(l.paid),...Object.keys(l.baseline)]){
   const [kind,id]=key.split('/')
-  if(kind==='sleep'||kind==='excellent')check(Object.values(nights).includes(+id))
+  if(kind==='sleep'||kind==='excellent')check(nightIds.has(+id))
   if(kind==='task')check(Object.hasOwn(tasks,id))
  }
  return {copy,legacy}
