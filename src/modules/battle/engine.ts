@@ -8,6 +8,7 @@ export class Fight extends Combat {
     if (this.cues) this.cues.length = 0
     this.t++
     const t = this.t
+    for (const unit of this.units) unit.beginTick(t)
     const orders = this.commandsAt?.(t) ?? 0
     for (const a of this.units)
       if (!a.dead) {
@@ -38,8 +39,6 @@ export class Fight extends Combat {
         if (cc) a.src(cc)!.stats.control++
         if (a.has('sleep') || a.has('stun') || a.has('air') || a.mem.wake === t) continue
         a.basic = Math.min(1.25, a.basic + a.rate / 10)
-        const enemies = this.targets(a)
-        if (!enemies.length) continue
         const auto =
           a.side || !this.input.manual || (orders & (1 << a.slot))
         const k = a.has('mute')
@@ -52,6 +51,8 @@ export class Fight extends Combat {
                 ? 2
                 : 0
         if (!k && (a.basic < 0.999999 || a.has('disarm'))) continue
+        const enemies = this.targets(a)
+        if (!enemies.length) continue
         if (k === 3) {
           a.e = 0
           a.ready = t + 40
@@ -83,7 +84,7 @@ export class Fight extends Combat {
       this.commitPlans()
     }
     this.settle()
-    for (const a of this.units) a.history[t] = a.hp
+    for (const a of this.units) a.rememberHealth(t)
   }
 }
 export function simulate(input: Input, trace = false) {

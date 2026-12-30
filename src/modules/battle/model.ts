@@ -223,8 +223,28 @@ export class Unit {
   dead = false
   effects = new Map<string, Effect>()
   mem: Record<string, number> = {}
-  history: number[] = []
-  loss: number[] = []
+  // Helga needs the state 40 ticks ago, plus the current slot.
+  readonly history: number[] = []
+  rememberHealth(t: number) {
+    this.history[t % 41] = this.hp
+  }
+  healthFourSecondsAgo(t: number) {
+    return t <= 40 ? this.max : this.history[(t - 40) % 41] ?? this.max
+  }
+  // Renata counts both endpoints, including damage already resolved this tick.
+  readonly loss: number[] = []
+  beginTick(t: number) {
+    this.loss[t % 51] = 0
+  }
+  recordLoss(t: number, amount: number) {
+    const slot = t % 51
+    this.loss[slot] = (this.loss[slot] ?? 0) + amount
+  }
+  recentLoss(t: number, lookback: 40 | 50) {
+    let total = 0
+    for (let i = Math.max(0, t - lookback); i <= t; i++) total += this.loss[i % 51] ?? 0
+    return total
+  }
   readonly relic?:RelicDefinition
   copies: { id: number; k: number }[] = []
   stats = { damage: 0, healing: 0, absorb: 0, control: 0, alive: 0, firstUlt: 0, ults: 0 }

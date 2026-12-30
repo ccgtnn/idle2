@@ -328,7 +328,7 @@ export class Combat {
     u.hp -= loss
     if (loss > 0) this.cues?.push({ kind: 'hit', from: a, to: u, amount: loss })
     a.stats.damage += loss
-    u.loss[this.t] = (u.loss[this.t] || 0) + loss
+    u.recordLoss(this.t, loss)
     if (loss) {
       const li = party.find((x) => x.id === 69 && !x.mem.save && adjacent(party, x)[0] === u)
       if (li && u.fraction < 0.4) {

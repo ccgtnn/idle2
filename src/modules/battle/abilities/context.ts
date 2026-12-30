@@ -68,7 +68,7 @@ export function context(b: Fight, a: Unit, k: number, en: Unit[], id: number, sc
     area(xs, v)
     if (u.has('orbit')) for (const x of en) if (x.has('orbit') && !xs.includes(x)) hit(x, v * 0.5)
   }
-  const losses = (x: Unit, n: number) => x.loss.slice(Math.max(0, t - n)).reduce((s, v) => s + v, 0)
+  const losses = (x: Unit, n: 40 | 50) => x.recentLoss(t, n)
   const sleep = (d: number, deep = false) => {
     put(a, 'sleep', d)
     m.sleep = t

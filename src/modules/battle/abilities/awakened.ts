@@ -192,6 +192,6 @@ export const awakened = {
         put(en.find((y) => y.slot === x.mem.who) ?? e, 'slow', 30, 0.3)
       }
     } else
-      team.forEach((x) => b.heal(a, x, Math.max(0, Math.min(0.35 * x.max, (x.history[t - 40] ?? x.max) - x.hp))))
+      team.forEach((x) => b.heal(a, x, Math.max(0, Math.min(0.35 * x.max, x.healthFourSecondsAgo(t) - x.hp))))
   },
 } satisfies Record<string, Ability>
