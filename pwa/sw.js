@@ -10,8 +10,11 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  await cache.addAll([entry,...assets].map(url=>new Request(url,{cache:'reload'})))
  // Hashed images are immutable. Reuse the HTTP cache on upgrades.
  await cache.addAll([...images])
- await self.skipWaiting()
-})()))
+ // Let the current release serve its own clients until they close.
+})().catch(async error=>{
+ await caches.delete(version)
+ throw error
+})))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==version)await caches.delete(key)
  await self.clients.claim()
@@ -26,11 +29,6 @@ self.addEventListener('fetch',event=>{
   return
  }
  if(!page&&!assets.includes(url))return
- event.respondWith((async()=>{
-  try{
-   const response=await fetch(req,{cache:'no-cache'})
-   if(response.ok||response.status<500)return response
-  }catch{}
-  return (await caches.match(page?entry:url,{cacheName:version}))||Response.error()
- })())
+ // The shell and icons must belong to the same release as the cached images.
+ event.respondWith(caches.match(page?entry:url,{cacheName:version}).then(hit=>hit||fetch(req)))
 })
