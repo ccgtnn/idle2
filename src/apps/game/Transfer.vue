@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {ref,shallowRef,computed} from 'vue'
-import {includeDescent} from './descent'
+import {includeDescent,restoredGame} from './descent'
 import {pack,unpack} from './archive'
 import {readOriginal} from '../../modules/special/personal'
 import {currentTime} from '../../core/live-clock'
@@ -37,7 +37,7 @@ async function confirm(){
  busy.value=true
  try{
   const db=await openProgress('idle2.game.v2')
-  try{await install(db,readOriginal,empty,pending.value.copy)}
+  try{await install(db,readOriginal,empty,{...pending.value.copy,current:restoredGame(pending.value.copy.current)})}
   finally{db.close()}
   location.reload()
  }catch{

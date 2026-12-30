@@ -6,6 +6,12 @@ import type {Game} from '../progress/settle'
 import {bindRun,dungeonKey,dungeonOperation,projection,type Request} from './dungeon'
 
 const cache=(key:string)=>localFile('idle2.game.dungeon.'+key)
+// The archive can be installed again on a device with a newer board for the same entry.
+// Keep the receipt identity, but never share a writable board with that old profile.
+export function restoredGame(s:Game):Game{
+ if(!s.dungeon?.key)return s
+ return {...s,dungeon:{...s.dungeon,localSlot:crypto.randomUUID()}}
+}
 type Frame={at:number,snapshot:string,abandon:boolean,done:boolean}
 export function readFrame(s:Game,raw:string){
  const frame:Frame=JSON.parse(raw)
@@ -17,7 +23,8 @@ export function readFrame(s:Game,raw:string){
 export function includeDescent(text:string){
  const copy=JSON.parse(text),s:Game=copy.current
  if(!s.dungeon?.key)return text
- const raw=cache(s.dungeon.key).read()??s.dungeon.resume
+ const raw=cache(s.dungeon.localSlot??s.dungeon.key).read()??s.dungeon.resume
+ delete s.dungeon.localSlot
  if(raw){readFrame(s,raw);s.dungeon.resume=raw}
  return JSON.stringify(copy)
 }
@@ -25,7 +32,8 @@ export async function connect(progress:Progress,close:()=>void):Promise<JourneyH
  const current=()=>progress.current.value!
  if(!current()||progress.warning.value)throw Error('Сначала проверьте сохранение игры')
  let key=current().dungeon?.key??''
- let file=cache(key)
+ let slot=current().dungeon?.localSlot??key
+ let file=cache(slot)
  let profile=projection(current(),currentTime())
  async function apply(request:Request,at:number){
   const id=crypto.randomUUID()
@@ -34,7 +42,7 @@ export async function connect(progress:Progress,close:()=>void):Promise<JourneyH
  }
  async function finish(frame:Frame,at:number){
   const result=await apply({kind:'end',key,snapshot:frame.snapshot,abandon:frame.abandon},at)
-  try{localStorage.removeItem('idle2.game.dungeon.'+key)}catch{/* settled key is never reused */}
+  try{localStorage.removeItem('idle2.game.dungeon.'+slot)}catch{/* settled key is never reused */}
   return result
  }
  if(key){
@@ -52,7 +60,8 @@ export async function connect(progress:Progress,close:()=>void):Promise<JourneyH
    if(!probe.write('1'))throw Error('Хранилище занято')
    const result=await apply({kind:'start',hero,floor,fee,modern:true,campaign:true,tree:true},currentTime())
    key=current().dungeon!.key
-   file=cache(key);file.read()
+   slot=key
+   file=cache(slot);file.read()
    return result
   },
   record(next,run,abandon,at){

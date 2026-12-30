@@ -3,7 +3,8 @@ import {afterEach,expect,it,vi} from 'vitest'
 import {progress} from '../src/apps/progress/session'
 import {save} from '../src/modules/special'
 import {pack,unpack} from '../src/apps/game/archive'
-import {connect,includeDescent} from '../src/apps/game/descent'
+import {openProgress,install} from '../src/apps/progress/storage'
+import {connect,includeDescent,restoredGame} from '../src/apps/game/descent'
 import {dungeonKey,dungeonOperation,projection,type Request} from '../src/apps/game/dungeon'
 import {encode,checkpoint,enter,type Profile} from '../src/modules/dungeon/contract'
 import {advance} from '../src/modules/dungeon/battle'
@@ -182,4 +183,35 @@ it('replays house staff, relic and the shared forge and dungeon ore balance toge
   const {copy}=await unpack(await pack(await p.archive()),at)
   expect(copy.current).toMatchObject({house:{staff:['ssr01']},party:{book:{ssr01:{relic:'equipped'}}},wallet:{ore:102},dungeon:{key:''}})
  }finally{p.close()}
+})
+
+it.each([true,false])('isolates restored descent from stale local moves (saved board: %s)',async saved=>{
+ vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(at)
+ const files=new Map<string,string>()
+ vi.stubGlobal('localStorage',{getItem:(k:string)=>files.get(k)??null,setItem:(k:string,v:string)=>files.set(k,v),removeItem:(k:string)=>files.delete(k)})
+ const name='restore-depths-'+saved
+ const p=open(name);await p.load()
+ const host=await connect(p,()=>{})
+ const first=await host.start('solo',1,0)
+ const point=saved?cleared(first):first
+ if(saved)host.record(point,point.run!,false,at)
+ const {copy}=await unpack(await pack(includeDescent(await p.archive())),at)
+ const later=cleared(point)
+ host.record(later,later.run!,false,at)
+ await p.reset()
+ p.close()
+ const db=await openProgress(name)
+ try{await install(db,()=>null,s=>s.revision===0,{...copy,current:restoredGame(copy.current)})}
+ finally{db.close()}
+ const q=open(name);await q.load()
+ try{
+  const loaded=await connect(q,()=>{})
+  expect(loaded.profile.run!.fight.round).toBe(point.run!.fight.round)
+  const next=cleared(loaded.profile)
+  loaded.record(next,next.run!,false,at)
+  expect((await connect(q,()=>{})).profile.run!.fight.round).toBe(next.run!.fight.round)
+  const exported=await unpack(await pack(includeDescent(await q.archive())),at)
+  expect(exported.copy.current.dungeon?.localSlot).toBeUndefined()
+  expect(exported.copy.current.dungeon?.resume).toBeTruthy()
+ }finally{q.close()}
 })
