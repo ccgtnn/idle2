@@ -125,9 +125,11 @@ export function progress({name,read,now,seed,chapter,win}:Options){
   return job
  }
  function summon(source:Source,count:number){
+  const expected=current.value
   const at=Math.floor(now()),id=crypto.randomUUID()
   const job=tail.then(async()=>{
    if(!db||!current.value||closed)throw Error('Сохранение недоступно')
+   if(current.value!==expected)throw Error('Прогресс изменился. Проверьте остаток и гарант перед призывом.')
    const op={id,...stamp(current.value),signature:signature(source,count,at)}
    const outcome=await commit<Game,Recruitment>(db,read,op,s=>recruit(s,source,count,at,s.rates.seed))
    current.value=outcome.state
