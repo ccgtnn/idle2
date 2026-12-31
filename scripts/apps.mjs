@@ -1,3 +1,4 @@
+import {bundleWatch,inlineWatch} from './watch.mjs'
 import {build} from 'vite'
 import {createHash} from 'node:crypto'
 import {bundleCards} from './cards.mjs'
@@ -47,6 +48,8 @@ if(process.argv[1]===import.meta.filename){
  for(const file of mode==='game'?['index','special','diary']:['index'])writeFileSync(out+'/'+file+'.html',html)
  if(mode==='game'){
   const cardImages=new Map()
+  const watch=bundleWatch()
+  writeFileSync(out+'/watch.html',watch)
   writeFileSync(out+'/cards.html',await bundleCards(process.cwd(),cardImages))
   mkdirSync(out+'/assets/cards-art',{recursive:true})
   for(const [name,bytes] of cardImages)writeFileSync(out+'/'+name,bytes)
@@ -59,9 +62,9 @@ if(process.argv[1]===import.meta.filename){
    return 'data:image/webp;base64,'+Buffer.from(bytes).toString('base64')
   })
   if(!images.size||embedded.size!==images.size)throw Error('Incomplete standalone images')
-  writeFileSync(out+'/standalone.html',standalone)
+  writeFileSync(out+'/standalone.html',inlineWatch(standalone,watch))
   cpSync('pwa',out,{recursive:true})
-  const hash=createHash('sha256').update(html).update(readFileSync(out+'/cards.html'))
+  const hash=createHash('sha256').update(html).update(watch).update(readFileSync(out+'/cards.html'))
   for(const file of ['manifest.webmanifest','icon-192.png','icon-512.png','sw.js'])hash.update(readFileSync(out+'/'+file))
   writeFileSync(out+'/sw.js',readFileSync('pwa/sw.js','utf8').replace('__VERSION__',hash.digest('hex')).replace('/*IMAGE_FILES*/',JSON.stringify([...images.keys()]).slice(1,-1)))
  }
