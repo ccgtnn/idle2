@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {ref,shallowRef,computed} from 'vue'
+import {includeDescent,restoredGame} from './descent'
 import {pack,unpack} from './archive'
 import {readOriginal} from '../../modules/special/personal'
 import {currentTime} from '../../core/live-clock'
@@ -16,7 +17,7 @@ function empty(s:Game){
 const available=computed(()=>props.progress.current.value&&empty(props.progress.current.value)&&!props.progress.warning.value)
 async function exportGame(){
  busy.value=true
- try{props.download(await pack(await props.progress.archive()))}
+ try{props.download(await pack(includeDescent(await props.progress.archive())))}
  catch{message.value='Не удалось проверить полную копию'}
  finally{busy.value=false}
 }
@@ -36,7 +37,7 @@ async function confirm(){
  busy.value=true
  try{
   const db=await openProgress('idle2.game.v2')
-  try{await install(db,readOriginal,empty,pending.value.copy)}
+  try{await install(db,readOriginal,empty,{...pending.value.copy,current:restoredGame(pending.value.copy.current)})}
   finally{db.close()}
   location.reload()
  }catch{

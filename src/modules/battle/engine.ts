@@ -8,6 +8,7 @@ export class Fight extends Combat {
     if (this.cues) this.cues.length = 0
     this.t++
     const t = this.t
+    const orders = this.commandsAt?.(t) ?? 0
     for (const a of this.units)
       if (!a.dead) {
         a.stats.alive++
@@ -40,7 +41,7 @@ export class Fight extends Combat {
         const enemies = this.targets(a)
         if (!enemies.length) continue
         const auto =
-          a.side || !this.input.manual || this.input.commands.some((c) => c.tick === t && c.slot === a.slot)
+          a.side || !this.input.manual || (orders & (1 << a.slot))
         const k = a.has('mute')
           ? 0
           : a.e >= 100 && auto && t >= a.ready && !a.has('lock')

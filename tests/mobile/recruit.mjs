@@ -84,6 +84,7 @@ export async function recruitFlow(browser,base){
     await dialog.locator('nav').getByRole('button',{name:'История',exact:true}).click()
    }
    await click('Прокачка')
+   await dialog.locator('article .cost [data-item=xp]').waitFor()
    assert.equal(await dialog.locator('article').count(),1)
    await practice(page)
    await page.reload()

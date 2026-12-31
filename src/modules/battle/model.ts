@@ -1,7 +1,9 @@
+import {battleRelic,relicStars,type RelicDefinition} from '../../core/relics'
 import { combatStats, roles, outfit, type GearBonus } from '../../core/combat-stats'
 export { roles }
 export const version = '06.4'
-export type PickSlot = { id: number; level: number; stars: number; power?: number; health?: number; gear?: GearBonus }
+export const lastTick = 900
+export type PickSlot = { id: number; level: number; stars: number; power?: number; health?: number; gear?: GearBonus; relic?: 1 }
 export type Team = (PickSlot | null)[]
 export type Input = {
   version: string
@@ -164,6 +166,7 @@ export function validate(p: Input) {
           !Number.isInteger(u.id) ||
           !catalog[u.id] ||
           [u.power,u.health].some(v=>v!==undefined && (u.id<70 || !Number.isInteger(v) || v<100 || v>2000)) ||
+          (u.relic!==undefined && (u.relic!==1||!battleRelic(u.id)||u.stars<relicStars)) ||
           (u.gear!==undefined && (u.id>=70 || !Array.isArray(u.gear) || u.gear.length!==4 ||
             ![0,1,2,3].every(i=>Number.isInteger(u.gear![i])&&u.gear![i]>=0&&u.gear![i]<=500))) ||
           !Number.isSafeInteger(u.level) ||
@@ -178,20 +181,27 @@ export function validate(p: Input) {
         seen.add(u.id)
       }
   }
-  const keys = new Set()
-  for (const c of p.commands) {
-    const k = c.tick * 5 + c.slot
-    if (
-      !p.manual ||
-      !Number.isInteger(c.tick) ||
-      c.tick < 1 ||
-      c.tick > 900 ||
-      !Number.isInteger(c.slot) ||
-      !p.teams[0][c.slot] ||
-      keys.has(k)
-    )
-      throw Error('Команда вне боя или повтор')
-    keys.add(k)
+  if (!p.manual) {
+    if (p.commands.length) throw Error('Команда вне боя или повтор')
+    return
+  }
+  // One byte per tick, one bit per allied slot. Live playback only appends orders.
+  const masks = new Uint8Array(lastTick + 1)
+  let indexed = 0
+  function sync() {
+    while (indexed < p.commands.length) {
+      const { tick, slot } = p.commands[indexed]
+      if (!Number.isInteger(tick) || tick < 1 || tick > lastTick ||
+          !Number.isInteger(slot) || slot < 0 || slot >= 5 || !p.teams[0][slot] ||
+          (masks[tick] & (1 << slot))) throw Error('Команда вне боя или повтор')
+      masks[tick] |= 1 << slot
+      indexed++
+    }
+  }
+  sync()
+  return (tick: number) => {
+    sync()
+    return masks[tick]
   }
 }
 export type Effect = { end: number; v: number; from: Unit; bad: boolean }
@@ -215,6 +225,7 @@ export class Unit {
   mem: Record<string, number> = {}
   history: number[] = []
   loss: number[] = []
+  readonly relic?:RelicDefinition
   copies: { id: number; k: number }[] = []
   stats = { damage: 0, healing: 0, absorb: 0, control: 0, alive: 0, firstUlt: 0, ults: 0 }
   constructor(
@@ -224,6 +235,7 @@ export class Unit {
   ) {
     const [name, role, rank] = catalog[p.id]
     this.id = p.id
+    this.relic = p.relic===1?battleRelic(p.id):undefined
     this.name = name
     this.role = role
     const stats = outfit(combatStats(p.id, role, rank, p.level, p.stars),p.gear)

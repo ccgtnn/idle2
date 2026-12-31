@@ -13,11 +13,22 @@ export function eventText(c:Catalog,before:Battle,after:Battle,e:BattleEvent):st
  const name=e.card?c[e.card]?.name??'Карта':'Карта'
  const target=targetName(c,before,e.target)==='существо'?targetName(c,after,e.target):targetName(c,before,e.target)
  switch(e.type){
+  case 'weaken':return name+' · −'+e.amount+' атака'
+  case 'ward':return name+' получает оберег'
+  case 'wardBreak':return target+' · оберег поглотил '+e.amount+' урона'
+  case 'restoreMana':return actor(e.side)+' · восстановлено '+e.amount+' маны'
+  case 'poison':return name+' · яд +'+(e.amount??0)
+  case 'poisonTick':return name+' · срабатывает яд '+(e.amount??0)
+  case 'handBuff':return actor(e.side)+' · усиление '+(e.count??0)+' карт в руке (+'+(e.amount??0)+'/+'+(e.healthGain??0)+')'
+  case 'sacrifice':return actor(e.side)+': жертва — '+name
+  case 'mulligan':return e.amount?'Стартовая рука · заменено '+e.amount:'Стартовая рука оставлена без изменений'
   case 'heroPower':return actor(e.side)+': '+(e.power?heroPowers[e.power].name:'Способность')+' — '+target
   case 'heal':return target+' · +'+(e.amount??0)+' HP'
   case 'heroAttack':return actor(e.side)+' · атака героя — '+target
   case 'weaponBreak':return actor(e.side)+' · оружие разрушено'
-  case 'play':return actor(e.side)+': '+name
+  case 'play':return actor(e.side)+': '+(e.side===1&&e.card&&c[e.card]?.type==='secret'?'Скрытая карта':name)
+  case 'secretArmed':return e.side===0?'Установлен секрет: '+name:'Орден устанавливает секрет'
+  case 'secretReveal':return 'Секрет '+(e.side===0?'игрока':'ордена')+' раскрыт: '+name
   case 'attack':return name+' атакует — '+target
   case 'damage':return target+' · −'+((e.amount??0)-(e.absorbed??0))+' HP'+(e.absorbed?' · броня −'+e.absorbed:'')
   case 'freeze':return name+' заморожен'
@@ -25,11 +36,13 @@ export function eventText(c:Catalog,before:Battle,after:Battle,e:BattleEvent):st
   case 'death':return name+' погибает'
   case 'draw':return e.side===0?'В руке: '+name:'Орден берёт карту'
   case 'turn':return e.side===0?'Ваш ход':'Ход ордена'
+  case 'move':return name+' · перемещение в ряд '+(e.target?.kind==='unit'?Math.floor(e.target.slot/4)+1:'')
   case 'bounce':return name+' возвращается в руку'
   case 'buff':return (e.card?name:target)+' · '+(e.amount?'+'+e.amount+' атака':'')+(e.healthGain?(e.amount?' · ':'')+'+'+e.healthGain+' HP':'')
   case 'armorLoss':return target+' · броня разрушена (−'+e.amount+')'
   case 'armor':return target+' · +'+e.amount+' брони'
   case 'copy':return e.side===0?'Скопировано в руку: '+name:'Орден копирует карту'
+  case 'weaponBuff':return name+' · +'+(e.amount??0)+' атака / +'+(e.durabilityGain??0)+' прочность'
   case 'equip':return actor(e.side)+': экипировано «'+name+'»'
   case 'mana':return actor(e.side)+' · +'+e.amount+' к максимуму маны'
   case 'extraAttack':return name+' получает ещё одну атаку'

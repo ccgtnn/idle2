@@ -9,18 +9,22 @@
     "test": "vitest run",
     "build": "vue-tsc --noEmit && npm run build:sandboxes && npm run build:game && npm run build:lab",
     "verify": "node scripts/check.mjs && npm test && npm run build && node scripts/isolation.mjs",
-    "mobile": "node scripts/browser.mjs && node tests/mobile/fellaria.mjs",
+    "mobile": "node scripts/browser.mjs && node tests/mobile/fellaria.mjs && node tests/mobile/dungeon-payout.mjs",
     "build:game": "node scripts/apps.mjs game",
     "build:lab": "node scripts/apps.mjs lab",
+    "build:dungeon": "node scripts/inline.mjs dungeon",
     "build:sandboxes": "vite build && node scripts/inline.mjs",
     "game": "npm run build:game && vite preview --outDir dist --host 127.0.0.1 --port 4180 --strictPort",
-    "lab": "npm run build:lab && vite preview --outDir dist-lab --host 127.0.0.1 --port 4181 --strictPort"
+    "lab": "npm run build:lab && vite preview --outDir dist-lab --host 127.0.0.1 --port 4181 --strictPort",
+    "cards:balance": "node scripts/cards-balance.mjs",
+    "cards:study": "node scripts/cards-study.mjs"
   },
   "dependencies": {
     "vue": "^3.5.48"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.1.2",
+    "esbuild": "0.28.2",
     "fake-indexeddb": "^6.2.9",
     "playwright-core": "^1.66.1",
     "typescript": "^5.9.3",

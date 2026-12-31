@@ -34,6 +34,11 @@ async function check(base,m){
  const exercise=await import('../tests/mobile/'+m+'.mjs')
  await exercise.default({click,see,page})
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),360)
+ if(m==='cards'){
+  const art=requests.filter(path=>path.endsWith('.webp'))
+  assert(art.length>0,'Card art must load from separate hosted assets')
+  assert(art.every(path=>path.startsWith('assets/cards-art/')),'Card art must remain in the card module namespace')
+ }
  for(const other of names.filter(name=>name!==m))
  for(const path of requests){
   assert(!path.includes(other),path)
@@ -79,6 +84,8 @@ try{
   const root=mkdtempSync(resolve('node_modules','test-idle-'))
   try{
    copyFileSync(m+'.html',root+'/'+m+'.html')
+   if(m==='dungeon')for(const path of ['art/dungeon','art/ssr/huntresses/raina.webp','art/ssr/researchers/celestia.webp'])
+    cpSync(path,root+'/'+path,{recursive:true})
    for(const path of ['core','modules/'+m,'style.css'])cpSync('src/'+path,root+'/src/'+path,{recursive:true})
    if(m==='heroes'||m==='summon'||m==='battle')cpSync('art',root+'/art',{recursive:true})
    if(m==='cards'){cpSync('art/cards',root+'/art/cards',{recursive:true});cpSync('src/apps/cards',root+'/src/apps/cards',{recursive:true})}

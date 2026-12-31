@@ -2,6 +2,7 @@ import {bake,burst,ease,glow,type Point,type Scene} from './light'
 import {paintSpell,freeze} from './spells'
 import {depart,impact,label,mana,strike,strikePose,summon,healLight} from './impact'
 import {heroFracture,heroVictory} from './finale'
+import {secretArmed,secretReveal} from './secret'
 import type {Cue,Plan} from './plan'
 
 export interface Anchors {
@@ -43,6 +44,8 @@ function paintCue(s:Scene,c:Cue,run:Run,age:number){
    heroFracture(s,pose?{x:p.x+pose.x,y:p.y+pose.y,r:p.r*pose.scale}:p,t,run.anchors.images.get('hero:'+c.at));break
   }
   case 'heroVictory':heroVictory(s,p,t);break
+  case 'secretArmed':secretArmed(s,p,t);break
+  case 'secretReveal':secretReveal(s,p,t,c.name??'Секрет',run.anchors.images.get('secret:'+c.card),c.at==='hero-1'?1:-1);break
   case 'summon':{
    const img=run.anchors.images.get('summon:'+c.at)
    if(age<run.plan.commit&&img)reveal(s,p,t,img)
@@ -50,7 +53,9 @@ function paintCue(s:Scene,c:Cue,run:Run,age:number){
   }
   case 'impact':impact(s,p,t,c);label(s,p,t,c);break
   case 'heal':healLight(s,p,t,c);break
+  case 'wardBreak':glow(s,'gold',p.x,p.y,p.r*1.75,Math.sin(Math.PI*t));burst(s,p,t,'gold','shard',18);break
   case 'weaponBreak':burst(s,p,t,'steel','shard',18);break
+  case 'poison':glow(s,'grove',p.x,p.y,p.r*1.65,Math.sin(Math.PI*t));burst(s,p,t,'grove','dust',13);break
   case 'freeze':freeze(s,p,t);break
   case 'thaw':burst(s,p,t,'ice','thaw',23);break
   case 'death':

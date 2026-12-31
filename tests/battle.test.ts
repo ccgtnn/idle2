@@ -13,6 +13,7 @@ import {
   catalog,
 } from '../src/modules/battle'
 import { cast } from '../src/modules/battle/skills'
+import { castIds, pool } from '../src/core/cast'
 import { kits } from '../src/modules/heroes/kits'
 const duel = (a: number[], b = [70]) => new Fight({ ...setup(), teams: [example(a), example(b)] }, true)
 test('valid slots and growth', () => {
@@ -37,6 +38,12 @@ test('seed and replay at variable playback speeds, manual wait and command', () 
   expect(replay.log).toEqual(f.log)
   expect(replay.stats.find((x) => !x.side && x.slot === ready.slot)?.firstUlt).toBe(146)
   expect(series(p, 2)).toEqual(series(p, 2))
+})
+test('numeric replay IDs match the permanent hero keys and enemy order', () => {
+  expect(catalog.map(([name]) => name)).toEqual([
+    ...castIds.map(id => pool[id].name),
+    'Панцирник', 'Скакун', 'Споровик', 'Ремонтник', 'Страж шлюза',
+  ])
 })
 test('all album identities and actual actions in 5v5, no invalid totals', () => {
   expect(

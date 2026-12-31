@@ -3,6 +3,7 @@ import Expedition from './expedition/Expedition.vue'
 import ForestDefense from './defense/ForestDefense.vue'
 import Notifications from './Notifications.vue'
 import Reset from './Reset.vue'
+import DungeonDoor from "./DungeonDoor.vue"
 import Install from './Install.vue'
 import {ref,computed,onUnmounted} from 'vue'
 import {terminal,backpack} from '../art'
@@ -61,6 +62,7 @@ function go(n:string){
  <header><button id="profile" @click="go('Настройки')" aria-label="Настройки профиля"><span class="portrait" aria-hidden="true"></span><small>Ур. 1</small></button>
  <div id="funds"><button v-for="k of resources" :key="k" :aria-label="catalog[k][0]+' '+(wallet?.[k]??0)" @click="emit('stock',k)"><i :style="icon(k)"/>{{wallet?compact(wallet[k]??0):'—'}}</button></div></header>
  <aside id="tools"><button v-for="[src,n] of tools" :key="n" @click="go(n)"><img :src="src" alt="">{{n}}<b v-if="n==='Уведомления'&&progress.current.value&&!progress.current.value.starterClaimed" class="unread" aria-hidden="true">1</b></button></aside>
+ <p v-if="!progress.current.value && progress.warning.value" class="load-warning" role="alert">{{progress.warning.value}}</p>
  <button id="talk" v-if="progress.current.value" aria-label="Поговорить с Селестией" @click="talking=true">
   <img :src="portrait('cel')??cel" style="object-position:50% 0" alt=""><span>Селестия</span>
  </button>
@@ -73,16 +75,15 @@ function go(n:string){
  </div>
  <button id="eye" @click="visible=!visible" :aria-label="visible?'Скрыть интерфейс':'Показать интерфейс'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12 Q12 -2 22 12 Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
  <section id="sheet" v-if="page && page!=='Поход'">
- <template v-if="page==='Окрестности'"><img class="art" src="./forest.webp" alt="Лес Фелларии"><ForestDefense :progress="progress"/><button class="back" @click="page=''" aria-label="Назад">←</button></template>
+ <template v-if="page==='Окрестности'"><img class="art" src="./forest.webp" alt="Лес Фелларии"><DungeonDoor :progress="progress"/><ForestDefense :progress="progress"/><a v-if="progress.current.value" class="cards-entry" :href="cardsLink"><span>Хроники Скверны</span><small>Карточная игра ›</small></a><button class="back" @click="page=''" aria-label="Назад">←</button></template>
  <template v-else>
  <div class="bar"><button aria-label="Назад" @click="page=buildings.some(a=>a[1]===page)?'Поселение':''">‹</button>{{page}}</div>
  <div id="content">
- <template v-if="page==='Поселение'"><button class="line" v-for="[src,n] of buildings" :key="n" @click="go(n)"><img :src="src" alt="">{{n}}<small v-if="n==='Кузница'">{{progress.current.value?.forge?'Ур. '+progress.current.value.forge.level:'Открыть'}}</small><small v-if="n===buildings[0][1]">{{progress.current.value?.house?'Ур. '+progress.current.value.house.level:'Построить'}}</small></button></template>
+ <template v-if="page==='Поселение'"><button class="line" v-for="[src,n] of buildings" :key="n" @click="go(n)"><img :src="src" alt="">{{n}}<small v-if="n==='Кузница'">{{progress.current.value?.forge?'Ур. '+progress.current.value.forge.level:'Открыть'}}</small><small v-if="n===buildings[0][1]">{{progress.current.value?.house?'Ур. '+progress.current.value.house.level+' · SSR '+(progress.current.value.house.staff?.length??0)+'/'+progress.current.value.house.level:'Построить'}}</small></button></template>
  <Forge v-else-if="page==='Кузница'" :progress="progress" :now="now"/>
  <Notifications v-else-if="page==='Уведомления'" :progress="progress" @altar="emit('crew','Алтарь')"/>
  <House v-else-if="page===buildings[0][1]" :progress="progress" :now="now" :image="house" :away="away"/>
  <template v-else><p>{{notes[page]}}</p>
- <a v-if="page==='Таверна'" class="line" :href="cardsLink"><img :src="tavern" alt="">Хроники Скверны <small>Карты</small></a>
  <Install v-if="page==='Настройки'"/>
  <button v-if="page==='Настройки'" @click="emit('stock')">Запасы и архив</button>
  <Reset v-if="page==='Настройки'" :progress="progress"/>

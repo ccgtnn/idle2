@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {usePurchaseGuard} from './purchase-guard'
 import {computed,ref} from 'vue'
 import {slots,statNames,tiers,bonus,gearName,roster,worn,levelCap,unlock,nextExtra,primary,gearSetIds,gearSets,setProgress,equipped,type GearSet,type Id,type Gear} from '../../modules/heroes'
 import {costText,canPay,improvePrice,promotePrice,reforgePrice,type SmithAction} from './forge'
@@ -10,6 +11,10 @@ import {portrait} from './album'
 import type {Progress} from './session'
 import GearIcon from './GearIcon.vue'
 import GearSetCard from './GearSetCard.vue'
+import PersonalRelic from './PersonalRelic.vue'
+import type {RelicAction} from '../../core/relics'
+const relicMessage=ref('')
+const {cooling,purchased}=usePurchaseGuard()
 const props=defineProps<{progress:Progress,hero:Id}>()
 const game=props.progress.current
 const items=computed(()=>game.value?.forge?.items??[])
@@ -44,11 +49,22 @@ const label=(x:Gear)=>statNames[primary[x.slot]]+' +'+bonus(x)[primary[x.slot]]/
 const wallet=computed(()=>game.value?.wallet??{})
 const canImprove=computed(()=>item.value&&item.value.level<levelCap(item.value.tier))
 const change=(n:number)=>{slot.value=n;pick.value=undefined;message.value=''}
-async function act(action:SmithAction){
+async function relicAct(kind:RelicAction){
  if(busy.value)return
  busy.value=true;emit('busy',true)
  try{
+  await props.progress.relic(props.hero,kind)
+  relicMessage.value=({awaken:'Артефакт пробуждён и надет',equip:'Артефакт надет',remove:'Артефакт снят'})[kind]
+ }catch(e){relicMessage.value=(e as Error).message}
+ finally{busy.value=false;emit('busy',false)}
+}
+async function act(action:SmithAction){
+ const paid=action.kind==='improve'||action.kind==='promote'||action.kind==='reforge'
+ if(busy.value||(paid&&cooling.value))return
+ busy.value=true;emit('busy',true)
+ try{
   const result=await props.progress.smithing(action)
+  if(paid)purchased()
   message.value=result.title
   if(action.kind==='best'){
    pick.value=undefined
@@ -79,6 +95,7 @@ async function act(action:SmithAction){
    </button>
   </div>
   <HeroStats v-if="game" :hero="hero" :game="game"/>
+  <PersonalRelic :hero="hero" :unit="game?.party?.book[hero]" :busy="busy" :message="relicMessage" @action="relicAct"/>
   <section v-if="wornSets.length" class="worn-sets" aria-label="Активные комплекты">
    <GearSetCard v-for="s in wornSets" :key="s.id" :id="s.id" :count="s.count"/>
   </section>
@@ -112,16 +129,16 @@ async function act(action:SmithAction){
     </div>
     <button class="gold" :disabled="busy" v-if="!item.owner" @click="act({kind:'equip',id:item.id,hero})">{{current(slot)?'Заменить':'Надеть'}}</button>
     <button v-else :disabled="busy" @click="act({kind:'remove',id:item.id})">Снять</button>
-    <button v-if="canImprove" :disabled="busy||!canPay(wallet,improvePrice(item))" @click="act({kind:'improve',id:item.id})">
+    <button v-if="canImprove" :disabled="busy||cooling||!canPay(wallet,improvePrice(item))" @click="act({kind:'improve',id:item.id})">
      Улучшить · {{label({...item,level:item.level+1})}}<small>{{costText(improvePrice(item))}}</small>
     </button>
     <template v-else-if="item.tier+1<tiers.length">
      <small v-if="(game?.forge?.level??0)<unlock[item.tier+1]">Для повышения редкости нужна кузница ур. {{unlock[item.tier+1]}}</small>
-     <button v-else :disabled="busy||!canPay(wallet,promotePrice(item))" @click="act({kind:'promote',id:item.id})">
+     <button v-else :disabled="busy||cooling||!canPay(wallet,promotePrice(item))" @click="act({kind:'promote',id:item.id})">
       Повысить · {{tiers[item.tier+1]}}<small>{{costText(promotePrice(item))}}</small>
      </button>
     </template>
-    <button v-if="item.tier" :disabled="busy||!canPay(wallet,reforgePrice)" @click="act({kind:'reforge',id:item.id})">
+    <button v-if="item.tier" :disabled="busy||cooling||!canPay(wallet,reforgePrice)" @click="act({kind:'reforge',id:item.id})">
      Перековать · {{statNames[nextExtra(slot,item.extra)]}}<small>{{costText(reforgePrice)}}</small>
     </button>
    </div>

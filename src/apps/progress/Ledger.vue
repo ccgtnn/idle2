@@ -1,40 +1,63 @@
 <script setup lang="ts">
-import {ref,computed,shallowRef,watch} from 'vue'
+import {ref,shallowRef,watch} from 'vue'
 import {calendarDate,clock} from '../../core/time'
 import {catalog,owned,type Item} from '../../modules/inventory/wallet'
 import type {Progress} from './session'
 import type {Entry} from './history'
+import type {Position} from './ledger-page'
 import Loot from './Loot.vue'
 const props=defineProps<{progress:Progress,item?:Item,altar?:boolean}>()
-const filter=ref(props.item),source=ref('Все'),limit=ref(15)
-const rows=shallowRef<Entry[]>([]),message=ref('')
-const visible=computed(()=>rows.value.filter(r=>(source.value==='Все'?(!props.altar||r.source==='Алтарь'||r.source==='Прокачка'||r.source==='Кузница'):source.value===r.source)&&
- (!filter.value||r.amounts[filter.value]||r.cost?.[filter.value])))
-watch(()=>props.progress.current.value?.revision,async(_,__,cleanup)=>{
- let active=true
- cleanup(()=>{active=false})
- message.value='Загружаем историю…'
+const filter=ref(props.item),source=ref<Entry['source']|'Все'>('Все')
+const rows=shallowRef<Entry[]>([]),next=shallowRef<Position>()
+const busy=ref(false),error=ref('')
+let controller:AbortController
+
+async function load(signal:AbortSignal,from?:Position){
+ busy.value=true
+ error.value=''
  try{
-  const list=await props.progress.history()
-  if(active){rows.value=list;message.value=''}
- }catch(e){if(active)message.value=e instanceof Error?e.message:'История недоступна'}
+  const page=await props.progress.historyPage({
+   source:source.value,altar:props.altar,item:filter.value,from,signal,
+  })
+  if(signal.aborted)return
+  rows.value=from?[...rows.value,...page.rows]:page.rows
+  next.value=page.next
+ }catch(e){
+  if(!signal.aborted)error.value=e instanceof Error?e.message:'История недоступна'
+ }finally{
+  if(!signal.aborted)busy.value=false
+ }
+}
+function more(){
+ if(!busy.value&&next.value)void load(controller.signal,next.value)
+}
+const allSources=['Все','Дом','Подземелье','Pip-Boy','Поход','Алтарь','Прокачка','Кузница'] as const
+const heroSources=['Все','Алтарь','Прокачка','Кузница'] as const
+watch([()=>props.progress.current.value,source,filter,()=>props.altar],(_,__,cleanup)=>{
+ const request=new AbortController()
+ controller=request
+ cleanup(()=>request.abort())
+ rows.value=[]
+ next.value=undefined
+ void load(request.signal)
 },{immediate:true})
 </script>
 <template>
  <div class="sources">
-  <button v-for="s in (altar?['Все','Алтарь','Прокачка','Кузница']:['Все','Дом','Pip-Boy','Поход','Алтарь','Прокачка','Кузница'])" :key="s" :aria-pressed="source===s" @click="source=s;limit=15">{{s}}</button>
+  <button v-for="s in (altar?heroSources:allSources)" :key="s" :aria-pressed="source===s" @click="source=s">{{s}}</button>
  </div>
  <button v-if="filter" class="tag" @click="filter=undefined">{{catalog[filter][0]}} ×</button>
- <p v-if="message">{{message}}</p>
- <p class="gilt" v-else-if="!visible.length">Пока нет операций.</p>
+ <p v-if="error" role="alert">{{error}}</p>
+ <p v-if="!busy&&!error&&!rows.length" class="gilt">Пока нет операций.</p>
  <template v-else>
-  <article class="gilt" v-for="r of visible.slice(0,limit)" :key="r.key">
+  <article class="gilt" v-for="r of rows" :key="r.key">
    <strong>{{r.title}}</strong>
    <p>{{calendarDate(r.at)}} · {{clock(r.at)}} Екб · {{r.info}}</p>
    <Loot v-if="owned(r.amounts).length" :items="r.amounts"/>
    <div class="cost" v-if="r.cost&&owned(r.cost).length">Потрачено<Loot :items="r.cost" debit/></div>
   </article>
-  <button v-if="visible.length>limit" @click="limit+=15">Показать ещё</button>
+  <p v-if="busy" role="status">Загружаем историю…</p>
+  <button v-else-if="next" @click="more">Показать ещё</button>
  </template>
 </template>
 <style scoped>

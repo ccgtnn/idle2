@@ -20,18 +20,20 @@ function combatTargets(c:Catalog,b:Battle,side:Side,heroRestricted=false):Target
 }
 export function heroAttackTargets(c:Catalog,b:Battle,side:Side):Target[]{
  const f=b.sides[side]
- if(b.winner!==null||b.active!==side||f.heroAttacked||!f.weapon||!validWeapon(f.weapon))return []
+ if(b.opening||b.winner!==null||b.active!==side||f.heroAttacked||!f.weapon||!validWeapon(f.weapon))return []
  return combatTargets(c,b,side)
 }
 export function heroPowerTargets(b:Battle,side:Side):Target[]{
  const f=b.sides[side],p=heroPowers[f.power]
- if(b.winner!==null||b.active!==side||f.powerUsed||f.mana<p.cost)return []
- const recipient=p.kind==='damage'?other(side):side
- return [...unitTargets(b,recipient),{kind:'hero',side:recipient}]
+ if(b.opening||b.winner!==null||b.active!==side||f.powerUsed||f.mana<p.cost)return []
+ if(p.requiresSpace&&vacant(b,side)===undefined)return []
+ if(p.aim==='self')return [{kind:'hero',side}]
+ if(p.aim==='enemyHero')return [{kind:'hero',side:other(side)}]
+ return aims(b,side,p.aim)
 }
 export function attackTargets(c:Catalog,b:Battle,side:Side,slot:Slot):Target[]{
  const f=b.sides[side],u=f.board[slot]
- if(b.winner!==null||b.active!==side||!u||!u.canAttack||u.frozenUntil!==0||u.attack+u.tempAttack<=0)return []
+ if(b.opening||b.winner!==null||b.active!==side||!u||!u.canAttack||u.frozenUntil!==0||u.attack+u.tempAttack<=0)return []
  return combatTargets(c,b,side,u.heroRestricted)
 }
 export const vacant=(b:Battle,side:Side)=>slots.find(slot=>!b.sides[side].board[slot])

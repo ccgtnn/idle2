@@ -32,6 +32,7 @@ export function check(root='src'){
     if(!pure&&a==='modules'&&target!=='modules/'+m+'/index.ts'){
      const allowed=(file.startsWith('apps/game/')&&target==='modules/battle/Player.vue')||
       (file.startsWith('apps/cards/')&&target==='modules/cards/start.ts')||
+     (file.startsWith('apps/game/')&&['modules/dungeon/Screen.vue','modules/dungeon/contract.ts'].includes(target))||
       target==='modules/summon/art.ts'||target==='modules/special/ui.ts'||
       target==='modules/inventory/wallet.ts'||target==='modules/economy/earned.ts'||target==='modules/economy/production.ts'||
       (file.startsWith('apps/game/')&&target==='modules/special/personal.ts')||

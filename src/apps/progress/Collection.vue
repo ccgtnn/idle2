@@ -4,12 +4,14 @@ import {heroes,pool,type Hero} from '../../modules/summon'
 import {starLabel,starColor} from '../../modules/heroes'
 import {portrait,factions} from './album'
 import Album from './Album.vue'
+import StoryAtlas from '../atlas/StoryAtlas.vue'
 import type {Game} from './settle'
 const props=defineProps<{game:Game}>()
 const emit=defineEmits<{altar:[],inspect:[id:Hero,cards:Hero[]]}>()
 const book=computed(()=>props.game.party?.book)
 const owned=computed(()=>heroes.filter(h=>book.value?.[h]))
 const filter=ref('Все'),query=ref('')
+const emptyBook=computed(()=>filter.value==='Мои'&&!owned.value.length&&!query.value.trim())
 const cards=computed(()=>{
  const q=query.value.trim().toLocaleLowerCase('ru')
  return [...owned.value,...heroes.filter(id=>!book.value?.[id])].filter(id=>{
@@ -23,6 +25,7 @@ const cards=computed(()=>{
  <div class="lineup">
   <div class="count"><strong>Коллекция · {{owned.length}} / {{heroes.length}}</strong><span>Осколки · {{game.wallet.shard??0}}</span></div>
   <Album :book="book"/>
+  <StoryAtlas/>
   <div class="filters">
    <input type="search" placeholder="Имя героини" aria-label="Найти героиню" v-model="query">
    <select v-model="filter" aria-label="Фильтр коллекции">
@@ -30,8 +33,8 @@ const cards=computed(()=>{
    </select>
   </div>
   <div v-if="!cards.length" class="empty">
-   <p>{{filter==='Мои'&&!owned.length?'В коллекции пока нет героинь':'Нет подходящих героинь'}}</p>
-   <button v-if="!owned.length" @click="emit('altar')">К алтарю ›</button>
+   <p>{{emptyBook?'В коллекции пока нет героинь':'Нет подходящих героинь'}}</p>
+   <button v-if="emptyBook" @click="emit('altar')">К алтарю ›</button>
    <button v-else @click="filter='Все';query=''">Сбросить фильтры</button>
   </div>
   <div v-else class="cards">

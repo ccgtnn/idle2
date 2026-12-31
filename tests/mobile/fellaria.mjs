@@ -1,10 +1,19 @@
+import {cardsIntegration} from './cards-integration.mjs'
+import {blockedUpgrade} from './blocked-upgrade.mjs'
+import {ledgerPages} from './ledger.mjs'
+import {atlasFlow} from './atlas.mjs'
+import {relicFlow} from './relic.mjs'
 import {forgeFlow,forgeLab} from './forge.mjs'
+import {salvagePages} from "./salvage.mjs"
 import {chaptersFlow} from './chapters.mjs'
 import {starterFlow} from './starter.mjs'
+import {depths} from "./depths.mjs"
 import {albumFlow} from './album.mjs'
+import {pwaUpdate} from "./pwa-update.mjs"
 import {meetingFlow} from './meeting.mjs'
 import {recruitFlow} from './recruit.mjs'
 import {transfer} from './transfer.mjs'
+import {diaryReplay} from './diary-replay.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {preview} from 'vite'
@@ -18,14 +27,42 @@ try{
  for(const [port,outDir] of [[4180,'dist'],[4181,'dist-lab']]){
   servers.push(await preview({configFile:false,build:{outDir},preview:{host:'127.0.0.1',strictPort:true,port}}))
  }
+ const demo=await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true})
+ demo.setDefaultTimeout(6000)
+ await demo.goto(sandbox)
+ await demo.getByRole('button',{name:'Дом',exact:true}).click()
+ await demo.getByText('Примерка назначений · без сохранения').click()
+ const previewHouse=demo.locator('details.preview')
+ const assign=async name=>{
+  const picker=previewHouse.locator('details')
+  if(!await picker.evaluate(d=>d.open))await picker.locator('summary').click()
+  await picker.getByRole('button',{name:'Назначить · '+name}).click()
+ }
+ await assign('Селестия')
+ await previewHouse.getByText('За час · 144 золота и 12 древесины').waitFor()
+ await previewHouse.getByRole('button',{name:'Дом 2'}).click()
+ await assign('Райна')
+ await assign('Селестия')
+ await previewHouse.getByText('За час · 210 золота и 17,5 древесины').waitFor()
+ await previewHouse.getByRole('button',{name:'Освободить · Райна'}).click()
+ await previewHouse.getByText('За час · 180 золота и 15 древесины').waitFor()
+ assert.ok(await previewHouse.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+ await demo.close()
+ await cardsIntegration(browser,base)
  await transfer(browser,base)
+ await diaryReplay(browser,base)
  await starterFlow(browser,base)
  await forgeFlow(browser,base)
+ await relicFlow(browser,base)
  await forgeLab(browser,sandbox)
+ await salvagePages(browser,base)
  await chaptersFlow(browser,base)
  await recruitFlow(browser,base)
+ await depths(browser,base)
  await meetingFlow(browser,base)
  await albumFlow(browser,base)
+ await pwaUpdate(browser)
+ await atlasFlow(browser,base)
  const town=await browser.newPage({viewport:{width:360,height:604},isMobile:true,hasTouch:true})
  town.setDefaultTimeout(6000)
  await town.addInitScript(()=>{
@@ -108,6 +145,8 @@ try{
  }))
  assert.equal(widths.length,4)
  for(const [w,c,h,d] of widths)assert.ok(w<=c+1&&h<=d+1,JSON.stringify(widths))
+ await ledgerPages(town)
+ await blockedUpgrade(browser,base)
  await town.close()
  const context=await browser.newContext({isMobile:true,hasTouch:true})
  const page=await context.newPage()

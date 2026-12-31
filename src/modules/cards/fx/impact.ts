@@ -75,9 +75,9 @@ export function impact(s:Scene,p:Point,t:number,c:Cue){
 }
 export function label(s:Scene,p:Point,t:number,c:Cue){
  const {g}=s
- const armor=c.armor??0,hp=c.amount??0,healthGain=c.healthGain??0
+ const armor=c.armor??0,hp=c.amount??0,healthGain=c.healthGain??0,durability=c.durabilityGain??0
  const gain=c.kind==='buff'||c.kind==='mana'||c.kind==='heal'
- if((!hp&&!armor&&!healthGain)||t<.04||t>=1)return
+ if((!hp&&!armor&&!healthGain&&!durability)||t<.04||t>=1)return
  const lift=p.r*(.15+.73*t*t),size=clamp(t*5)*1.26-.26*ease((t-.2)/.23)
  const radius=Math.min(26,p.r*.81)
  g.save();g.translate(p.x,p.y-lift);g.scale(size,size)
@@ -88,7 +88,8 @@ export function label(s:Scene,p:Point,t:number,c:Cue){
   g.fillStyle=ink;g.fillText(text,0,y)
  }
  if(armor)draw('⛨ '+(gain?'+':'−')+armor,hp||healthGain?-radius*.56:0,'#9feaff')
- if(hp||healthGain)draw(healthGain?(hp?'+'+hp+'/+'+healthGain:'+'+healthGain+' HP'):(gain?'+':'−')+hp,armor?radius*.56:0,gain?'#c7ff91':'#fff1cb')
+ if(durability){g.font='bold '+radius*.76+'px Georgia,serif';draw(hp?'+'+hp+'/+'+durability:'+'+durability+' прочн.',0,'#ffe0a0')}
+ else if(hp||healthGain)draw(healthGain?(hp?'+'+hp+'/+'+healthGain:'+'+healthGain+' HP'):(hp<0?'−'+Math.abs(hp):(gain?'+':'−')+hp),armor?radius*.56:0,hp<0?'#e4bcff':gain?'#c7ff91':'#fff1cb')
  g.restore()
 }
 export function depart(s:Scene,p:Point,t:number,c:Cue,image?:HTMLImageElement,to?:Point){

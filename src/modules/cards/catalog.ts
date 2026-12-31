@@ -1,9 +1,24 @@
-import {pool} from '../../core/cast'
-import {heroSetCards} from './hero-sets'
+import {v30Cards} from './hero-sets-v30'
+import {v29Cards} from './hero-sets-v29'
+import {v28Cards} from './hero-sets-v28'
+import {v27Cards} from './hero-sets-v27'
+import {v26Cards} from './hero-sets-v26'
+import {v25Cards} from './hero-sets-v25'
+import {v24Cards} from './hero-sets-v24'
+import {v23Cards} from './hero-sets-v23'
+import {v22Cards} from './hero-sets-v22'
+import {v21Cards} from './hero-sets-v21'
+import {v20Cards} from './hero-sets-v20'
+import {v17Cards,v17Tokens} from './hero-sets-v17'
+import {v16Cards,v16Tokens} from './hero-sets-v16'
+import {v15Cards,v15Tokens} from './hero-sets-v15'
+import {earlyCards,earlyTokens} from './early-sets'
+import {orderCards} from './order-cards'
+import {legend} from './card-builders'
+import {v12Legends,v12Cards,v12Tokens} from './hero-sets-v12'
+import {v08Legends,v08Cards,v08Tokens} from './hero-sets-v08'
+import {heroSetCards,mokkaSecrets} from './hero-sets'
 import type {Card,Catalog,UnitCard,SpellCard} from './model'
-const legend=(hero:NonNullable<Card['hero']>,card:Omit<UnitCard,'id'|'name'|'art'|'rarity'|'type'|'hero'|'unlockAt'>):UnitCard=>({
- id:hero,name:pool[hero].name,art:hero,rarity:'legendary',type:'unit',hero,unlockAt:0,...card
-})
 const iceUnit=(id:string,name:string,unlockAt:number,card:Omit<UnitCard,'id'|'name'|'art'|'rarity'|'type'|'hero'|'unlockAt'|'school'>):UnitCard=>({
  id,name,art:id,type:'unit',rarity:'rare',hero:'ssr46',unlockAt,school:'ice',...card
 })
@@ -27,11 +42,42 @@ export const cards:readonly Card[]=[
  legend('ssr35',{mana:7,attack:4,health:6,school:'ice',text:'При выходе замораживает всех вражеских существ. В конце вашего хода наносит 2 урона замороженным врагам.',abilities:[{on:'deploy',effect:{kind:'damageGroup',scope:'enemyUnits',amount:0,freeze:true}},{on:'turnEnd',effect:{kind:'damageGroup',scope:'enemyUnits',amount:2,frozenOnly:true}}]}),
  legend('ssr48',{mana:7,attack:5,health:6,school:'fire',text:'При выходе: разрушает броню всех существ врага и наносит им 2 урона. После вашего огненного заклинания: 2 урона случайному существу врага.',abilities:[{on:'deploy',effect:{kind:'stripArmor',scope:'enemyUnits'}},{on:'deploy',effect:{kind:'damageGroup',scope:'enemyUnits',amount:2}},{on:'spellPlayed',school:'fire',effect:{kind:'randomDamage',amount:2}}]}),
  legend('ssr38',{mana:7,attack:4,health:5,school:'arcane',text:'При выходе копирует до двух карт из руки врага. После розыгрыша вами копии: +1/+1 и добор карты.',abilities:[{on:'deploy',effect:{kind:'copyCard',from:'enemyHand',count:2}},{on:'copiedPlayed',effect:{kind:'buffStats',scope:'source',attack:1,health:1}},{on:'copiedPlayed',effect:{kind:'draw',count:1}}]}),
+ legend('ssr42',{mana:6,attack:4,health:6,school:'shadow',tribe:'cultist',text:'Культист. При выходе призывает двух культистов 1/1. В конце хода наносит герою врага 1 урон за каждого погибшего союзного культиста (до 4).',abilities:[{on:'deploy',effect:{kind:'summon',card:'cultist-echo',count:2}},{on:'turnEnd',effect:{kind:'cultistDamage',scope:'hero',base:0,step:1,cap:4}}]}),
+ legend('ssr34',{mana:6,attack:4,health:5,school:'nature',text:'При выходе устанавливает до двух разных случайных секретов Мокки. После срабатывания вашего секрета получает +1/+1.',abilities:[{on:'deploy',effect:{kind:'armSecrets',cards:mokkaSecrets,count:2}},{on:'secretRevealed',effect:{kind:'buffStats',scope:'source',attack:1,health:1}}]}),
+ legend('ssr26',{mana:7,attack:4,health:7,school:'nature',text:'При выходе лечит вашего героя на 4. Если исходная колода без повторов — ещё на 8 и даёт 4 брони.',abilities:[{on:'deploy',effect:{kind:'heal',hero:true,amount:4}},{on:'deploy',effect:{kind:'ifUnique',then:{kind:'sequence',effects:[{kind:'heal',hero:true,amount:8},{kind:'buffStats',scope:'hero',armor:4}]}}}]}),
+ ...v08Legends,
+ ...v12Legends,
  ...heroSetCards,
+ ...v08Cards,
+ ...v08Tokens,
+ ...v12Cards,
+ ...v12Tokens,
+ ...orderCards,
+ ...v15Cards,
+ ...v15Tokens,
+ ...v16Cards,
+ ...v16Tokens,
+ ...v17Cards,
+ ...v17Tokens,
+ ...earlyCards,
+ ...earlyTokens,
+ ...v20Cards,
+ ...v21Cards,
+ ...v22Cards,
+ ...v23Cards,
+ ...v24Cards,
+ ...v25Cards,
+ ...v26Cards,
+ ...v27Cards,
+ ...v28Cards,
+ ...v29Cards,
+ ...v30Cards,
+ {id:'cultist-echo',name:'Эхо культа',art:'echo-rite',rarity:'common',type:'unit',school:'shadow',mana:1,attack:1,health:1,tribe:'cultist',text:'Культист. Призванное существо.',token:true,abilities:[]},
+ {id:'forest-decoy',name:'Лесная приманка',art:'false-trail',rarity:'common',type:'unit',school:'nature',mana:1,attack:1,health:2,taunt:true,text:'Провокация. Призванное существо.',token:true,abilities:[]},
  {id:'spring-sprout',name:'Росток',art:'life-seed',rarity:'common',type:'unit',school:'nature',mana:1,attack:1,health:2,text:'Призванное существо.',token:true,abilities:[]},
  {id:'ravenling',name:'Воронёнок',art:'shadow-raven',rarity:'common',type:'unit',school:'shadow',mana:1,attack:1,health:1,text:'Призванное существо.',token:true,abilities:[]},
  {id:'ice-elemental',name:'Элементаль льда',art:'frost-fox',rarity:'common',type:'unit',mana:1,attack:1,health:1,text:'Призванное существо.',token:true,abilities:[]},
- {id:'cultist',name:'Послушник ордена',art:'cultist',rarity:'common',type:'unit',mana:1,attack:1,health:2,text:'Слуга тайного ордена.',abilities:[]},
- {id:'cultist-guard',name:'Страж скверны',art:'cultist',rarity:'rare',type:'unit',mana:3,attack:2,health:4,armor:1,taunt:true,text:'Провокация. 1 броня.',abilities:[]}
+ {id:'cultist',name:'Послушник ордена',art:'cultist',rarity:'common',type:'unit',mana:1,attack:1,health:2,tribe:'cultist',text:'Культист. Слуга тайного ордена.',abilities:[]},
+ {id:'cultist-guard',name:'Страж скверны',art:'cultist',rarity:'rare',type:'unit',mana:3,attack:2,health:4,armor:1,taunt:true,tribe:'cultist',text:'Культист. Провокация. 1 броня.',abilities:[]}
 ]
 export const catalog:Catalog=Object.freeze(Object.fromEntries(cards.map(c=>[c.id,c])))

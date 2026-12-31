@@ -1,17 +1,9 @@
-import type {Card,Effect,School,SpellCard,UnitCard,WeaponCard} from './model'
-type Owner=NonNullable<Card['hero']>
-type Common='id'|'name'|'art'|'rarity'|'hero'|'unlockAt'|'type'|'school'
-function set(hero:Owner,school:School){
- const base=(id:string,name:string,unlockAt:number)=>({id,name,art:id,hero,school,unlockAt,rarity:unlockAt===4?'epic' as const:'rare' as const})
- return {
-  unit:(id:string,name:string,star:number,card:Omit<UnitCard,Common>):UnitCard=>({...base(id,name,star),type:'unit',...card}),
-  spell:(id:string,name:string,star:number,card:Omit<SpellCard,Common>):SpellCard=>({...base(id,name,star),type:'spell',...card}),
-  weapon:(id:string,name:string,star:number,card:Omit<WeaponCard,Common>):WeaponCard=>({...base(id,name,star),type:'weapon',...card})
- }
-}
+import type {Card} from './model'
+import {set,unique,sequence} from './card-builders'
 const rayna=set('tiger','steel'),estel=set('ssr09','water'),celestia=set('cel','arcane'),flora=set('ssr23','nature'),roxana=set('ssr44','fire'),onyx=set('ssr45','shadow')
 const sol=set('ssr35','ice'),tessa=set('ssr48','fire'),fibi=set('ssr38','arcane')
-const sequence=(...effects:Effect[]):Effect=>({kind:'sequence',effects})
+const veyra=set('ssr42','shadow'),mokka=set('ssr34','nature'),taira=set('ssr26','nature')
+export const mokkaSecrets=['snare-thread','thorn-ambush','false-trail'] as const
 export const heroSetCards:readonly Card[]=[
  // Райна: независимый пакет раннего натиска и охоты.
  rayna.unit('pride-scout','Разведчик прайда',1,{mana:1,attack:1,health:2,rush:true,text:'Натиск.',abilities:[]}),
@@ -57,5 +49,20 @@ export const heroSetCards:readonly Card[]=[
  fibi.spell('pilfer-dust','Пыльца воровки',1,{mana:1,text:'Копирует случайную карту из колоды врага в вашу руку.',effect:{kind:'copyCard',from:'enemyDeck'}}),
  fibi.unit('fairy-thief','Карманница',2,{mana:2,attack:2,health:2,text:'При гибели копирует случайную карту из руки врага.',abilities:[{on:'death',effect:{kind:'copyCard',from:'enemyHand'}}]}),
  fibi.unit('stolen-echo','Эхо трофея',3,{mana:3,attack:2,health:3,text:'После розыгрыша вами скопированной карты получает +1/+1.',abilities:[{on:'copiedPlayed',effect:{kind:'buffStats',scope:'source',attack:1,health:1}}]}),
- fibi.spell('mirror-pocket','Тайный тайник',4,{mana:4,text:'Копирует до двух карт из руки врага. Лечит вашего героя на 3.',effect:sequence({kind:'copyCard',from:'enemyHand',count:2},{kind:'heal',hero:true,amount:3})})
+ fibi.spell('mirror-pocket','Тайный тайник',4,{mana:4,text:'Копирует до двух карт из руки врага. Лечит вашего героя на 3.',effect:sequence({kind:'copyCard',from:'enemyHand',count:2},{kind:'heal',hero:true,amount:3})}),
+ // Вейра: отступники ордена и эхо погибших. Считает только реальные смерти.
+ veyra.unit('oathbound','Отступник',1,{mana:1,attack:1,health:2,tribe:'cultist',text:'Культист. При гибели лечит вашего героя на 2.',abilities:[{on:'death',effect:{kind:'heal',hero:true,amount:2}}]}),
+ veyra.spell('echo-rite','Обряд эха',2,{mana:2,text:'Призывает двух культистов 1/1.',effect:{kind:'summon',card:'cultist-echo',count:2}}),
+ veyra.unit('echo-warden','Хранительница эха',3,{mana:3,attack:2,health:4,tribe:'cultist',taunt:true,text:'Культист. Провокация. При гибели призывает культиста 1/1.',abilities:[{on:'death',effect:{kind:'summon',card:'cultist-echo',count:1}}]}),
+ veyra.spell('forsaken-chorus','Хор отступников',4,{mana:3,text:'Наносит 1 урон всем существам врага. +1 за каждых двух погибших союзных культистов (до 4).',effect:{kind:'cultistDamage',scope:'enemyUnits',base:1,step:2,cap:4}}),
+ // Мокка: секреты ставятся без цели, раскрываются лишь при нужном действии врага.
+ mokka.secret('snare-thread','Скрытая петля',1,{mana:2,trigger:'heroAttackedByUnit',text:'Секрет: когда существо атакует вашего героя, наносит ему 3 урона до удара.',effect:{kind:'damage',amount:3}}),
+ mokka.secret('thorn-ambush','Терновая засада',2,{mana:2,trigger:'enemyUnitPlayed',text:'Секрет: после выхода существа врага наносит ему 3 урона.',effect:{kind:'damage',amount:3}}),
+ mokka.unit('mokka-scout','Дозорная чащи',3,{mana:3,attack:3,health:3,text:'При выходе устанавливает секрет «Скрытая петля», если это возможно.',abilities:[{on:'deploy',effect:{kind:'armSecrets',cards:['snare-thread'],count:1}}]}),
+ mokka.secret('false-trail','Ложный след',4,{mana:3,trigger:'enemySpellPlayed',requiresSpace:true,text:'Секрет: после заклинания врага, если есть место, призывает двух приманок 1/2 с провокацией.',effect:{kind:'summon',card:'forest-decoy',count:2}}),
+ // Тайра: каждый бонус проверяет исходный состав, а не остаток колоды.
+ taira.spell('golden-tonic','Золотой настой',1,{mana:1,text:'Лечит героя на 2. Если исходная колода без повторов — берёт карту.',effect:sequence({kind:'heal',hero:true,amount:2},unique({kind:'draw',count:1}))}),
+ taira.unit('vital-guard','Заступница очага',2,{mana:2,attack:2,health:3,taunt:true,text:'Провокация. Если исходная колода без повторов, при выходе получает 2 брони.',abilities:[{on:'deploy',effect:unique({kind:'buffStats',scope:'source',armor:2})}]}),
+ taira.spell('hearth-blessing','Благословение очага',3,{mana:3,aim:'allyUnit',text:'Даёт союзному существу +1/+2. Если исходная колода без повторов — ещё +1/+1.',effect:sequence({kind:'buffStats',scope:'target',attack:1,health:2},unique({kind:'buffStats',scope:'target',attack:1,health:1}))}),
+ taira.spell('sanctuary','Янтарный оберег',4,{mana:4,text:'Даёт герою 4 брони. Если исходная колода без повторов — берёт 2 карты.',effect:sequence({kind:'buffStats',scope:'hero',armor:4},unique({kind:'draw',count:2}))})
 ]

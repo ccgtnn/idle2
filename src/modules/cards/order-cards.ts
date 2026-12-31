@@ -1,0 +1,19 @@
+import type {Card} from './model'
+// NPC cards are not collectible; copied cards may use the same rules in either hand.
+export const orderCards:readonly Card[]=[
+ {id:'order-chain',name:'Цепь бездны',art:'order-chain',type:'spell',school:'shadow',rarity:'rare',mana:2,aim:'enemyUnit',text:'Замораживает врага и наносит ему 1 урон.',effect:{kind:'sequence',effects:[{kind:'damage',amount:1},{kind:'freeze'}]}},
+ {id:'order-blade',name:'Клинок присяги',art:'order-blade',type:'weapon',school:'steel',rarity:'rare',mana:3,attack:2,durability:2,text:'Герой получает оружие 2/2.'},
+ {id:'order-knight',name:'Чёрный дозорный',art:'order-knight',type:'unit',school:'steel',rarity:'rare',mana:4,attack:3,health:4,armor:1,taunt:true,tribe:'cultist',text:'Провокация. 1 броня. Культист.',abilities:[]},
+ {id:'order-necromancer',name:'Хранитель склепа',art:'order-necromancer',type:'unit',school:'shadow',rarity:'epic',mana:4,attack:3,health:3,tribe:'cultist',text:'Культист. При выходе воскрешает одного союзника за 3 маны или дешевле.',abilities:[{on:'deploy',effect:{kind:'revive',count:1,maxMana:3}}]},
+ {id:'order-brand',name:'Пламя осквернения',art:'order-brand',type:'spell',school:'shadow',rarity:'rare',mana:3,aim:'enemyCharacter',text:'Наносит 3 урона выбранному врагу.',effect:{kind:'damage',amount:3}},
+ {id:'order-avatar',name:'Обсидиановый аватар',art:'order-avatar',type:'unit',school:'shadow',rarity:'epic',mana:7,attack:5,health:6,armor:2,taunt:true,text:'Провокация. 2 брони. При выходе наносит 1 урон всем вражеским существам.',abilities:[{on:'deploy',effect:{kind:'damageGroup',scope:'enemyUnits',amount:1}}]},
+ // Chapter II cards belong to the Order, not the player's star collection.
+ {id:'order-vial',name:'Пузырёк Скверны',art:'order-vial',type:'spell',school:'nature',rarity:'rare',mana:1,aim:'enemyUnit',text:'Накладывает яд 2 на вражеское существо.',effect:{kind:'poison',scope:'target',amount:2}},
+ {id:'order-leech',name:'Отравитель Ордена',art:'order-leech',type:'unit',school:'nature',rarity:'rare',mana:2,attack:2,health:2,rush:true,tribe:'cultist',text:'Натиск. Культист. После урона в бою накладывает яд 1.',abilities:[{on:'damageDealt',effect:{kind:'poison',scope:'target',amount:1}}]},
+ {id:'order-stone-idol',name:'Базальтовый идол',art:'order-stone-idol',type:'unit',school:'steel',rarity:'rare',mana:1,attack:0,health:3,taunt:true,tribe:'totem',text:'Тотем. Провокация.',abilities:[]},
+ {id:'order-rune',name:'Руна оракула',art:'order-rune',type:'spell',school:'steel',rarity:'rare',mana:3,text:'Призывает базальтового идола 0/3 с провокацией. Даёт вашим тотемам +1/+1.',effect:{kind:'sequence',effects:[{kind:'summon',card:'order-stone-idol',count:1},{kind:'buffStats',scope:'totems',attack:1,health:1}]}},
+ {id:'order-herald',name:'Вестник Пустоты',art:'order-herald',type:'unit',school:'arcane',rarity:'rare',mana:2,attack:2,health:2,tribe:'cultist',text:'Культист. При выходе даёт случайному существу в руке +1/+1.',abilities:[{on:'deploy',effect:{kind:'buffHand',scope:'randomUnit',attack:1,health:1}}]},
+ {id:'order-infusion',name:'Настой Пустоты',art:'order-infusion',type:'spell',school:'arcane',rarity:'rare',mana:3,text:'Берёт карту. Даёт всем существам в руке +1/+1.',effect:{kind:'sequence',effects:[{kind:'draw',count:1},{kind:'buffHand',scope:'allUnits',attack:1,health:1}]}},
+ {id:'order-thrall',name:'Покорный служитель',art:'order-thrall',type:'unit',school:'shadow',rarity:'rare',mana:1,attack:1,health:2,tribe:'cultist',text:'Культист. При гибели призывает эхо культа 1/1.',abilities:[{on:'death',effect:{kind:'summon',card:'cultist-echo',count:1}}]},
+ {id:'order-offering',name:'Ритуальное подношение',art:'order-offering',type:'spell',school:'shadow',rarity:'epic',mana:3,aim:'allyUnit',text:'Жертвует выбранным союзным существом. Наносит 2 урона всем вражеским существам.',effect:{kind:'sacrifice',scope:'target',then:{kind:'damageGroup',scope:'enemyUnits',amount:2}}},
+]

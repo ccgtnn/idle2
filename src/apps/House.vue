@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {computed,onUnmounted,ref} from 'vue'
-import {hourly,price,week,upgradeWait} from '../modules/economy/production'
+import HouseStaff from './HouseStaff.vue'
+import {pool,type Hero} from '../core/cast'
+import {rates,price,week,upgradeWait} from '../modules/economy/production'
 import {pending,type Command} from './progress/house'
 import type {Progress} from './progress/session'
 import {playBuild} from './buildFx'
@@ -8,6 +10,9 @@ import Loot from './progress/Loot.vue'
 const props=defineProps<{progress:Progress,now:()=>number,image?:string,away?:number}>()
 const {current}=props.progress
 const h=computed(()=>current.value?.house)
+const count=computed(()=>h.value?.staff?.length??0)
+const rate=computed(()=>rates(h.value?.level??1,count.value))
+const upgraded=computed(()=>rates(2,count.value))
 const time=ref(Math.floor(props.now()))
 const tick=setInterval(()=>time.value=Math.floor(props.now()),1000)
 onUnmounted(()=>clearInterval(tick))
@@ -16,22 +21,22 @@ const short=computed(()=>({
  gold:Math.max(0,price.gold-(current.value?.wallet.gold??0)-(due.value?.gold??0)),
  wood:Math.max(0,price.wood-(current.value?.wallet.wood??0)-(due.value?.wood??0))
 }))
-const wait=computed(()=>due.value?upgradeWait(current.value?.wallet??{},due.value):0)
+const wait=computed(()=>due.value&&h.value?.level===1?upgradeWait(current.value?.wallet??{},due.value,count.value):0)
 const effect=ref(0)
 let disposed=false
 onUnmounted(()=>{disposed=true})
 const busy=ref(false),msg=ref('')
-async function execute(kind:Command){
+async function execute(kind:Command,hero?:Hero){
  if(busy.value)return
  busy.value=true
  try{
-  const r=await props.progress.building(kind)
+  const r=await props.progress.building(kind,hero)
   time.value=Math.floor(props.now())
-  if(kind!=='collect'&&!disposed){
+  if((kind==='build'||kind==='upgrade')&&!disposed){
    effect.value++
    playBuild()
   }
-  msg.value=(kind==='build'?'Дом построен':kind==='upgrade'?'Дом улучшен до II уровня':'Доход собран')+
+  msg.value=(hero?pool[hero].name+(kind==='assign'?' помогает в доме':' свободна'):kind==='build'?'Дом построен':kind==='upgrade'?'Дом улучшен до II уровня':'Доход собран')+
    (r.earned.gold||r.earned.wood?' · +'+r.earned.gold+' золота, +'+r.earned.wood+' древесины':'')
  }catch(e){msg.value=e instanceof Error?e.message:'Не удалось записать изменения'}
  finally{busy.value=false}
@@ -46,7 +51,7 @@ const duration=(ms:number)=>[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math
    <i v-for="n in 22" :key="n" :class="{dust:n%3===0}" :style="{'--x':((n*53)%166-83)+'px','--y':-(n%3===0?12+n%19:42+n*31%80)+'px',animationDelay:n%6*28+'ms'}"></i>
   </div></div>
  <strong>{{h?'Уровень '+(h.level===1?'I':'II'):'Свободный участок'}}</strong>
- <p>В час · {{hourly[h?.level??1].gold}} золота и {{hourly[h?.level??1].wood.toLocaleString('ru')}} древесины</p>
+ <p>В час · {{rate.gold}} золота и {{rate.wood.toLocaleString('ru')}} древесины</p>
  <button v-if="!h" :disabled="busy||!current" @click="execute('build')">Построить бесплатно</button>
  <template v-else-if="due">
   <div class="chest"><small v-if="away&&away>=60000">Вне игры · {{duration(away)}}</small>
@@ -59,12 +64,13 @@ const duration=(ms:number)=>[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math
   <p>Запасы · {{current?.wallet.gold??0}} золота и {{current?.wallet.wood??0}} древесины</p>
   <template v-if="h.level===1">
    <strong>Уровень II</strong>
-   <p>150 золота и 12,5 древесины в час</p>
+   <p>{{upgraded.gold}} золота и {{upgraded.wood.toLocaleString('ru')}} древесины в час</p>
    <button :disabled="busy||!!(short.gold||short.wood)" @click="execute('upgrade')">Улучшить за {{price.gold}} золота и {{price.wood}} древесины</button>
    <p v-if="short.gold||short.wood">Не хватает · {{[short.gold?short.gold+' золота':'',short.wood?short.wood+' древесины':''].filter(Boolean).join(', ')}}</p>
    <p class="eta" v-if="wait">До улучшения · {{duration(Math.ceil(wait/1000)*1000)}}</p>
    <small>При улучшении накопленное зачислится по старой ставке.</small>
   </template>
+  <HouseStaff :house="h" :party="current?.party" :busy="busy" @change="execute"/>
  </template>
  <p role="status">{{msg||progress.warning.value}}</p>
 </section>

@@ -89,3 +89,16 @@
 .fighter .hero-portrait.victorious{border-color:#ffdf91;box-shadow:0 0 0 2px #c68b44,0 0 4cqw #f8c65b9e,0 0 1.4cqw #ffe7a8}
 .result-modal.won .emblem{color:#ffe1a4;text-shadow:0 0 16px #f3b343,0 0 32px #e28d2e}
 .result-modal.lost .emblem{color:#b9c6cd;text-shadow:0 0 18px #8297aa}
+.fighter-status{min-width:0;min-height:14cqw;align-content:center}
+.fighter .turn-details.fighter-status{text-align:left;width:100%}
+.fighter .status-line{display:flex;gap:1.2cqw;align-items:center;margin-top:.45cqw;color:#e5cfad;font:bold 2.55cqw/1.1 system-ui;white-space:nowrap}
+.fighter-name .status-line{justify-content:flex-end}
+.status-line .secret-marker{color:#e9bdff}
+.status-line .unique-marker{color:#d6f3ac;font-size:3.2cqw;line-height:.9}
+.poison-mark{position:absolute;left:-.35cqw;top:-.7cqw;width:4.7cqw;height:4.7cqw;border-radius:50%;display:grid;place-items:center;color:#f0ffdb;background:radial-gradient(circle at 30% 25%,#a3df73,#2c6b2e 68%,#173b21);border:1px solid #c9f3a1;font:bold 3.5cqw/1 Georgia,serif;box-shadow:0 1px 3px #000c;z-index:2}
+.unit-token.poisoned:not(.frozen){border-color:#a0d27a;box-shadow:0 0 2.8cqw #6cb94b9a,inset 0 0 1.6cqw #63b048}
+.unit-token.poisoned:not(.frozen) img{filter:saturate(.9)}
+
+/* Static, lightweight ward rim; never covers the portrait's center or stats. */
+.ward-aura{position:absolute;inset:-.9cqw;border-radius:50%;pointer-events:none;border:.55cqw solid #ffe7a5;box-shadow:0 0 1.8cqw #ffd873b0,inset 0 0 1.25cqw #fff1b0a0;background:radial-gradient(ellipse,transparent 55%,#ffd97a22 70%,#fff4c36c 100%);z-index:1}
+.unit-token:has(.ward-aura) .token-stat,.unit-token:has(.ward-aura) .token-armor,.unit-token:has(.ward-aura) .guard-mark,.unit-token:has(.ward-aura) .poison-mark,.unit-token:has(.ward-aura) .frozen-mark{z-index:2}

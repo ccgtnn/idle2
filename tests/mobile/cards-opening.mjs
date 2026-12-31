@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict'
+export async function keepOpening(p){
+ await p.getByRole('button',{name:'Подтвердить стартовую руку',exact:true}).click()
+ await p.locator('.battle-shell[aria-busy=false]').waitFor()
+}
+export default async function openingMobile({page}){
+ const context=await page.context().browser().newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
+ try{
+  const p=await context.newPage();p.setDefaultTimeout(8000)
+  const tap=name=>p.getByRole('button',{name,exact:true}).tap()
+  const hand=()=>p.locator('.hand-card').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label')))
+  const select=name=>tap('Заменить: '+name)
+  const start=()=>tap('Начать бой')
+  await p.goto(page.url())
+  await p.getByRole('button',{name:/Кампания/}).tap()
+  await tap('Тренировка');await start()
+  await p.getByRole('heading',{name:'Стартовая рука',exact:true}).waitFor()
+  assert.equal(await p.locator('.opening-item').count(),3)
+  assert.equal(await p.locator('.battle-shell').count(),0,'Combat exists before confirmation')
+  const initial=await p.locator('.opening-card').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label').replace('Заменить: ','')))
+  assert.equal(initial[0],'Ледяная бусина')
+  await p.waitForFunction(()=>[...document.querySelectorAll('.opening-card img')].every(i=>i.complete&&i.naturalWidth>0))
+  for(const [width,height] of [[320,568],[360,800],[390,844],[430,932]]){
+   await p.setViewportSize({width,height})
+   await p.locator('.opening-card').first().waitFor()
+   const g=await p.evaluate(()=>{
+    const r=el=>el.getBoundingClientRect().toJSON()
+    return {width:document.documentElement.scrollWidth,footer:r(document.querySelector('.opening-footer')),scroll:r(document.querySelector('.opening-scroll')),cards:[...document.querySelectorAll('.opening-card')].map(r),actions:[...document.querySelectorAll('.opening-card-actions')].map(r)}
+   })
+   assert.equal(g.width,width);assert(g.footer.bottom<=height+.5);assert(g.scroll.height>=120)
+   for(const card of g.cards)assert(card.left>=0&&card.right<=width+.5)
+   if(height>=800)assert(g.actions.at(-1).bottom<=g.scroll.bottom+1,'Last card controls require scrolling at normal phone height')
+   // Both elements share an animated transform. Measure in the same frame.
+   const gaps=await p.locator('.opening-card').evaluateAll(nodes=>nodes.map(card=>{
+    const rules=card.querySelector('.card-rule'),stats=card.querySelector('.stat.attack')
+    return rules&&stats?stats.getBoundingClientRect().top-rules.getBoundingClientRect().bottom:null
+   }))
+   for(const gap of gaps)if(gap!==null)assert(gap>=-1,'Opening rules overlap stats')
+  }
+  await p.setViewportSize({width:390,height:844})
+  if(process.env.CARDS_OPENING_CAPTURE)await p.screenshot({path:process.env.CARDS_OPENING_CAPTURE+'-initial.png',animations:'disabled'})
+  await tap('Подробнее: '+initial[1]);await p.getByRole('dialog',{name:initial[1]}).waitFor();await tap('Закрыть')
+  await select(initial[0]);await select(initial[2])
+  assert.equal(await p.locator('.opening-card[aria-pressed=true]').count(),2)
+  await select(initial[2]);assert.equal(await p.locator('.opening-card[aria-pressed=true]').count(),1)
+  await select(initial[2])
+  if(process.env.CARDS_OPENING_CAPTURE)await p.screenshot({path:process.env.CARDS_OPENING_CAPTURE+'-selected.png',animations:'disabled'})
+  await tap('Подтвердить стартовую руку')
+  await p.locator('.opening-screen.returning').waitFor()
+  assert(await p.getByRole('button',{name:'Подтвердить стартовую руку'}).isDisabled())
+  await p.locator('.opening-screen.revealing').waitFor()
+  assert.equal(await p.locator('.opening-item.changed').count(),2)
+  if(process.env.CARDS_OPENING_CAPTURE)await p.screenshot({path:process.env.CARDS_OPENING_CAPTURE+'-revealed.png'})
+  await p.locator('.battle-shell[aria-busy=false]').waitFor()
+  assert.equal((await hand()).length,4)
+  assert.equal((await hand())[1],initial[1])
+  assert.equal((await hand())[0],'Семя жизни')
+  assert.notEqual((await hand())[2],initial[2])
+  assert.equal(await p.locator('.player-fighter .hero-mana').textContent(),'◆ 1/1')
+  await p.getByLabel('История боя').tap()
+  await p.getByText('Стартовая рука · заменено 2',{exact:true}).waitFor()
+  await tap('Начать заново')
+  await p.getByRole('heading',{name:'Стартовая рука'}).waitFor()
+  assert.equal(await p.locator('.opening-card[aria-pressed=true]').count(),0)
+  await p.getByLabel('Назад к кампании').tap()
+  await start();await keepOpening(p)
+  assert.deepEqual(await hand(),[...initial,'Семя жизни'])
+  // Short real roster: no illegal swap when all cards are already in hand.
+  const url=new URL(page.url());url.hash='roster='+encodeURIComponent(JSON.stringify([{id:'ssr46',stars:1}]))
+  await p.goto(url.href);await p.reload()
+  await p.getByText('Настройки',{exact:true}).tap();await p.getByRole('switch',{name:/Анимации/}).uncheck();await p.getByLabel('Назад').tap()
+  await p.getByRole('button',{name:/Кампания/}).tap();await tap('Вступить в бой')
+  assert.equal(await p.locator('.opening-card').count(),3)
+  assert.equal(await p.locator('.opening-card:disabled').count(),3)
+  await keepOpening(p)
+  assert.equal((await hand()).length,3)
+  assert.equal(await p.locator('[data-zone="hero-0"] .hero-hp').textContent(),'23')
+  // Reduced motion and animation-disabled mode confirm with no intermediate timer.
+  await p.getByLabel('В меню').tap()
+  const full=new URL(page.url());full.hash=''
+  await p.goto(full.href);await p.reload()
+  await p.getByText('Настройки',{exact:true}).tap();const animation=p.getByRole('switch',{name:/Анимации/});if(await animation.isChecked())await animation.uncheck();await p.getByLabel('Назад').tap()
+  await p.getByRole('button',{name:/Кампания/}).tap();await tap('Вступить в бой')
+  await select('Ледяная бусина');await keepOpening(p)
+  assert.equal((await hand())[0],'Семя жизни')
+  await p.getByLabel('В меню').tap();await p.getByLabel('Назад').tap();await p.getByText('Настройки',{exact:true}).tap();await p.getByRole('switch',{name:/Анимации/}).check();await p.getByLabel('Назад').tap()
+  await p.emulateMedia({reducedMotion:'reduce'})
+  await p.getByRole('button',{name:/Кампания/}).tap();await tap('Вступить в бой');await select('Ледяная бусина');await keepOpening(p)
+  assert.equal((await hand())[0],'Семя жизни')
+ }finally{await context.close()}
+}
