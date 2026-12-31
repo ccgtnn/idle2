@@ -22,7 +22,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 self.addEventListener('fetch',event=>{
  const req=event.request
  if(req.method!=='GET')return
- const url=req.url.split('?')[0]
+ const url=req.url.split(/[?#]/)[0]
  const page=pages.has(url)&&req.mode==='navigate'
  const optional=(url===root+'cards.html'||url===root+'garden.html')&&req.mode==='navigate'
  if(optional||url.startsWith(root+'assets/cards-art/')){event.respondWith((async()=>{

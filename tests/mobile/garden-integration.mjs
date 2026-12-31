@@ -11,6 +11,8 @@ export async function gardenIntegration(browser,base){
  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('idle2.game.alchemy.v1')))
  try{
   await page.goto(base)
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:30000})
+  assert.equal(await page.evaluate(async()=>!!await caches.match('./garden.html')),false)
   await role('Окрестности').tap()
   await link.waitFor()
   for(const width of [320,360,390,430]){
@@ -24,6 +26,8 @@ export async function gardenIntegration(browser,base){
   await role('Субстрат').tap()
   const before=await saved()
   await page.locator('.compost button').first().tap()
+  await page.waitForFunction(async()=>!!await caches.match('./garden.html'))
+  await page.context().setOffline(true)
   await page.reload()
   await role('Меню').tap()
   const after=await saved()
