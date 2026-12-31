@@ -102,7 +102,10 @@ function choose(date:string){
  tab.value=0
 }
 watch(()=>props.today,(next,old)=>{
- if(selected.value===old&&!kind.value&&!calendarOpen.value)selected.value=next
+ // A workout saves each digit. Never split one edit across two calendar dates.
+ if(selected.value!==old||kind.value||calendarOpen.value)return
+ if(panel.value?.querySelector('input[inputmode="numeric"]:focus'))return
+ selected.value=next
 })
 const duration=(m:number)=>m? (m>=60?Math.floor(m/60)+' ч ':'')+(m%60?m%60+' мин':''):'—'
 const kind=ref<Entry['kind']>(), editing=ref<number>(), error=ref('')
