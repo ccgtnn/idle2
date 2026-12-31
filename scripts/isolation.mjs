@@ -12,6 +12,11 @@ assert.match(readFileSync('dist/cards.html','utf8'),/assets\/cards-art\//)
 assert.doesNotMatch(readFileSync('dist/sw.js','utf8').split("self.addEventListener('install'")[0],/assets\/cards-art\//)
 assert.doesNotMatch(gameCode,/idle2\.lab|Пример дня|Развитие|Лаборатория|4181|demo-task|Испытать 3 ульты|тестовые ресурсы/)
 assert.doesNotMatch(readFileSync('dist-lab/index.html','utf8'),/idle2\.diary\.personal|Открыть копию|Восстановить игру|Открыть архив игры/)
+for(const entry of [gameCode,readFileSync('dist-lab/index.html','utf8')])assert.doesNotMatch(entry,/idle2\.forest-lights\.|Корни Древня/)
+const forest=readFileSync('dist/forest-lights.html','utf8')
+assert.match(forest,/idle2\.forest-lights\.play\./)
+assert.doesNotMatch(forest,/indexedDB|idle2\.cards\.|idle2\.diary|<script[^>]+src=/)
+assert.doesNotMatch(readFileSync('dist/sw.js','utf8').split("self.addEventListener('install'")[0],/forest-lights/)
 const root=mkdtempSync(resolve('.isolation-'))
 try{
  cpSync('src',root+'/src',{recursive:true})
@@ -26,7 +31,7 @@ try{
  appendFileSync(entry('game'),"\nimport '../lab/main'\n")
  await assert.rejects(bundle('game',root),/Forbidden dependency/)
  cpSync('src/apps/game/main.ts',entry('game'))
- for(const path of ['apps/lab','modules/cards','apps/cards/main.ts','apps/cards/progress.ts','apps/cards/deck-storage.ts','modules/dungeon/Lab.vue','modules/dungeon/start.ts','modules/dungeon/journey.ts','modules/special/demo.ts','modules/special/Preview.vue','modules/special/lab.ts','modules/special/start.ts','app']){
+ for(const path of ['apps/forest-lights','modules/forest-lights','apps/lab','modules/cards','apps/cards/main.ts','apps/cards/progress.ts','apps/cards/deck-storage.ts','modules/dungeon/Lab.vue','modules/dungeon/start.ts','modules/dungeon/journey.ts','modules/special/demo.ts','modules/special/Preview.vue','modules/special/lab.ts','modules/special/start.ts','app']){
   rmSync(root+'/src/'+path,{recursive:true})
  }
  rmSync(root+'/art/cards',{recursive:true})
