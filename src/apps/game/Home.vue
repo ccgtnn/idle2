@@ -28,7 +28,9 @@ import Forge from '../progress/Forge.vue'
 import {gearArt} from '../progress/gear-art'
 import House from "../House.vue"
 import type {Progress} from "../progress/session"
+import {cardsHref} from '../cards/roster'
 const props=defineProps<{progress:Progress,now:()=>number,away?:number}>()
+const cardsLink=computed(()=>cardsHref(props.progress.current.value?.party?.book))
 const talking=ref(false)
 const wallet=computed(()=>props.progress.current.value?.wallet)
 const clock=ref(Math.floor(props.now()))
@@ -73,7 +75,7 @@ function go(n:string){
  </div>
  <button id="eye" @click="visible=!visible" :aria-label="visible?'Скрыть интерфейс':'Показать интерфейс'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12 Q12 -2 22 12 Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
  <section id="sheet" v-if="page && page!=='Поход'">
- <template v-if="page==='Окрестности'"><img class="art" src="./forest.webp" alt="Лес Фелларии"><DungeonDoor :progress="progress"/><ForestDefense :progress="progress"/><button class="back" @click="page=''" aria-label="Назад">←</button></template>
+ <template v-if="page==='Окрестности'"><img class="art" src="./forest.webp" alt="Лес Фелларии"><DungeonDoor :progress="progress"/><ForestDefense :progress="progress"/><a v-if="progress.current.value" class="cards-entry" :href="cardsLink"><span>Хроники Скверны</span><small>Карточная игра ›</small></a><button class="back" @click="page=''" aria-label="Назад">←</button></template>
  <template v-else>
  <div class="bar"><button aria-label="Назад" @click="page=buildings.some(a=>a[1]===page)?'Поселение':''">‹</button>{{page}}</div>
  <div id="content">

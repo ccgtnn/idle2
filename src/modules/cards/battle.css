@@ -1,0 +1,104 @@
+/* Approved V5 layout: four rows of four, clear area centered within each original arena. */
+.battle-screen{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:center;min-height:100dvh;background:#080b10}
+.battle-shell{position:relative;width:min(100%,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .457));max-width:460px;container-type:inline-size;isolation:isolate;user-select:none;background:var(--arena-base)}
+.battle-toolbar{height:12cqw;display:grid;grid-template-columns:13cqw minmax(0,1fr) 23cqw;align-items:center;background:#111822;color:#f3d29d;position:relative;z-index:3}
+.battle-nav{width:11cqw;height:11cqw;font:7cqw/1 Georgia,serif;display:grid;place-items:center}
+.battle-tools{display:flex;justify-content:flex-end}.battle-tools .battle-nav:last-child{font-size:5.4cqw}
+.battle-caption{text-align:center;min-width:0;line-height:1.12}.battle-caption h1{font:600 4.2cqw/1.15 Georgia,serif}.battle-caption p{font-size:2.7cqw;color:#d1ccbe;margin-top:.6cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fighter{position:relative;height:20cqw;display:grid;grid-template-columns:minmax(0,1fr) 21cqw minmax(0,1fr);align-items:center;padding:0 3cqw;z-index:2;background:linear-gradient(110deg,#0004,transparent,#0005);border-block:1px solid var(--arena-accent);box-shadow:0 0 4cqw #000a}
+.hero-portrait{position:absolute;width:18.4cqw;height:18.4cqw;left:50%;top:.65cqw;transform:translateX(-50%);border:2px solid var(--arena-accent);border-radius:50%;box-shadow:0 1cqw 2cqw #000a;background:#111}
+.hero-portrait img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 16%;border-radius:50%;pointer-events:none}
+.hero-hp,.token-stat{position:absolute;display:grid;place-items:center;aspect-ratio:1;border-radius:50%;border:1px solid #ffefc4;box-shadow:0 .45cqw 1cqw #000b,inset 0 1px 1cqw #fff7;font:bold 4.8cqw/1 Georgia,serif;text-shadow:0 1px 2px #000;color:white}
+.hero-hp{width:9cqw;right:-.25cqw;bottom:-.3cqw;font-size:4.6cqw;background:radial-gradient(at 35% 20%,#ff8579,#aa1227 75%)}
+.hero-mana{grid-column:1;justify-self:start;font:bold 4cqw Georgia,serif;color:#c9eaff;background:#0a233e;border:1px solid #638fb6;border-radius:5cqw;padding:1.2cqw 2.3cqw;white-space:nowrap}
+.fighter-name{grid-column:3;justify-self:end;text-align:right;font:bold 3.65cqw/1.15 Georgia,serif;color:#fff1d9}
+.fighter small{display:block;font:2.85cqw system-ui;color:#e4e0d3;margin-top:1cqw}
+.turn-details{grid-column:1;display:grid;justify-items:start;gap:.5cqw}.turn-details small{margin:0;white-space:nowrap}
+.end-turn{grid-column:3;justify-self:end;font:bold 3.35cqw system-ui;background:linear-gradient(#ffebb6,#bd8841);color:#291809;padding:3cqw 2cqw;border-radius:2cqw;box-shadow:0 1cqw 2cqw #0008;white-space:nowrap;min-height:0}
+.battle-board{height:125cqw;padding:21cqw 15.4cqw;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));position:relative;background-size:100% 100%;background-position:center;box-shadow:inset 0 0 7cqw #0008}
+.board-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:relative;min-height:0}
+.board-slot{min-width:0;min-height:0;position:relative;display:grid;place-items:center;touch-action:none;outline:none}
+.slot-empty,.unit-token{position:relative;width:15.6cqw;aspect-ratio:1;border-radius:50%}
+.slot-empty{width:14.3cqw;background:#0a11132b;box-shadow:inset 0 1cqw 2cqw #0005,0 1px 1px #fff4;border:1px solid #160e0944}
+.unit-token{border:.55cqw solid #a7bccb;box-shadow:0 1.1cqw 2cqw #000c,0 0 0 .5cqw #142331;background:#1a202a;pointer-events:none}
+.unit-token.legendary{border-color:#ffda87;box-shadow:0 1.1cqw 2cqw #000c,0 0 0 .5cqw #7b5027}
+.unit-token img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:center 31%}.unit-token.legendary img{object-position:center 12%}
+.token-stat{width:7.5cqw;bottom:-1cqw}.token-stat.attack{left:-.25cqw;background:radial-gradient(at 35% 20%,#ffd586,#ae5706 75%)}.token-stat.health{right:-.25cqw;background:radial-gradient(at 35% 20%,#ff8579,#aa1227 75%)}
+.token-armor,.hero-armor{position:absolute;width:6.4cqw;height:7cqw;right:-.6cqw;bottom:6.8cqw;display:grid;place-items:center;background:linear-gradient(110deg,#9cc3dd,#2d4964);clip-path:polygon(0 0,100% 0,92% 70%,50% 100%,8% 70%);font:bold 4.1cqw Georgia,serif;text-shadow:0 1px 3px black;color:white}
+.hero-armor{bottom:8.5cqw;right:-.35cqw}
+.unit-token.frozen{border-color:#c1faff;box-shadow:0 0 3cqw cyan}
+.frozen-mark,.guard-mark{position:absolute;top:-2cqw;width:5.6cqw;height:5.6cqw;display:grid;place-items:center;border-radius:50%;border:1px solid #c9f1ff;background:#156899;color:white;font:4cqw/1 system-ui;box-shadow:0 1px 3px #000c}
+.frozen-mark{left:4.45cqw}.guard-mark{right:-.35cqw;top:-.7cqw;width:4.7cqw;height:4.7cqw;background:#66512b;border-color:#ffe0a4;color:#ffdc9b;font-size:3.4cqw}
+.wounded{color:#ffb7ac!important}
+.ready .unit-token{box-shadow:0 0 0 .65cqw #acffc2,0 0 4cqw #40ff8d}
+.placeable .slot-empty,.targetable .unit-token,.hero-portrait.targetable,.chosen .unit-token,.chosen .slot-empty{outline:2px solid #a8e8b3;box-shadow:0 0 3cqw #86d9aa}
+.chosen .unit-token,.chosen .slot-empty{outline-color:#ffdb85;box-shadow:0 0 3cqw #ffdb85}
+.rowtarget{outline:2px solid #b9f4df;border-radius:11cqw}
+.row-pick{position:absolute;inset:0;background:#0c25336b;font-size:3.8cqw;font-weight:700;color:#d3f7ff;border-radius:11cqw;text-shadow:0 1px 4px #000}
+.field-divider{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:1.5cqw;color:var(--arena-accent);font:5cqw/1 Georgia,serif;text-shadow:0 1px 5px black;pointer-events:none}
+.field-divider i{flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--arena-accent))}.field-divider i:last-child{background:linear-gradient(90deg,var(--arena-accent),transparent)}
+.hand{height:40cqw;display:flex;align-items:center;justify-content:center;gap:1cqw;padding:0 2.6cqw 1.4cqw;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:linear-gradient(#0002,#030609aa);touch-action:pan-x;overscroll-behavior-x:contain}
+.hand.overflowing{justify-content:flex-start;padding-inline:4cqw}.hand::-webkit-scrollbar{display:none}
+.hand-card{flex:0 0 19cqw;position:relative;transform:translateY(var(--fan-shift)) rotate(var(--fan-turn));margin:0 -.7cqw;box-shadow:0 1cqw 2cqw #000b;border-radius:2cqw;transition:transform .15s,filter .15s;touch-action:pan-x}
+.hand-card.selected{transform:translateY(-3cqw);outline:2px solid #efc979;z-index:2}
+.hand-card.unaffordable{filter:brightness(.82) saturate(.88)}
+.compact{border-radius:2cqw}.compact .card-rule{display:none}.compact .card-writing{bottom:28cqw;left:3cqw;right:3cqw;padding:0}.compact .card-name{font-size:clamp(8px,15.5cqw,16px);line-height:1.04;margin:0}.compact .stat{width:28cqw;font-size:19cqw;border-width:1px}.compact .mana{left:2.6cqw;top:2.6cqw}.compact .attack{left:2.6cqw;bottom:2.6cqw}.compact .health{right:2.6cqw;bottom:2.6cqw}.compact .spell-school{display:none}.compact img{object-position:center top}
+.battle-visuals{position:absolute;inset:0;z-index:8;pointer-events:none}
+.aim-arrow{position:absolute;height:1.1cqw;border-radius:1cqw;transform-origin:left center;background:linear-gradient(90deg,#f3cf69aa,#fff7b5);box-shadow:0 0 1.8cqw #ffd248;translate:0 -50%}
+.aim-arrow::after{content:'';position:absolute;right:-1cqw;top:50%;transform:translateY(-50%);border-left:3.8cqw solid #fff0a4;border-top:2cqw solid transparent;border-bottom:2cqw solid transparent}
+.drag-card{position:absolute;width:23cqw;transform:translate(-50%,-65%);filter:drop-shadow(0 1cqw 2cqw #000b)}
+.effects-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.effects-canvas[data-running=false]{visibility:hidden}
+.unit-token.frozen img{filter:brightness(1.10) saturate(.58)}
+.unit-token.frozen::before{content:"";position:absolute;inset:-.25cqw;border-radius:50%;pointer-events:none;background:conic-gradient(from 16deg,#ddffff90,#67b9e857 7%,#dfffffa3 8%,transparent 15%,#adf8ff96 19%,#318bc047 24%,transparent 31%,#d6fbffba 37%,#6996da61 41%,transparent 48%,#b4f5ffbb 55%,#2b79bd58 60%,transparent 68%,#d3ffffbd 75%,#438be17a 81%,transparent 89%,#f1ffffaf);clip-path:polygon(50% 0,64% 4%,73% 0,77% 11%,89% 12%,87% 25%,100% 36%,91% 46%,100% 58%,88% 66%,94% 83%,79% 82%,72% 97%,59% 91%,50% 100%,39% 91%,22% 96%,19% 84%,7% 79%,12% 63%,0 53%,10% 41%,0 30%,16% 25%,14% 11%,30% 13%,37% 0);mask-image:radial-gradient(transparent 35%,#000 64%);}
+.unit-token.frozen::after{content:"";position:absolute;inset:-1px;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 1.4cqw #e3ffff,inset 0 0 2.2cqw #2289ecd4;background:conic-gradient(from 17deg,#e7ffffaf,transparent 12%,#62d2ff78 15%,transparent 29%,#b9f5ff90 34%,transparent 42%,#4fbdff80 49%,#e7ffffa1 53%,transparent 61%,#b4eaff8a 71%,transparent 80%,#ecffff91 93%,#e7ffffaf);mask-image:radial-gradient(transparent 44%,#000 73%)}
+.unit-token.frozen .token-stat,.unit-token.frozen .token-armor,.unit-token.frozen .frozen-mark,.unit-token.frozen .guard-mark{z-index:1}
+.history-modal ol{list-style:none;margin:0;padding:0;text-align:left;max-height:55dvh;overflow:auto}.history-modal li{font-size:13px;line-height:1.4;padding:8px 3px;border-bottom:1px solid #ffffff12}.history-modal h2{padding-right:28px}
+.arena-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.arena-choice{aspect-ratio:2/3;position:relative;overflow:hidden;border:1px solid #cfb17c50;border-radius:12px;background-size:cover;background-position:center}.arena-choice span{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#000e);padding:24px 4px 10px;color:#f5e7cb;font-weight:650;font-size:13px;text-shadow:0 1px 3px black}.arena-choice[aria-pressed=true]{outline:2px solid #f0c77c;outline-offset:1px}
+.arena-choice img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+
+/* Five aligned HUD positions: mana, sealed weapon, hero, power, turn information. */
+.fighter{grid-template-columns:20cqw 16cqw 22cqw 16cqw 20cqw;column-gap:0;padding:0 3cqw}
+.fighter .hero-portrait{left:calc(50% - 9.2cqw);transform:none;touch-action:none}
+.fighter .hero-mana,.fighter .turn-details{grid-column:1;grid-row:1;min-width:0}
+.fighter .hero-mana{font-size:3.6cqw;padding:1.1cqw 1.5cqw}
+.fighter .turn-details small{font:2.25cqw/1.18 system-ui;white-space:normal}
+.fighter .fighter-name{grid-column:5;grid-row:1;text-align:right;font-size:3.1cqw;line-height:1.12}
+.fighter .fighter-name small{font-size:2.28cqw;line-height:1.14}
+.fighter .end-turn{grid-column:5;grid-row:1;width:100%;font:650 2.8cqw/1.12 system-ui;padding:3.2cqw .7cqw;white-space:normal;min-height:10.7cqw}
+.hero-tool{position:relative;width:13.7cqw;height:13.7cqw;border:1px solid #9d8350;border-radius:50%;background:#090c0d;box-shadow:inset 0 0 2cqw #000a,0 .5cqw 1.4cqw #0009;justify-self:center;display:block;grid-row:1;touch-action:none}
+.hero-tool img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;pointer-events:none}
+.weapon-tool{grid-column:2}.power-tool{grid-column:4}
+.weapon-tool.sealed{border-color:#6c573e;box-shadow:0 .5cqw 1.5cqw #000a,inset 0 0 1cqw #000}
+.weapon-tool.sealed img{filter:brightness(.84) saturate(.83)}
+.power-tool.inactive img{filter:brightness(.65) saturate(.66)}
+.power-tool.spent img{filter:grayscale(.77) brightness(.4)}
+.hero-tool.usable{border-color:#edcd85;box-shadow:0 0 1.4cqw #e3a74f66,0 .5cqw 1.2cqw #000b}
+.power-tool.selected,.hero-portrait.heroChosen{outline:2px solid #ffe19a;box-shadow:0 0 2.6cqw #ecae57}
+.hero-portrait.heroReady{box-shadow:0 0 2cqw #7ddf8790}
+.tool-stat{position:absolute;display:grid;place-items:center;width:5.3cqw;aspect-ratio:1;border-radius:50%;bottom:-.45cqw;right:-.2cqw;border:1px solid #e5d0a3;background:radial-gradient(circle at 33% 22%,#73c8ff,#1766a5 47%,#092d54 88%);color:white;font:bold 3.1cqw/1 Georgia,serif;text-shadow:0 1px 2px #000;box-shadow:0 .3cqw .7cqw #0009}
+.weapon-attack{left:-.2cqw;right:auto;background:radial-gradient(circle at 33% 22%,#ffd06e,#c38024 55%,#623812)}
+.weapon-durability{background:radial-gradient(circle at 33% 22%,#fc867f,#ad283d 55%,#5c121b)}
+.power-used{position:absolute;inset:0;display:grid;place-items:center;font:bold 6.5cqw/1 system-ui;color:#ebdec0;text-shadow:0 1px 3px #000}
+.ability-modal{align-items:center;text-align:center;gap:8px;padding:24px 18px}
+.ability-modal img{width:min(40vw,160px);aspect-ratio:1;border-radius:50%;border:2px solid #b59255;box-shadow:0 0 24px #bd914a44;align-self:center}
+.ability-modal .ability-cost{color:#a2d7ff;font-weight:700}
+
+/* Terminal state leaves the original anchor in place for the textured shards. */
+.fighter .hero-portrait.fallen{visibility:hidden;pointer-events:none}
+.fighter .hero-portrait.victorious{border-color:#ffdf91;box-shadow:0 0 0 2px #c68b44,0 0 4cqw #f8c65b9e,0 0 1.4cqw #ffe7a8}
+.result-modal.won .emblem{color:#ffe1a4;text-shadow:0 0 16px #f3b343,0 0 32px #e28d2e}
+.result-modal.lost .emblem{color:#b9c6cd;text-shadow:0 0 18px #8297aa}
+.fighter-status{min-width:0;min-height:14cqw;align-content:center}
+.fighter .turn-details.fighter-status{text-align:left;width:100%}
+.fighter .status-line{display:flex;gap:1.2cqw;align-items:center;margin-top:.45cqw;color:#e5cfad;font:bold 2.55cqw/1.1 system-ui;white-space:nowrap}
+.fighter-name .status-line{justify-content:flex-end}
+.status-line .secret-marker{color:#e9bdff}
+.status-line .unique-marker{color:#d6f3ac;font-size:3.2cqw;line-height:.9}
+.poison-mark{position:absolute;left:-.35cqw;top:-.7cqw;width:4.7cqw;height:4.7cqw;border-radius:50%;display:grid;place-items:center;color:#f0ffdb;background:radial-gradient(circle at 30% 25%,#a3df73,#2c6b2e 68%,#173b21);border:1px solid #c9f3a1;font:bold 3.5cqw/1 Georgia,serif;box-shadow:0 1px 3px #000c;z-index:2}
+.unit-token.poisoned:not(.frozen){border-color:#a0d27a;box-shadow:0 0 2.8cqw #6cb94b9a,inset 0 0 1.6cqw #63b048}
+.unit-token.poisoned:not(.frozen) img{filter:saturate(.9)}
+
+/* Static, lightweight ward rim; never covers the portrait's center or stats. */
+.ward-aura{position:absolute;inset:-.9cqw;border-radius:50%;pointer-events:none;border:.55cqw solid #ffe7a5;box-shadow:0 0 1.8cqw #ffd873b0,inset 0 0 1.25cqw #fff1b0a0;background:radial-gradient(ellipse,transparent 55%,#ffd97a22 70%,#fff4c36c 100%);z-index:1}
+.unit-token:has(.ward-aura) .token-stat,.unit-token:has(.ward-aura) .token-armor,.unit-token:has(.ward-aura) .guard-mark,.unit-token:has(.ward-aura) .poison-mark,.unit-token:has(.ward-aura) .frozen-mark{z-index:2}

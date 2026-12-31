@@ -1,6 +1,6 @@
 import {recover} from '../tests/mobile/special-recovery.mjs'
 import {setTime} from '../tests/mobile/time-field.mjs'
-import {names} from './modules.mjs'
+import {names,sandboxAssetFileNames} from './modules.mjs'
 import {chromium} from 'playwright-core'
 import {build,preview} from 'vite'
 import vue from '@vitejs/plugin-vue'
@@ -34,6 +34,11 @@ async function check(base,m){
  const exercise=await import('../tests/mobile/'+m+'.mjs')
  await exercise.default({click,see,page})
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),360)
+ if(m==='cards'){
+  const art=requests.filter(path=>path.endsWith('.webp'))
+  assert(art.length>0,'Card art must load from separate hosted assets')
+  assert(art.every(path=>path.startsWith('assets/cards-art/')),'Card art must remain in the card module namespace')
+ }
  for(const other of names.filter(name=>name!==m))
  for(const path of requests){
   assert(!path.includes(other),path)
@@ -83,11 +88,12 @@ try{
     cpSync(path,root+'/'+path,{recursive:true})
    for(const path of ['core','modules/'+m,'style.css'])cpSync('src/'+path,root+'/src/'+path,{recursive:true})
    if(m==='heroes'||m==='summon'||m==='battle')cpSync('art',root+'/art',{recursive:true})
+   if(m==='cards'){cpSync('art/cards',root+'/art/cards',{recursive:true});cpSync('src/apps/cards',root+'/src/apps/cards',{recursive:true})}
    if(m==='defense'){
     copyFileSync('defense-preview.ts',root+'/defense-preview.ts')
     cpSync('src/apps/game/defense',root+'/src/apps/game/defense',{recursive:true})
    }
-   await build({configFile:false,plugins:[vue()],root,base:'./',logLevel:'error',build:{rollupOptions:{input:resolve(root,m+'.html')}}})
+   await build({configFile:false,plugins:[vue()],root,base:'./',logLevel:'error',build:{rollupOptions:{input:resolve(root,m+'.html'),output:{assetFileNames:sandboxAssetFileNames}}}})
    await serve(root,base=>check(base,m))
   }finally{rmSync(root,{recursive:true,force:true})}
  }

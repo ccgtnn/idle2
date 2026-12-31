@@ -6,6 +6,10 @@ import assert from 'node:assert/strict'
 const game=readFileSync('dist/index.html','utf8')
 // The bytes of a WebP can incidentally encode the lab port (4181) in base64.
 const gameCode=game.replace(/data:image\/webp;base64,[A-Za-z0-9+/]+=*/g,'')
+assert.doesNotMatch(gameCode,/idle2\.cards\.|assets\/cards-art\/|Демонстрационная коллекция/)
+assert.doesNotMatch(readFileSync('dist-lab/index.html','utf8'),/idle2\.cards\.|assets\/cards-art\//)
+assert.match(readFileSync('dist/cards.html','utf8'),/assets\/cards-art\//)
+assert.doesNotMatch(readFileSync('dist/sw.js','utf8').split("self.addEventListener('install'")[0],/assets\/cards-art\//)
 assert.doesNotMatch(gameCode,/idle2\.lab|Пример дня|Развитие|Лаборатория|4181|demo-task|Испытать 3 ульты|тестовые ресурсы/)
 assert.doesNotMatch(readFileSync('dist-lab/index.html','utf8'),/idle2\.diary\.personal|Открыть копию|Восстановить игру|Открыть архив игры/)
 const root=mkdtempSync(resolve('.isolation-'))
@@ -22,9 +26,10 @@ try{
  appendFileSync(entry('game'),"\nimport '../lab/main'\n")
  await assert.rejects(bundle('game',root),/Forbidden dependency/)
  cpSync('src/apps/game/main.ts',entry('game'))
- for(const path of ['apps/lab','modules/dungeon/Lab.vue','modules/dungeon/start.ts','modules/dungeon/journey.ts','modules/special/demo.ts','modules/special/Preview.vue','modules/special/lab.ts','modules/special/start.ts','app']){
+ for(const path of ['apps/lab','modules/cards','apps/cards/main.ts','apps/cards/progress.ts','apps/cards/deck-storage.ts','modules/dungeon/Lab.vue','modules/dungeon/start.ts','modules/dungeon/journey.ts','modules/special/demo.ts','modules/special/Preview.vue','modules/special/lab.ts','modules/special/start.ts','app']){
   rmSync(root+'/src/'+path,{recursive:true})
  }
- assert.equal(await bundle('game',root)===game,true,'Game requires lab')
+ rmSync(root+'/art/cards',{recursive:true})
+ assert.equal(await bundle('game',root)===game,true,'Game requires lab or cards')
  console.log('Independent game and lab verified')
 }finally{rmSync(root,{recursive:true,force:true})}

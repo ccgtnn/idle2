@@ -1,7 +1,9 @@
 import vue from '@vitejs/plugin-vue'
 import {build} from 'vite'
 import fs from 'node:fs'
+import {bundleCards} from './cards.mjs'
 fs.mkdirSync("dist-sandboxes",{recursive:true})
+if(!process.argv[2]||process.argv[2]==='cards')fs.writeFileSync('dist-sandboxes/Idle-II-Cards.html',await bundleCards())
 for(const [entry,file] of [['dungeon.html','Idle-II-Dungeon.html'],['battle.html','Idle-II-Battle.html'],['economy.html','Idle-II-Economy.html'],['special.html','Idle-II-special.html'],['bonds.html','Idle-II-Bonds.html'],['summon.html','Idle-II-Summon.html'],['heroes.html','Idle-II-Heroes.html'],['session.html','Idle-II.html'],['inventory.html','Idle-II-Inventory.html']]){
 if(process.argv[2]&&entry!==process.argv[2]+".html")continue
 await build({configFile:false,base:'./',plugins:[vue()],build:{assetsInlineLimit:Infinity,outDir:'node_modules/.idle-inline',rollupOptions:{input:entry}}})

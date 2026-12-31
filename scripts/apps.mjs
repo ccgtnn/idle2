@@ -1,5 +1,6 @@
 import {build} from 'vite'
 import {createHash} from 'node:crypto'
+import {bundleCards} from './cards.mjs'
 import vue from '@vitejs/plugin-vue'
 import {resolve,relative} from 'node:path'
 import {mkdirSync,cpSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
@@ -13,6 +14,7 @@ export async function bundle(mode,root=process.cwd(),images=new Map()){
   moduleParsed({id}){
    const path=relative(root,id).split('?')[0].replaceAll('\\','/')
    const forbidden=game?/^src\/(apps\/lab\/|modules\/special\/(demo|lab|Preview)\.)/:/^src\/(apps\/game\/|modules\/special\/personal\.|core\/live-clock\.)/
+   if(path.startsWith('src/apps/cards/')&&(!game||path!=='src/apps/cards/roster.ts'))throw Error('Forbidden dependency '+path)
    if(game&&/^src\/modules\/dungeon\/(?!start\.|journey\.|Lab)/.test(path))return
    if(game && path==='src/modules/defense/index.ts')return
    if(game && /^src\/modules\/battle\/((index|model|engine|combat|skills|abilities\/(context|hunters|researchers|healers|sleepers|awakened|allies|enemies)|movement)\.ts|(Player|Arena|Beast|Horizon)\.vue)$/.test(path))return
@@ -44,6 +46,10 @@ if(process.argv[1]===import.meta.filename){
  for(const [name,bytes] of images)writeFileSync(out+'/'+name,bytes)
  for(const file of mode==='game'?['index','special','diary']:['index'])writeFileSync(out+'/'+file+'.html',html)
  if(mode==='game'){
+  const cardImages=new Map()
+  writeFileSync(out+'/cards.html',await bundleCards(process.cwd(),cardImages))
+  mkdirSync(out+'/assets/cards-art',{recursive:true})
+  for(const [name,bytes] of cardImages)writeFileSync(out+'/'+name,bytes)
   // Keep the downloadable single-file game independent of the web cache.
   const embedded=new Set()
   const standalone=html.replace(/assets\/[\w-]+\.webp/g,name=>{
@@ -55,7 +61,7 @@ if(process.argv[1]===import.meta.filename){
   if(!images.size||embedded.size!==images.size)throw Error('Incomplete standalone images')
   writeFileSync(out+'/standalone.html',standalone)
   cpSync('pwa',out,{recursive:true})
-  const hash=createHash('sha256').update(html)
+  const hash=createHash('sha256').update(html).update(readFileSync(out+'/cards.html'))
   for(const file of ['manifest.webmanifest','icon-192.png','icon-512.png','sw.js'])hash.update(readFileSync(out+'/'+file))
   writeFileSync(out+'/sw.js',readFileSync('pwa/sw.js','utf8').replace('__VERSION__',hash.digest('hex')).replace('/*IMAGE_FILES*/',JSON.stringify([...images.keys()]).slice(1,-1)))
  }
