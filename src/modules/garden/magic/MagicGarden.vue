@@ -164,7 +164,7 @@ const guide=computed(()=>{
      <label class="secondary file-label">Импорт алхимического сада<input type="file" accept=".json,application/json" @change="readFile"></label>
      <p class="subtle">Импорт заменит текущий сад. Сначала экспортируй копию.</p>
      <p class="hint missing" v-if="error">{{error}}</p>
-     <a v-if="hosted" class="secondary wide garden-exit" href="./index.html#surroundings">← В Окрестности</a>
+     <a v-if="hosted" class="secondary wide garden-exit" href="./index.html?view=surroundings">← В Окрестности</a>
      <button v-else class="secondary wide" @click="emit('classic')">Цветочная аллея · V0.1.1</button>
      <p v-if="!hosted" class="subtle">Аллея хранится отдельно. Сохранения V0.1.0 и V0.1.1 загружаются в меню аллеи.</p>
      <button class="text-btn" @click="menu=false">Вернуться в сад</button>

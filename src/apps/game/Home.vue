@@ -49,9 +49,10 @@ const tools=[[events,'События'],[mail,'Уведомления'],[quests,'
 const buildings=[[house,'Главный дом'],[gearArt,'Кузница'],[research,'Исследования'],[tavern,'Таверна'],[backpack,'Склад'],[summon,'Алтарь'],[map,'Огород']]
 const notes:Record<string,string>={'Таверна':'Место для встреч с героинями.','Исследования':'Исследования поселения.','Огород':'Здесь можно будет выращивать урожай.','Настройки':'Полный архив игры доступен в запасах.','События':'Сейчас нет активных событий.','Задания':'Запиши дело в Pip-Boy, чтобы получить награду.'}
 const gardenHref=import.meta.env.VITE_GARDEN==='off'||location.protocol==='file:'?'':'./garden.html'
-const returning=location.hash==='#surroundings'
+const returning=new URLSearchParams(location.search).get('view')==='surroundings'
 const page=ref(returning?'Окрестности':''),visible=ref(true)
-if(returning)history.replaceState(history.state,'',location.pathname+location.search)
+if(returning)history.replaceState(history.state,'',location.pathname+location.hash)
+const forestAvailable=location.protocol!=='file:'
 function go(n:string){
  if(n==='Героини'||n==='Алтарь')return emit('crew',n)
  if(['Инвентарь','Склад'].includes(n))return emit('stock')
@@ -82,6 +83,7 @@ function go(n:string){
   <div class="optional-games" v-if="progress.current.value">
    <a class="cards-entry" :href="cardsLink"><span>Хроники Скверны</span><small>Карточная игра ›</small></a>
    <a v-if="gardenHref" class="garden-entry" :href="gardenHref"><span>Сад Фелларии</span><small>Алхимия и бабочки ›</small></a>
+   <a v-if="forestAvailable" class="lights-entry" href="./forest-lights.html"><span>Огни за лесом</span><small>Поход и автобой ›</small></a>
   </div>
   <button class="back" @click="page=''" aria-label="Назад">←</button></template>
  <template v-else>

@@ -1,3 +1,4 @@
+import {forestIntegration} from './forest-lights.mjs'
 import {gardenIntegration} from './garden-integration.mjs'
 import {cardsIntegration} from './cards-integration.mjs'
 import {blockedUpgrade} from './blocked-upgrade.mjs'
@@ -50,6 +51,7 @@ try{
  assert.ok(await previewHouse.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
  await demo.close()
  await cardsIntegration(browser,base)
+ await forestIntegration(browser,base)
  if(process.env.VITE_GARDEN!=='off')await gardenIntegration(browser,base)
  await transfer(browser,base)
  await diaryReplay(browser,base)
