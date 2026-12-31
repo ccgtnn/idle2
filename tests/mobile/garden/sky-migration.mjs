@@ -1,0 +1,1 @@
+export const withSky=old=>({version:17,experiments:{reports:Array(6).fill(null),made:Array(225).fill(0),stock:Array(225).fill(0)},sky:{last:-1,haul:[0,0,0]},wings:[...old.wings,0,0,0],caught:[...old.caught,false,false,false]})

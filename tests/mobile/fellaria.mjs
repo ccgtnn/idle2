@@ -1,4 +1,5 @@
 import {forestIntegration} from './forest-lights.mjs'
+import {gardenIntegration} from './garden-integration.mjs'
 import {cardsIntegration} from './cards-integration.mjs'
 import {blockedUpgrade} from './blocked-upgrade.mjs'
 import {ledgerPages} from './ledger.mjs'
@@ -51,6 +52,7 @@ try{
  await demo.close()
  await cardsIntegration(browser,base)
  await forestIntegration(browser,base)
+ if(process.env.VITE_GARDEN!=='off')await gardenIntegration(browser,base)
  await transfer(browser,base)
  await diaryReplay(browser,base)
  await starterFlow(browser,base)

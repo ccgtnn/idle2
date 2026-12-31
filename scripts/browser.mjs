@@ -91,6 +91,7 @@ try{
    if(m==='forest-lights'){
     for(const dir of ['art/forest-lights','src/apps/forest-lights'])cpSync(dir,root+'/'+dir,{recursive:true})
    }
+   if(m==='garden')cpSync('art/garden',root+'/art/garden',{recursive:true})
    if(m==='cards'){cpSync('art/cards',root+'/art/cards',{recursive:true});cpSync('src/apps/cards',root+'/src/apps/cards',{recursive:true})}
    if(m==='defense'){
     copyFileSync('defense-preview.ts',root+'/defense-preview.ts')

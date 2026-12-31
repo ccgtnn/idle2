@@ -63,8 +63,14 @@
 .unread{position:absolute;left:calc(50% + 7px);top:-2px;display:grid;place-items:center;width:18px;height:18px;font:700 12px system-ui;color:white;border:1px solid #ffe3a7;border-radius:50%;background:#c73539;box-shadow:0 2px 5px #071622}
 .load-warning{position:absolute;top:50%;left:12px;right:94px;transform:translateY(-50%);max-width:340px;max-height:36%;overflow:auto;overflow-wrap:anywhere;margin:0 auto;padding:12px;border:var(--edge);border-radius:12px;background:var(--dark);color:#ffe5a8;font:16px/1.4 system-ui}
 
-#hub #sheet .cards-entry{position:absolute;top:72%;left:50%;transform:translateX(-50%);width:max-content;max-width:84%;padding:12px 18px;border:1px solid #e2bd70;border-radius:13px;background:linear-gradient(#213a45f5,#101c28fa);color:#ffe9ac;text-align:center;text-decoration:none;box-shadow:0 4px 12px #0008}
-.cards-entry span{display:block;font:bold 19px Georgia}.cards-entry small{display:block;margin-top:3px;font:12px system-ui;color:#a9d7dc}
-
-#hub #sheet .lights-entry{top:85%;background:linear-gradient(#214738fa,#0e2826fa)}
-@media(max-height:640px){#hub #sheet .cards-entry{padding:7px 14px}}
+#hub #sheet .optional-games{position:absolute;top:72%;left:50%;transform:translateX(-50%);width:min(94%,460px);display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.optional-games a{flex:1 1 42%;min-width:0;max-width:224px;display:grid;align-content:center;gap:4px;padding:12px 2px;border:1px solid #e2bd70;border-radius:13px;background:linear-gradient(#213a45f5,#101c28fa);color:#ffe9ac;text-align:center;text-decoration:none;box-shadow:0 4px 12px #0008}
+.optional-games .lights-entry{flex-basis:100%;background:linear-gradient(#214738fa,#0e2826fa)}
+.optional-games .garden-entry{background:linear-gradient(#30523df5,#10291ffa);border-color:#cedb89}
+.optional-games span{font:bold clamp(15px,4.6vw,19px) Georgia}
+.optional-games small{letter-spacing:normal;font:clamp(11px,3.3vw,12px) system-ui;color:#a9d7dc}
+.garden-entry small{color:#d0e8b9}
+.optional-games a:active{transform:translateY(2px)}
+@media(max-height:640px){.optional-games a{padding:7px 2px}}
+@media(max-height:480px){#hub #sheet .optional-games{top:auto;bottom:2%;gap:5px}.optional-games a{padding:4px 2px}}
+@media(max-height:420px) and (min-width:490px){#hub #sheet .optional-games{flex-wrap:nowrap}.optional-games .lights-entry{flex-basis:42%}.optional-games span{font-size:15px}}

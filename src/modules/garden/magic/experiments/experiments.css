@@ -1,0 +1,22 @@
+.book-title span{width:34px}
+.seg{margin:10px 0;background:#102d27;border-radius:12px}
+.seg button{min-height:40px;font-size:12px}
+.reaction{display:flex;align-items:center;justify-content:space-around;background:radial-gradient(ellipse at 50% 90%,#556d48,#102a26 84%);border:1px solid #a69d694d;border-radius:15px;padding:8px;color:#efcf89}
+.reaction img,.reaction b{width:25%;height:76px;object-fit:contain;filter:drop-shadow(0 4px 3px #0c1f19)}
+.reaction b{display:grid;place-items:center;font:36px Georgia}
+h3{text-align:center}
+select{width:100%;min-width:0;min-height:41px;border:1px solid #8a9d71;border-radius:10px;background:#142e28;color:#ffe7ad;font-size:13px;text-overflow:ellipsis;padding:6px}
+.inputs,.traits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+.inputs button{line-height:1.35}
+.note,.traits>div{background:#142e289c;border-radius:11px;padding:9px 11px;margin:9px 0}
+.traits>div{display:flex;align-items:center;gap:5px;margin:0;font-size:12px;padding:6px}
+.traits img{width:29%;height:40px;object-fit:contain}
+.traits small{color:#f8d68d}
+.wide{margin:5px 0;white-space:normal}
+small.warning-text{color:#ffb49a}
+@media(max-width:370px){.traits>div,.seg button,select{font-size:11px}.reaction img{height:60px}}
+.study-link{display:flex;align-items:center;width:100%;gap:10px;padding:5px 10px;border:1px solid #cbb57370;border-radius:13px;background:linear-gradient(115deg,#404a3c,#17332e);color:#ffdfa1;text-align:left;font:16px Georgia,serif;margin-bottom:10px}
+.study-link img{width:50px;height:44px;object-fit:contain}
+.study-link span{flex:1}
+.study-link small{font:12px system-ui}
+.study-link[aria-pressed=true]{display:none}

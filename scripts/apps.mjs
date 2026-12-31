@@ -1,6 +1,7 @@
 import {bundleForest} from './forest-lights.mjs'
 import {build} from 'vite'
 import {createHash} from 'node:crypto'
+import {bundleGarden} from './garden.mjs'
 import {bundleCards} from './cards.mjs'
 import vue from '@vitejs/plugin-vue'
 import {resolve,relative} from 'node:path'
@@ -50,6 +51,8 @@ if(process.argv[1]===import.meta.filename){
  if(mode==='game'){
   const forest=await bundleForest(true)
   writeFileSync(out+'/forest-lights.html',forest)
+  const garden=process.env.VITE_GARDEN!=='off'?await bundleGarden():null
+  if(garden)writeFileSync(out+'/garden.html',garden)
   const cardImages=new Map()
   writeFileSync(out+'/cards.html',await bundleCards(process.cwd(),cardImages))
   mkdirSync(out+'/assets/cards-art',{recursive:true})
@@ -66,6 +69,7 @@ if(process.argv[1]===import.meta.filename){
   writeFileSync(out+'/standalone.html',standalone)
   cpSync('pwa',out,{recursive:true})
   const hash=createHash('sha256').update(html).update(forest).update(readFileSync(out+'/cards.html'))
+  if(garden)hash.update(garden)
   for(const file of ['manifest.webmanifest','icon-192.png','icon-512.png','sw.js'])hash.update(readFileSync(out+'/'+file))
   writeFileSync(out+'/sw.js',readFileSync('pwa/sw.js','utf8').replace('__VERSION__',hash.digest('hex')).replace('/*IMAGE_FILES*/',JSON.stringify([...images.keys()]).slice(1,-1)))
  }

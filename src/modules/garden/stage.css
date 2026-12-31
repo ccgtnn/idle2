@@ -1,0 +1,66 @@
+.terrace{position:relative;aspect-ratio:1/1;isolation:isolate;overflow:hidden;background:#84ac3f}
+.garden-landscape,.moonlight{position:absolute;inset:0;pointer-events:none}.garden-landscape{background:url('../../../art/garden/lawn.webp') center/cover no-repeat;transition:filter 1.8s ease}.moonlight{background:linear-gradient(145deg,#bfd1ff16,#071b574d);opacity:0;transition:opacity 1.8s ease;z-index:1}.night .garden-landscape{filter:brightness(.56) saturate(.75) hue-rotate(13deg)}.night .moonlight{opacity:1}
+.location-mark{position:absolute;z-index:8;top:12px;left:12px;padding:8px 12px;background:#172d21d9;border:1px solid #edcf9782;border-radius:10px;color:#fff2c4;box-shadow:0 2px 10px #0004;display:grid;gap:2px;pointer-events:none}.location-mark b{font-family:Georgia,serif;font-size:15px;font-weight:500}.location-mark small{color:#d5e3be;font-size:11px}.view-toggle{position:absolute;z-index:9;top:12px;right:12px;background:#172d21d9;backdrop-filter:blur(4px)}
+.plots{position:absolute;z-index:2;inset:24% 14% 12%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:0}
+.plot{position:relative;width:100%;height:100%;min-height:0;background:transparent;border-radius:40% 40% 32% 32%;padding:0;display:flex;align-items:center;justify-content:center;overflow:visible;isolation:isolate}.plot:not(.locked):not(:disabled):hover,.plot.selected,.plot.moving{outline:2px solid #fff2bc;outline-offset:-4px;background:#fbfcd327}.plot.selected{box-shadow:inset 0 0 18px #fff5ad33}.plot.moving{outline-style:dashed}.plot.locked{opacity:1}.plot .soil{position:absolute;bottom:6%;left:12%;right:12%;height:26%;border-radius:50%;background:radial-gradient(ellipse,#684925c4 0,#6c4f22b5 46%,#77652d20 68%,transparent 73%);box-shadow:0 6px 9px -6px #223a1b99;z-index:-1}
+.plot-mark{position:absolute;bottom:12%;width:53%;height:27%;border-radius:50%;display:grid;place-items:center;font-size:clamp(15px,2vw,24px);font-weight:500;line-height:1;color:#f3f9bd;background:#173d175c;border:1px dashed #f5ffd2b5;text-shadow:0 1px 3px #184415}.plot.locked .plot-mark{height:23%;width:46%;color:#f0f5c87d;background:#2f471b20;border:1px dotted #f3ffb668}.placing .plot.empty:not(.locked) .plot-mark{box-shadow:0 0 10px #fff7ad;background:#315f3788}
+.flower-art,.decor-art{display:inline-block;position:relative;width:100%;height:100%;min-width:0;min-height:0;background-position:center bottom;background-size:contain;background-repeat:no-repeat}.flower-art i{display:block;position:absolute;inset:0;background-position:center bottom;background-size:contain;background-repeat:no-repeat;filter:drop-shadow(0 3px 2px #172d1945)}
+
+.species-0 i{background-image:url('../../../art/garden/flowers/0.webp')}.species-1 i{background-image:url('../../../art/garden/flowers/1.webp')}.species-2 i{background-image:url('../../../art/garden/flowers/2.webp')}.species-3 i{background-image:url('../../../art/garden/flowers/3.webp')}.species-4 i{background-image:url('../../../art/garden/flowers/4.webp')}.species-5 i{background-image:url('../../../art/garden/flowers/5.webp')}.species-6 i{background-image:url('../../../art/garden/flowers/6.webp')}.species-7 i{background-image:url('../../../art/garden/flowers/7.webp')}
+.grade-1 i{filter:saturate(.74) brightness(1.23) hue-rotate(16deg) drop-shadow(0 3px 2px #172d1945)}.grade-2 i{filter:hue-rotate(58deg) saturate(1.2) drop-shadow(0 0 5px #a0edffb8)}.grade-3 i{filter:hue-rotate(155deg) saturate(.85) brightness(1.12) drop-shadow(0 0 7px #b5a0fbd9)}.grade-4 i{filter:saturate(1.25) brightness(1.2) hue-rotate(-24deg) drop-shadow(0 0 4px #ffdf82) drop-shadow(0 0 8px #ffe1a3)}
+.decor-0{background-image:url('../../../art/garden/decor/0.webp')}.decor-1{background-image:url('../../../art/garden/decor/1.webp')}.decor-2{background-image:url('../../../art/garden/decor/2.webp')}.decor-3{background-image:url('../../../art/garden/decor/3.webp')}.night .decor-1{filter:drop-shadow(0 0 9px #ffdc7f)}
+.harvest-mark,.growth-mark{position:absolute;z-index:2;right:2%;top:2%;display:grid;place-items:center;min-width:22px;height:22px;border-radius:14px;border:1px solid #9e7741;background:#fff0bb;color:#805a2c;box-shadow:0 2px 5px #14281d77;font-size:15px;font-weight:700}.growth-mark{top:auto;bottom:1%;font-size:10px;height:18px;padding:0 5px;background:#274936db;color:#eef5cc;border-color:#cfdf9266}
+.clean .plot-mark,.clean .harvest-mark,.clean .growth-mark{display:none}.clean .plot:disabled{opacity:1}.clean .plot{outline:none;background:transparent;box-shadow:none}.clean .location-mark{opacity:0}.clean .view-toggle{opacity:.7}
+.firefly{pointer-events:none;position:absolute;z-index:5;left:calc(11% + var(--fly)*16%);top:calc(18% + var(--fly)*14%);width:5px;height:5px;border-radius:50%;background:#fff2b3;box-shadow:0 0 8px 3px #fff3a9b8;opacity:0}.night .firefly{opacity:.8;animation:glimmer 4s ease-in-out infinite alternate;animation-delay:calc(var(--fly)*-.7s)}@keyframes glimmer{from{transform:translate(-12px,6px);opacity:.25}to{transform:translate(9px,-18px);opacity:.9}}
+/* A mature flower fills a garden cell at small mobile sizes. */
+
+
+/* Distinct botanical art for the growth stage, kept light and anchored at the soil. */
+.flower-art.young i{transform:scale(var(--grow-scale));transform-origin:center bottom;filter:drop-shadow(0 2px 2px #172d1945)}
+.flower-art.young.species-0 i{background-image:url('../../../art/garden/buds/0.webp')}
+.flower-art.young.species-1 i{background-image:url('../../../art/garden/buds/1.webp')}
+.flower-art.young.species-2 i{background-image:url('../../../art/garden/buds/2.webp')}
+.flower-art.young.species-3 i{background-image:url('../../../art/garden/buds/3.webp')}
+.flower-art.young.species-4 i{background-image:url('../../../art/garden/buds/4.webp')}
+.flower-art.young.species-5 i{background-image:url('../../../art/garden/buds/5.webp')}
+.flower-art.young.species-6 i{background-image:url('../../../art/garden/buds/6.webp')}
+.flower-art.young.species-7 i{background-image:url('../../../art/garden/buds/7.webp')}
+/* Two small decorative visitors, moved by transforms only. */
+.butterfly{position:absolute;z-index:4;pointer-events:none;width:16px;height:13px;filter:drop-shadow(0 2px 1px #19391b55);animation:drift 9s ease-in-out infinite alternate}.butterfly-a{top:38%;left:24%;--wing:#ffdf91;--vein:#c67838}.butterfly-b{top:62%;left:65%;--wing:#b8ddf7;--vein:#5483b2;animation-delay:-4s;animation-duration:11s}.butterfly:before,.butterfly:after{content:"";position:absolute;top:1px;width:8px;height:12px;background:radial-gradient(ellipse at 30% 25%,#fff9da 0,var(--wing) 37%,var(--vein) 100%);border:1px solid var(--vein);border-radius:72% 42% 66% 46%;animation:wings .45s ease-in-out infinite alternate}.butterfly:before{left:0;transform-origin:right center}.butterfly:after{right:0;transform-origin:left center;border-radius:42% 72% 46% 66%;animation-delay:-.1s}.night .butterfly{display:none}@keyframes drift{0%{transform:translate(-8px,10px) rotate(-12deg)}35%{transform:translate(19px,-17px) rotate(17deg)}65%{transform:translate(8px,7px) rotate(-8deg)}100%{transform:translate(40px,-21px) rotate(21deg)}}@keyframes wings{from{transform:scaleX(.35)}to{transform:scaleX(1)}}
+/* Two distinct lawns: the paved central promenade remains free for furniture. */
+.terrace .plots{inset:0;display:block;pointer-events:none}
+.terrace .plot{position:absolute;transform:translate(-50%,-100%);height:13.5%;width:12%;min-width:38px;pointer-events:auto}
+.terrace .plot .flower-art{width:100%;height:116%;bottom:6%}
+.terrace .plot .soil{left:8%;right:8%;bottom:4%;height:19%;background:radial-gradient(ellipse,#52432d8c 0,#6c522968 43%,transparent 72%)}
+.plots.decoration .plot-mark{opacity:.18}
+.plots.decoration .plot:not(.planted){pointer-events:none}
+.plot-mark{width:68%;height:26%}
+.harvest-mark{right:0;top:-2%}
+.decor-zones{position:absolute;inset:0;z-index:3;pointer-events:none}
+.decor-pad{position:absolute;transform:translate(-50%,-100%);width:12%;height:13%;min-width:38px;min-height:38px;background:transparent;padding:0;pointer-events:auto;display:grid;place-items:end center;border-radius:12px}
+.decor-pad.pad-0{height:9%;width:9.4%;transform:translate(-50%,-50%);place-items:center}
+.decor-pad.pad-1{width:7.5%;height:12%;place-items:end center}
+.decor-pad.pad-2{width:11.5%;height:12%}
+.decor-pad.pad-3{width:20%;height:19%;place-items:end center}
+.decor-pad>.decor-art{width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 2px 2px #34431f52)}
+.decor-pad.pad-0>.decor-art{height:100%;background-position:center;filter:none}
+.decor-pad.pad-1>.decor-art{width:86%;height:100%}
+.decor-pad.pad-2>.decor-art{width:92%;height:93%}
+.decor-pad.pad-3>.decor-art{width:100%;height:100%}
+.decor-pad.empty{place-items:center}
+.decor-pad.empty .decor-mark{display:grid;place-items:center;border:1px dashed #ffeec0;background:#243b29d9;color:#ffeec0;font-size:20px;line-height:1;border-radius:50%;width:29px;height:29px;box-shadow:0 2px 5px #20170b55}
+.decor-pad.active,.decor-pad.moving{outline:2px solid #fff1b2;outline-offset:-2px;background:#e3c68d24}
+.decor-pad.moving{outline-style:dashed}
+.clean .decor-pad:disabled{opacity:1;background:transparent;outline:0}
+.night .decor-pad.pad-1>.decor-art{filter:drop-shadow(0 0 6px #ffdf7f)}
+/* Eight painted legendary cultivars replace the old grade-4 recolor. */
+.grade-4:not(.young) i{filter:drop-shadow(0 2px 2px #232e1d80)}
+.grade-4.species-0:not(.young) i{background-image:url('../../../art/garden/legendary/0.webp')}
+.grade-4.species-1:not(.young) i{background-image:url('../../../art/garden/legendary/1.webp')}
+.grade-4.species-2:not(.young) i{background-image:url('../../../art/garden/legendary/2.webp')}
+.grade-4.species-3:not(.young) i{background-image:url('../../../art/garden/legendary/3.webp')}
+.grade-4.species-4:not(.young) i{background-image:url('../../../art/garden/legendary/4.webp')}
+.grade-4.species-5:not(.young) i{background-image:url('../../../art/garden/legendary/5.webp')}
+.grade-4.species-6:not(.young) i{background-image:url('../../../art/garden/legendary/6.webp')}
+.grade-4.species-7:not(.young) i{background-image:url('../../../art/garden/legendary/7.webp')}
+.butterfly{width:12px;height:10px}.butterfly:before,.butterfly:after{width:6px;height:9px}

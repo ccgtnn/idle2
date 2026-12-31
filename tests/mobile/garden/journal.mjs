@@ -1,0 +1,67 @@
+import {chromium} from 'playwright-core'
+import {pathToFileURL} from 'node:url'
+import assert from 'node:assert/strict'
+const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox']})
+const url=pathToFileURL(process.cwd()+'/dist-sandboxes/Fellaria-Garden.html').href
+const key='idle2.fellaria.alchemy.v1'
+try{
+ for (const width of [390,1250,320]){
+  const ctx=await browser.newContext({viewport:{width,height:width===320?568:830},hasTouch:width<600})
+  const p=await ctx.newPage()
+  p.setDefaultTimeout(7000)
+  await p.clock.install({time:new Date(1800000000000)})
+  await p.clock.pauseAt(new Date(1800000010000))
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  const read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key)
+  const click=name=>p.getByRole('button',{name,exact:true}).click()
+  const snap=async name=>{
+   await p.waitForTimeout(220)
+   await p.screenshot({path:'/tmp/study-'+width+'-'+name+'.jpg',quality:88,fullPage:true})
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.images].every(img=>img.complete&&img.naturalWidth)))
+  }
+  await p.goto(url)
+  await click('Журнал')
+  await snap('journal')
+  await click('К растениям')
+  await click('Вырастить Инеевое древо')
+  await click('Журнал')
+  await click('Забрать награду')
+  await click('К ловушке')
+  await click('Инейница')
+  await p.clock.fastForward(9000)
+  await click('Журнал')
+  await click('Забрать награду')
+  await click('К приготовлению')
+  await click('Забрать улов')
+  await click('Алхимия')
+  await click('Настоять · 24 с')
+  await p.clock.fastForward(25000)
+  await click('Журнал')
+  await click('Открыть хранительниц')
+  await snap('hunt')
+  await click('Показать на поляне')
+  await click('Янтарник 6')
+  await click('Вырастить Лавовая губка')
+  await click('Капельница')
+  await p.clock.fastForward(17000)
+  await click('Забрать улов')
+  await click('Журнал')
+  await click('К рецепту')
+  await click('Настоять · 20 с')
+  await p.clock.fastForward(21000)
+  await click('Журнал')
+  await click('Приманить · Двукрылка')
+  assert.equal((await read()).journal.active,0)
+  assert.equal((await read()).bottles[30],0)
+  await p.reload()
+  await p.locator('.keeper').waitFor()
+  await snap('visitor')
+  await click('Журнал')
+  await click('Двукрылка')
+  assert.equal(await p.getByText('Помогает в саду',{exact:true}).count(),1)
+  assert.deepEqual(errors,[])
+  console.log(width,'journal, evolution, two brews, active guardian after reload OK')
+  await ctx.close()
+ }
+}finally{await browser.close()}
