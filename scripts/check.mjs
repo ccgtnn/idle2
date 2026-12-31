@@ -8,7 +8,7 @@ export function check(root='src'){
  const edges=new Map()
  for(const file of files){
   if(file.endsWith('.css')||file==='apps/fellaria.webp'||(file.startsWith('apps/game/')&&file.endsWith('.webp'))||(/^apps\/progress\/equipment\/(common-rare|epic-mythic)\.webp$/.test(file)))continue
-  if(!/\.(vue|ts)$/.test(file))throw Error(file)
+  if(file!=='apps/forest-lights/main.js'&&!/\.(vue|ts)$/.test(file))throw Error(file)
   const source=readFileSync(resolve(root,file),'utf8')
   const desc=file.endsWith('.vue')?parse(source).descriptor:null
   const code=desc?[desc.script,desc.scriptSetup].map(s=>s?.content).join('\n'):source
@@ -27,6 +27,7 @@ export function check(root='src'){
     const target=[base,base+'.ts',base+'/index.ts'].find(x=>files.includes(x))
     if(!target)throw Error('unknown '+p)
     const [a,m]=target.split('/')
+    if(file==='apps/forest-lights/main.js'&&target!=='modules/forest-lights/index.ts')throw Error('forest boundary '+target)
     if(target==='style.css')return
     if(pure&&a!=='core'&&!(area==='modules'&&a===area&&m===mod))throw Error('boundary '+file+' -> '+target)
     if(!pure&&a==='modules'&&target!=='modules/'+m+'/index.ts'){

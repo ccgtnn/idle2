@@ -1,0 +1,76 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Феллария • Огни за лесом · 1.16</title>
+<link rel="stylesheet" href="./src/apps/forest-lights/forest.css"></head><body><main>
+<canvas aria-label="Феллария. Лес у древнего шлюза"></canvas>
+<a hidden id="leaveForest" href="./index.html?view=surroundings">‹ Окрестности</a>
+<header><div class="row">
+<button id="leaderBtn" aria-label="Командир"><span></span></button><button id="menuBtn" aria-label="Добыча и цели"><span id="calendarDay"><span id="day"></span><small id="skyPhase"></small></span><i></i><span><span class="icon" id="gold"></span><span id="money"></span><b id="incG"></b></span><i></i><span><span class="icon" id="wood"></span><span id="logs"></span><b id="incW"></b></span></button>
+<button id="help" aria-label="Правила игры">?</button></div>
+<div class="strip"><button id="quest"><span id="progress"></span><span id="objective"></span><span>›</span></button><button id="scout">Рой</button><button disabled id="training" aria-label="Тренировка"><b style="font-size:12px">Бой</b>Тренировка</button></div></header>
+
+<nav><button id="plus" aria-label="Приблизить">+</button><button id="minus" aria-label="Отдалить">−</button><button id="focusHero" aria-label="К отряду"><i class="reticle"></i></button></nav>
+<section><div class="panel" id="msg" role="status">Загрузка леса…</div>
+<footer class="panel"><button id="keep" disabled>Штаб</button><div id="moves"><span id="points"></span><div id="bar"><span id="fill"></span></div></div><button id="go" class="primary" disabled>Идти</button><button id="end" disabled>Конец хода</button></footer></section>
+<dialog><h1 id="heading"></h1><div id="details"></div><div id="places"></div><small id="save"></small><div id="actions"></div></dialog>
+<div id="arena" hidden role="dialog" aria-label="Автобой">
+ <div class="battleHead">
+  <button id="backMap" aria-label="К карте">‹</button>
+  <div><small id="mode"></small><h1>Страж шлюза</h1></div>
+  <button id="audioBtn" aria-label="Звук" aria-pressed="false"></button>
+  <button id="speed">×1</button>
+ </div>
+ <div id="field"><button id="chief" hidden aria-label="Способность командира"></button><button id="tactics" aria-label="Артефакт и заклинание"></button>
+
+  <div id="enemyBack" class="rank"></div><div id="enemyFront" class="rank"></div>
+  <div id="divider"><span id="phase"></span></div>
+  <div id="ourFront" class="rank"></div><div id="ourBack" class="rank"></div>
+ </div>
+ <div class="battleFoot">
+  <div id="explain" aria-live="polite"><strong id="summary"></strong><span id="hint"></span></div>
+  <div id="commands"><button id="tryBuild" hidden>Настройка</button><button id="aux"></button><button class="primary" id="engage"></button></div>
+ </div>
+</div>
+
+<dialog id="presets"><h2 id="stageTitle">Арена тренировки</h2><div id="stageOptions" role="group" aria-labelledby="stageTitle"></div><button id="weatherSwitch" aria-pressed="true">Эффекты арены</button><h2>Учебные сборки</h2><p>У всех примеров одинаковая магия и нет выучки. Армия в походе сохранится.</p><div id="exerciseList"></div><button id="exitPresets">Назад</button></dialog>
+<div id="town" role="dialog" aria-label="Лесной штаб" hidden>
+ <div class="fortTop">
+  <button id="returnMap" aria-label="Вернуться на карту">‹</button>
+  <div class="vault" aria-label="Ресурсы">
+   <div title="Золото"><i class="coin"></i><strong id="cash"></strong><small id="profit"></small></div>
+   <div title="Древесина"><i class="log"></i><strong id="timber"></strong><small id="production"></small></div>
+  </div>
+  <button id="townHelp" aria-label="Правила штаба">?</button>
+ </div>
+ <div id="fortArt">
+  <div id="caption"><small id="buildingRank"></small><h1 id="location"></h1></div>
+ </div>
+ <div class="townTabs"><button id="tabTavern">Таверна</button><button id="tabArmy">Армия <span id="deployed"></span></button><button id="tabBuilding">Город</button></div>
+ <div id="scrollArea">
+  <div id="tavern">
+   <div id="shopBonds" class="bondBar"></div><div id="offers"></div>
+   <div id="trade">
+    <button id="refresh">Обновить <i class="coin"></i>15</button>
+    <button id="freeze"><span>Закрепить</span></button>
+   </div>
+   <div class="squadBar"><strong>Ваш строй</strong><button id="toArmy">В армию ›</button></div>
+   <div id="minis"></div><div id="stockRow"><small>Резерв</small><div id="benchMinis"></div></div>
+  </div>
+  <div id="armyTab" hidden><div id="armyBonds" class="bondBar"></div>
+   <div class="armyLabel">Передний ряд</div><div id="lineA" class="positions"></div>
+   <div class="armyLabel">Тыл</div><div id="lineB" class="positions"></div>
+   <div class="armyLabel">Резерв <span id="resN"></span></div><div id="reserve" class="positions"></div>
+   <div id="armyActions"><button id="release" disabled>Продать</button><button id="testArmy">Тренировка</button></div>
+  </div>
+  <div id="buildTab" hidden>
+   <button id="build" class="primary"></button><div id="district"></div><div id="stages"></div>
+  </div>
+ </div>
+ <div id="fortFoot">
+  <div id="news" aria-live="polite"><strong></strong><span></span></div>
+  <div class="fortBar"><button id="mapAgain">На карту</button><button id="townDay"><span></span><b>Конец хода</b></button></div>
+ </div>
+ <div id="veil" hidden><div id="modal" role="dialog" aria-modal="true"><h1></h1><div id="modalBody"></div><div id="modalActions"></div></div></div>
+</div>
+
+</main>
+<dialog id="codex"><div id="book"></div><div id="bookFoot"><span id="bookNote" role="status"></span><div><button id="discard">Отмена</button><button class="primary" id="confirmKit">Применить</button></div></div></dialog>
+<script type="module" src="./src/apps/forest-lights/main.js"></script></body></html>

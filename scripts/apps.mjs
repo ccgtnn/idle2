@@ -1,4 +1,5 @@
 import {bundleWatch,inlineWatch} from './watch.mjs'
+import {bundleForest} from './forest-lights.mjs'
 import {build} from 'vite'
 import {createHash} from 'node:crypto'
 import {bundleCards} from './cards.mjs'
@@ -15,6 +16,7 @@ export async function bundle(mode,root=process.cwd(),images=new Map()){
   moduleParsed({id}){
    const path=relative(root,id).split('?')[0].replaceAll('\\','/')
    const forbidden=game?/^src\/(apps\/lab\/|modules\/special\/(demo|lab|Preview)\.)/:/^src\/(apps\/game\/|modules\/special\/personal\.|core\/live-clock\.)/
+   if(path.startsWith('src/apps/forest-lights/'))throw Error('Forbidden dependency '+path)
    if(path.startsWith('src/apps/cards/')&&(!game||path!=='src/apps/cards/roster.ts'))throw Error('Forbidden dependency '+path)
    if(game&&/^src\/modules\/dungeon\/(?!start\.|journey\.|Lab)/.test(path))return
    if(game && path==='src/modules/defense/index.ts')return
@@ -47,6 +49,8 @@ if(process.argv[1]===import.meta.filename){
  for(const [name,bytes] of images)writeFileSync(out+'/'+name,bytes)
  for(const file of mode==='game'?['index','special','diary']:['index'])writeFileSync(out+'/'+file+'.html',html)
  if(mode==='game'){
+  const forest=await bundleForest(true)
+  writeFileSync(out+'/forest-lights.html',forest)
   const cardImages=new Map()
   const watch=bundleWatch()
   writeFileSync(out+'/watch.html',watch)
@@ -64,7 +68,7 @@ if(process.argv[1]===import.meta.filename){
   if(!images.size||embedded.size!==images.size)throw Error('Incomplete standalone images')
   writeFileSync(out+'/standalone.html',inlineWatch(standalone,watch))
   cpSync('pwa',out,{recursive:true})
-  const hash=createHash('sha256').update(html).update(watch).update(readFileSync(out+'/cards.html'))
+  const hash=createHash('sha256').update(html).update(forest).update(watch).update(readFileSync(out+'/cards.html'))
   for(const file of ['manifest.webmanifest','icon-192.png','icon-512.png','sw.js'])hash.update(readFileSync(out+'/'+file))
   writeFileSync(out+'/sw.js',readFileSync('pwa/sw.js','utf8').replace('__VERSION__',hash.digest('hex')).replace('/*IMAGE_FILES*/',JSON.stringify([...images.keys()]).slice(1,-1)))
  }
