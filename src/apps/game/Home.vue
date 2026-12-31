@@ -48,9 +48,9 @@ const tabs=[[house,'Поселение'],[heroes,'Героини'],[planet,'По
 const tools=[[events,'События'],[mail,'Уведомления'],[quests,'Задания'],[settings,'Настройки']]
 const buildings=[[house,'Главный дом'],[gearArt,'Кузница'],[research,'Исследования'],[tavern,'Таверна'],[backpack,'Склад'],[summon,'Алтарь'],[map,'Огород']]
 const notes:Record<string,string>={'Таверна':'Место для встреч с героинями.','Исследования':'Исследования поселения.','Огород':'Здесь можно будет выращивать урожай.','Настройки':'Полный архив игры доступен в запасах.','События':'Сейчас нет активных событий.','Задания':'Запиши дело в Pip-Boy, чтобы получить награду.'}
-const returning=location.hash==='#surroundings'
+const returning=new URLSearchParams(location.search).get('view')==='surroundings'
 const page=ref(returning?'Окрестности':''),visible=ref(true)
-if(returning)history.replaceState(history.state,'',location.pathname+location.search)
+if(returning)history.replaceState(history.state,'',location.pathname+location.hash)
 const forestAvailable=location.protocol!=='file:'
 function go(n:string){
  if(n==='Героини'||n==='Алтарь')return emit('crew',n)
