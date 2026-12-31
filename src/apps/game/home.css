@@ -65,3 +65,6 @@
 
 #hub #sheet .cards-entry{position:absolute;top:72%;left:50%;transform:translateX(-50%);width:max-content;max-width:84%;padding:12px 18px;border:1px solid #e2bd70;border-radius:13px;background:linear-gradient(#213a45f5,#101c28fa);color:#ffe9ac;text-align:center;text-decoration:none;box-shadow:0 4px 12px #0008}
 .cards-entry span{display:block;font:bold 19px Georgia}.cards-entry small{display:block;margin-top:3px;font:12px system-ui;color:#a9d7dc}
+
+#hub #sheet .lights-entry{top:85%;background:linear-gradient(#214738fa,#0e2826fa)}
+@media(max-height:640px){#hub #sheet .cards-entry{padding:7px 14px}}

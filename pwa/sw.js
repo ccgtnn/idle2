@@ -24,10 +24,10 @@ self.addEventListener('fetch',event=>{
  if(req.method!=='GET')return
  const url=req.url.split('?')[0]
  const page=pages.has(url)&&req.mode==='navigate'
- const cards=url===root+'cards.html'&&req.mode==='navigate'
- if(cards||url.startsWith(root+'assets/cards-art/')){event.respondWith((async()=>{
+ const optionalPage=(url===root+'cards.html'||url===root+'forest-lights.html')&&req.mode==='navigate'
+ if(optionalPage||url.startsWith(root+'assets/cards-art/')){event.respondWith((async()=>{
   const cache=await caches.open(version)
-  if(!cards){const hit=await cache.match(url);if(hit)return hit}
+  if(!optionalPage){const hit=await cache.match(url);if(hit)return hit}
   try{const response=await fetch(req);if(response.ok){try{await cache.put(url,response.clone())}catch{/* optional cache may be full */}}return response}catch{return (await cache.match(url))||Response.error()}
  })());return}
  if(images.has(url)){

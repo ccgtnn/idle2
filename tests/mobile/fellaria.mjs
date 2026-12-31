@@ -1,3 +1,4 @@
+import {forestIntegration} from './forest-lights.mjs'
 import {cardsIntegration} from './cards-integration.mjs'
 import {blockedUpgrade} from './blocked-upgrade.mjs'
 import {ledgerPages} from './ledger.mjs'
@@ -49,6 +50,7 @@ try{
  assert.ok(await previewHouse.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
  await demo.close()
  await cardsIntegration(browser,base)
+ await forestIntegration(browser,base)
  await transfer(browser,base)
  await diaryReplay(browser,base)
  await starterFlow(browser,base)

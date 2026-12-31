@@ -48,7 +48,10 @@ const tabs=[[house,'Поселение'],[heroes,'Героини'],[planet,'По
 const tools=[[events,'События'],[mail,'Уведомления'],[quests,'Задания'],[settings,'Настройки']]
 const buildings=[[house,'Главный дом'],[gearArt,'Кузница'],[research,'Исследования'],[tavern,'Таверна'],[backpack,'Склад'],[summon,'Алтарь'],[map,'Огород']]
 const notes:Record<string,string>={'Таверна':'Место для встреч с героинями.','Исследования':'Исследования поселения.','Огород':'Здесь можно будет выращивать урожай.','Настройки':'Полный архив игры доступен в запасах.','События':'Сейчас нет активных событий.','Задания':'Запиши дело в Pip-Boy, чтобы получить награду.'}
-const page=ref(''),visible=ref(true)
+const returning=new URLSearchParams(location.search).get('view')==='surroundings'
+const page=ref(returning?'Окрестности':''),visible=ref(true)
+if(returning)history.replaceState(history.state,'',location.pathname+location.hash)
+const forestAvailable=location.protocol!=='file:'
 function go(n:string){
  if(n==='Героини'||n==='Алтарь')return emit('crew',n)
  if(['Инвентарь','Склад'].includes(n))return emit('stock')
@@ -75,7 +78,9 @@ function go(n:string){
  </div>
  <button id="eye" @click="visible=!visible" :aria-label="visible?'Скрыть интерфейс':'Показать интерфейс'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12 Q12 -2 22 12 Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
  <section id="sheet" v-if="page && page!=='Поход'">
- <template v-if="page==='Окрестности'"><img class="art" src="./forest.webp" alt="Лес Фелларии"><DungeonDoor :progress="progress"/><ForestDefense :progress="progress"/><a v-if="progress.current.value" class="cards-entry" :href="cardsLink"><span>Хроники Скверны</span><small>Карточная игра ›</small></a><button class="back" @click="page=''" aria-label="Назад">←</button></template>
+ <template v-if="page==='Окрестности'"><img class="art" src="./forest.webp" alt="Лес Фелларии"><DungeonDoor :progress="progress"/><ForestDefense :progress="progress"/><a v-if="progress.current.value" class="cards-entry" :href="cardsLink"><span>Хроники Скверны</span><small>Карточная игра ›</small></a>
+ <a v-if="forestAvailable" class="cards-entry lights-entry" href="./forest-lights.html"><span>Огни за лесом</span><small>Поход и автобой ›</small></a>
+ <button class="back" @click="page=''" aria-label="Назад">←</button></template>
  <template v-else>
  <div class="bar"><button aria-label="Назад" @click="page=buildings.some(a=>a[1]===page)?'Поселение':''">‹</button>{{page}}</div>
  <div id="content">
