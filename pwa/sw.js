@@ -24,7 +24,7 @@ self.addEventListener('fetch',event=>{
  if(req.method!=='GET')return
  const url=req.url.split('?')[0]
  const page=pages.has(url)&&req.mode==='navigate'
- const optionalPage=(url===root+'cards.html'||url===root+'forest-lights.html')&&req.mode==='navigate'
+ const optionalPage=(url===root+'cards.html'||url===root+'watch.html'||url===root+'forest-lights.html')&&req.mode==='navigate'
  if(optionalPage||url.startsWith(root+'assets/cards-art/')){event.respondWith((async()=>{
   const cache=await caches.open(version)
   if(!optionalPage){const hit=await cache.match(url);if(hit)return hit}
