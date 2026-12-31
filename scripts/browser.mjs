@@ -1,6 +1,6 @@
 import {recover} from '../tests/mobile/special-recovery.mjs'
 import {setTime} from '../tests/mobile/time-field.mjs'
-import {names} from './modules.mjs'
+import {names,sandboxAssetFileNames} from './modules.mjs'
 import {chromium} from 'playwright-core'
 import {build,preview} from 'vite'
 import vue from '@vitejs/plugin-vue'
@@ -93,7 +93,7 @@ try{
     copyFileSync('defense-preview.ts',root+'/defense-preview.ts')
     cpSync('src/apps/game/defense',root+'/src/apps/game/defense',{recursive:true})
    }
-   await build({configFile:false,plugins:[vue()],root,base:'./',logLevel:'error',build:{rollupOptions:{input:resolve(root,m+'.html')}}})
+   await build({configFile:false,plugins:[vue()],root,base:'./',logLevel:'error',build:{rollupOptions:{input:resolve(root,m+'.html'),output:{assetFileNames:sandboxAssetFileNames}}}})
    await serve(root,base=>check(base,m))
   }finally{rmSync(root,{recursive:true,force:true})}
  }
