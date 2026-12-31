@@ -11,7 +11,7 @@ import { Unit, weak, catalog } from './model'
 import type { Combat as Fight } from './combat'
 export function pulse(b: Fight, a: Unit) {
   const t = b.t,
-    target = b.targets(a)[0],
+    target = t % 10 === 0 && a.has('turret') ? b.targets(a)[0] : undefined,
     m = a.mem
   if (a.id === 32) m.fort = Math.min(6, Math.floor((t - (m.moved || 0)) / 10))
   if (a.id === 32) b.put(a, a, 'fort', 2, 0.05 * m.fort)
@@ -56,9 +56,11 @@ const abilities: Ability[] = [
 ]
 
 function echo(b: Fight, a: Unit, copy: Unit['copies'][number] | undefined, scale: number) {
-  if (!copy || !copyable.includes(copy.id) || !b.targets(a).length) return false
+  if (!copy || !copyable.includes(copy.id)) return false
+  const targets = b.targets(a)
+  if (!targets.length) return false
   b.note(a, 'эхо ' + catalog[copy.id][0])
-  cast(b, a, copy.k, b.targets(a), copy.id, scale)
+  cast(b, a, copy.k, targets, copy.id, scale)
   return true
 }
 
