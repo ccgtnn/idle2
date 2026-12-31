@@ -92,7 +92,7 @@ export async function recruitFlow(browser,base){
    await page.locator('.forest-entry').click()
    const td=page.frameLocator('iframe[title="Лесной дозор"]')
    const map=td.locator('.journey')
-   const forestClick=(name)=>td.getByRole("button",{name,exact:true}).click()
+   const forestClick=(name)=>td.getByRole("button",{name,exact:true}).click({timeout:30000})
    await map.getByLabel('Уровень 1 · Текущий',{exact:true}).waitFor({timeout:30000})
    assert.equal(await map.locator('.sigil').count(),12)
    assert.equal(await map.locator('.sigil:enabled').count(),1)
