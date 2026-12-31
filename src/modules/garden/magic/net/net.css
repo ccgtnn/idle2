@@ -1,0 +1,39 @@
+.net .book-title{margin-bottom:9px}
+.net .focus{border:0;padding:6px 0}
+.net .focus img{height:54px;width:16%}
+.net .focus b{font:19px Georgia,serif;color:#ffe5a6}
+.net strong,.net .reward b{color:#ffe088;letter-spacing:2px}
+.flock{display:grid;grid-template-columns:repeat(auto-fit,minmax(45px,1fr));gap:5px}
+.flock button,.baits button{border:1px solid #a7bc914f;background:#102d27;border-radius:13px;padding:5px;position:relative;min-width:0}
+.flock button[aria-pressed=true],.baits button[aria-pressed=true]{background:radial-gradient(ellipse at top,#687345,#293b2a);border-color:#e5c568}
+.flock img{width:100%;height:clamp(34px,10vw,51px);object-fit:contain;display:block}
+.flock small{position:absolute;right:1px;bottom:0;color:#ffdf91}
+.baits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.baits button{display:flex;flex-direction:column;align-items:center;padding:8px}
+.baits button small:first-of-type{margin-bottom:auto}
+.baits button small:last-child{margin-top:8px}
+.baits img{width:72%;height:clamp(42px,13vw,68px);object-fit:contain;margin-bottom:4px}
+.net .hint,.net .gloss{margin:10px 0}
+.net .marks{display:flex;flex:none;gap:4px}
+.marks i{display:grid;place-items:center;border-radius:50%;width:clamp(22px,6vw,28px);aspect-ratio:1;background:#163227;color:#e5e9cb;border:1px solid #b9cc9961;font:13px system-ui}
+.marks .hit{background:#dbb768;color:#283127}
+.marks .miss{background:#723d33;color:#ffd4c9}
+.result{margin:9px 0;color:#e8e4c3;font-size:13px;text-align:center}
+.result b{display:inline;margin-left:4px}
+.pace{height:40px;width:100%;background:transparent;border:1px solid #9ba87977;color:#e1ebcc;font-size:13px;border-radius:11px}
+.pace[aria-pressed=true]{border-color:#ffd578;color:#ffdd9a;background:#454d34}
+.stop{text-align:center}
+.stop button+button{margin-left:5px}
+.reward{isolation:isolate;position:relative;overflow:hidden;text-align:center;background:#294435;border:1px solid #e3b964ab;border-radius:17px;padding:17px 0}
+.reward .garden-landscape{z-index:-2;background-position:center 14%;filter:brightness(.72)}
+.reward:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent,#1029255e 33%,#0c2724 92%)}
+.reward img{width:46%;height:clamp(90px,28vw,150px);object-fit:contain;filter:drop-shadow(0 4px 5px #07171ca8)}
+.net .reward strong{display:block;font:21px Georgia,serif;color:#ffebba;letter-spacing:0}
+.net .reward b{font-size:23px}
+.dim{opacity:.52}
+@media(max-width:360px){.net .focus b{font-size:16px}.marks i{width:20px}.net .marks{gap:2px}.baits button{padding:6px 3px}}
+
+.net .pick{flex:none;width:76px;text-align:center}
+.pick .secondary{font-size:12px;padding:6px;margin-top:6px;width:100%}
+.net .master{color:#b5e19e}
+.net details .line-item>span{overflow-wrap:anywhere}

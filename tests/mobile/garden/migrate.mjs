@@ -1,0 +1,2 @@
+export const upgraded=old=>({...old,version:17,experiments:{reports:Array(6).fill(null),made:Array(225).fill(0),stock:Array(225).fill(0)},sky:{last:-1,haul:[0,0,0]},net:{best:Array(17).fill(0),run:null},journey:{best:[0,0,0],rare:[false,false,false],run:null},seals:Array(10).fill(-1),hunts:Array.from({length:4},()=>({wins:0,path:[]})),
+ wings:[...old.wings,0,0,0,0,0,0,0],caught:[...old.caught,false,false,false,false,false,false,false]})

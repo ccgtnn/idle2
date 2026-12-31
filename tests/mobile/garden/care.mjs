@@ -1,0 +1,98 @@
+import {withSky} from './sky-migration.mjs'
+import {chromium} from 'playwright-core'
+import {pathToFileURL} from 'node:url'
+import {readFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+const url=pathToFileURL(process.cwd()+'/dist-sandboxes/Fellaria-Garden.html').href
+const old=JSON.parse(readFileSync(new URL('garden-v130.json',import.meta.url)))
+const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox']})
+try{
+ for(const width of [390,320,1240]){
+ const p=await b.newPage({viewport:{width,height:width===320?568:840},hasTouch:width<600})
+ const errors=[]
+ p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
+ p.setDefaultTimeout(14000)
+ const begin=old.clock-(width===390?17000+25000+52000+8500:0)
+ await p.clock.install({time:new Date(begin-10000)})
+ await p.clock.pauseAt(new Date(begin))
+ await p.goto(url)
+ const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('idle2.fellaria.alchemy.v1')))
+ const click=name=>p.getByRole('button',{name,exact:true}).click()
+ const snap=async name=>{
+  await p.waitForTimeout(200)
+  await p.screenshot({path:'/tmp/care14-'+width+'-'+name+'.jpg',quality:85,fullPage:true})
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&
+   [...document.querySelectorAll('.care,.blend,.paths,.sprout,.book,.trial,.journey,.choices,.net,.flock,.baits,.field,.reward,.marks')].every(e=>e.scrollWidth<=e.clientWidth+1)
+   &&[...document.images].every(el=>el.complete&&el.naturalWidth)))
+ }
+ async function load(value){
+  await click('Меню')
+  await p.locator('input[type=file]').setInputFiles({name:'old.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(value))})
+  await p.getByRole('dialog').waitFor({state:'hidden'})
+ }
+ if(width===390){
+  await click('Алхимия')
+  await click('Живой полив')
+  await click('К растениям')
+  await click('Собрать всё')
+  await click('Вырастить Инеевое древо')
+  await click('Инейница')
+  await p.clock.fastForward(17000)
+  await click('Забрать улов')
+  await click('Алхимия')
+  await click('Настоять · 24 с')
+  await p.clock.fastForward(25000)
+  await click('Живой полив')
+  await click('Собрать · Луноспор')
+  await click('Смешать и полить')
+  await p.clock.fastForward(52000)
+  await click('Собрать урожай')
+  const fledgling=await read()
+  assert.equal(fledgling.beds[4].care.active,2)
+  assert.equal(fledgling.beds[4].care.xp[1],6)
+  await click('Левая ловушка')
+  await click('Забрать улов')
+  await p.clock.fastForward(8500)
+  assert.deepEqual((await read()).cages[0].catches,[1,1])
+  console.log('Fresh garden, brew, lure and actual trap yield OK')
+ }
+ await load(old)
+ assert.deepEqual(await read(),{...old,...withSky(old)})
+ await click('Янтарный улей 5')
+ await click('Живой полив')
+ await snap('missing')
+ await click('Собрать · Пожиратель')
+ assert.equal((await read()).materials[2],2)
+ assert.equal(await p.getByLabel('Бабочка',{exact:true}).inputValue(),'13')
+ await click('Приманка')
+ await click('Импульс')
+ await click('Урожай')
+ await snap('ready')
+ await p.getByLabel('Бабочка',{exact:true}).selectOption('0')
+ await p.getByLabel('Бабочка',{exact:true}).selectOption('13')
+ await click('Смешать и полить')
+ const mix=await read()
+ assert.equal(mix.wings[13],old.wings[13]-1)
+ assert.equal(mix.bottles[17],0)
+ assert.equal(mix.beds[4].charges,5)
+ assert.deepEqual(mix.journey,old.journey)
+ await p.reload()
+ await click('Алхимия')
+ await click('Живой полив')
+ await p.clock.fastForward(1000)
+ await click('Собрать урожай')
+ const trained=await read()
+ assert.equal(trained.beds[4].care.active,1)
+ assert.equal(trained.beds[4].care.xp[0],9)
+ await snap('active')
+ await p.getByLabel('Растение для полива').selectOption('6')
+ await click('Приманка')
+ await snap('other')
+ await click('Назад')
+ await p.reload()
+ assert.deepEqual((await read()).beds[4].care,trained.beds[4].care)
+ assert.deepEqual(errors,[])
+ console.log(width,'V13 migration, missing resource, flask, wings, active bonus, reload, other plant OK')
+ await p.close()
+ }
+}finally{await b.close()}

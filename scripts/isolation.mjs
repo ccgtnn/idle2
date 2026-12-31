@@ -12,6 +12,15 @@ assert.match(readFileSync('dist/cards.html','utf8'),/assets\/cards-art\//)
 assert.doesNotMatch(readFileSync('dist/sw.js','utf8').split("self.addEventListener('install'")[0],/assets\/cards-art\//)
 assert.doesNotMatch(gameCode,/idle2\.lab|Пример дня|Развитие|Лаборатория|4181|demo-task|Испытать 3 ульты|тестовые ресурсы/)
 assert.doesNotMatch(readFileSync('dist-lab/index.html','utf8'),/idle2\.diary\.personal|Открыть копию|Восстановить игру|Открыть архив игры/)
+const gardenKeys=/idle2\.(game|fellaria)\.(alchemy|practice)\./
+assert.doesNotMatch(gameCode,gardenKeys)
+assert.doesNotMatch(readFileSync('dist-lab/index.html','utf8'),gardenKeys)
+if(process.env.VITE_GARDEN!=='off'){
+ const garden=readFileSync('dist/garden.html','utf8')
+ assert.match(garden,/idle2\.game\.alchemy\.v1/)
+ assert.doesNotMatch(garden,/idle2\.diary\.personal|idle2\.game\.v2|idle2\.lab\.|Получить 12 порций/)
+ assert.match(gameCode,/garden\.html/)
+}else assert.doesNotMatch(gameCode,/garden\.html/)
 const root=mkdtempSync(resolve('.isolation-'))
 try{
  cpSync('src',root+'/src',{recursive:true})
@@ -26,10 +35,11 @@ try{
  appendFileSync(entry('game'),"\nimport '../lab/main'\n")
  await assert.rejects(bundle('game',root),/Forbidden dependency/)
  cpSync('src/apps/game/main.ts',entry('game'))
- for(const path of ['apps/lab','modules/cards','apps/cards/main.ts','apps/cards/progress.ts','apps/cards/deck-storage.ts','modules/dungeon/Lab.vue','modules/dungeon/start.ts','modules/dungeon/journey.ts','modules/special/demo.ts','modules/special/Preview.vue','modules/special/lab.ts','modules/special/start.ts','app']){
+ for(const path of ['apps/lab','modules/garden','modules/cards','apps/cards/main.ts','apps/cards/progress.ts','apps/cards/deck-storage.ts','modules/dungeon/Lab.vue','modules/dungeon/start.ts','modules/dungeon/journey.ts','modules/special/demo.ts','modules/special/Preview.vue','modules/special/lab.ts','modules/special/start.ts','app']){
   rmSync(root+'/src/'+path,{recursive:true})
  }
+ rmSync(root+'/art/garden',{recursive:true})
  rmSync(root+'/art/cards',{recursive:true})
- assert.equal(await bundle('game',root)===game,true,'Game requires lab or cards')
+ assert.equal(await bundle('game',root)===game,true,'Game requires lab, garden or cards')
  console.log('Independent game and lab verified')
 }finally{rmSync(root,{recursive:true,force:true})}

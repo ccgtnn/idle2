@@ -1,0 +1,45 @@
+.trial-head,.dose,.seals{display:flex;gap:10px;align-items:center}
+.trial-head{justify-content:space-between}
+.trial .trial-head h2{font-size:21px}
+.opponents,.choices{display:grid;gap:6px;margin:8px 0}
+.opponents button{background:radial-gradient(ellipse,#3b5141,#0f2923);position:relative;border:1px solid #a9b89358;border-radius:11px;padding:2px}
+.opponents button[aria-pressed=true]{border-color:#ffdf83;background:radial-gradient(ellipse,#9a8542,#20392a);opacity:1!important}
+.opponents span{position:absolute;right:0;bottom:0;color:#ffd978;background:#13261fe6;font-size:12px;border-radius:6px;padding:0 3px}
+.opponents img{display:block;object-fit:contain;width:100%;height:clamp(45px,14vw,67px)}
+.dose{background:#122e29c2;border-radius:13px;padding:6px 8px;gap:7px}
+.dose img,.seals img{width:44px;height:48px;object-fit:contain}
+.dose div{min-width:0;flex:1}
+.dose select{width:100%;min-height:30px;border:1px solid #9da77563;border-radius:8px;background:#193e35;font-size:13px;color:#ffe6b4;padding:4px 2px}
+.dose select:disabled{opacity:1;-webkit-text-fill-color:#ffe6b4}
+.trial .red{color:#ffb69e}
+.trial .green{color:#b1edaa}
+.intent,.result{font-size:13px;background:#513327a1;border:1px solid #a9654866;border-radius:10px;padding:8px;margin-top:8px;color:#ffd8aa;text-align:center}
+.result{background:#294932;border-color:#9c975a}
+.choices{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.choices button{padding:9px 1px;min-width:0;border:1px solid #c7b17f88;background:linear-gradient(135deg,#824b38,#522d28);border-radius:12px}
+.choices button:nth-child(2){background:linear-gradient(135deg,#3d627e,#223d52)}
+.choices button:nth-child(3){background:linear-gradient(135deg,#54743f,#235334)}
+.choices button:hover{border-color:#ffde87}
+.choices button:active{transform:translateY(2px)}
+.choices button small{font-size:clamp(10px,2.9vw,12px);color:#f8edd8}
+.trial .hint{margin:10px 0}
+.seals{padding:8px 0;border-top:1px solid #c0ca9144}
+.effect{padding:6px 10px 10px;border-left:2px solid #dcb469;background:#152f29}
+@media(max-width:370px){.dose select{font-size:11px}.trial .trial-head h2{font-size:18px}.dose img{width:36px}}
+
+.tools{display:grid;grid-template-columns:1.25fr .78fr 1.25fr;gap:5px;margin-top:8px}
+.tools button{padding:5px 2px;min-width:0;font-size:clamp(11px,2.6vw,13px)}
+.trial .advice{background:#17302b;border-radius:8px;padding:8px;color:#ffdf9e}
+@media(min-width:761px) and (max-height:880px){
+ .opponents img{height:48px}
+ .dose img{height:38px}
+}
+.opponents{grid-template-columns:repeat(5,minmax(0,1fr))}
+.opponents button:last-child{border-color:#c59167}
+.opponents button:last-child[aria-pressed=true]{border-color:#ffdf83}
+.team-button{display:flex;align-items:center;gap:6px;justify-content:space-between;width:100%;margin-bottom:8px;min-height:37px;padding:6px 9px;background:#314f3d;border:1px solid #99bc8366;border-radius:10px;color:#d8e9ce;font-size:13px}
+.team-button b{font-size:13px;color:#ffda93}
+.trial small.phase{color:#ffc297;text-align:center}
+
+.choices b img{width:clamp(17px,5.5vw,24px);height:23px;object-fit:contain;vertical-align:middle;margin-right:3px}
+@media(max-width:350px){.choices b{font-size:12px}}
