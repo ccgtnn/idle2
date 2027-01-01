@@ -7,7 +7,14 @@ import vue from '@vitejs/plugin-vue'
 import {resolve,relative} from 'node:path'
 import {mkdirSync,cpSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
 
-// One JS entry per app. Portraits and dungeon art may be emitted separately.
+// The generated CSS is inserted into the root HTML, so its URLs must resolve from there.
+function assetName(asset){
+ if(asset.names.some(name=>name.endsWith('.css')))return 'app.css'
+ const paths=asset.originalFileNames
+ const prefix=paths.some(path=>path.startsWith('art/dungeon/'))?'depths-':
+  paths.some(path=>path.startsWith('src/apps/'))?'screen-':''
+ return 'assets/'+prefix+'[name]-[hash][extname]'
+}
 export async function bundle(mode,root=process.cwd(),images=new Map()){
  if(!['game','lab'].includes(mode))throw Error('Unknown build')
  const game=mode==='game'
@@ -23,19 +30,21 @@ export async function bundle(mode,root=process.cwd(),images=new Map()){
    if(game && /^src\/modules\/battle\/((index|model|engine|combat|skills|abilities\/(context|hunters|researchers|healers|sleepers|awakened|allies|enemies)|movement)\.ts|(Player|Arena|Beast|Horizon)\.vue)$/.test(path))return
    if(forbidden.test(path)||/^src\/modules\/(?!bonds\/(index|personality|memory|progress|dialogue)\.ts$|heroes\/(index|kits|gear)\.ts$|summon\/(index|art)\.ts$|special\/|inventory\/(wallet|art)\.ts$|economy\/(balance|earned|production)\.ts$)/.test(path))throw Error('Forbidden dependency '+path)
   }
- }],build:{write:false,assetsInlineLimit(file){
-  // Celestia appears on the home screen, including before the offline cache is ready.
+ }],build:{write:false,assetsInlineLimit(file,bytes){
+  // Keep the clearing and Celestia visible before the offline cache is ready.
   const path=relative(root,file).replaceAll('\\','/')
+  if(game&&path.startsWith('src/apps/')&&path.endsWith('.webp')){
+   return path==='src/apps/fellaria.webp'||bytes.length<96*1024
+  }
   return !path.startsWith('art/') || path==='art/ssr/researchers/celestia.webp'
  },cssCodeSplit:false,
-  rollupOptions:{input:resolve(root,'src/apps/'+mode+'/main.ts'),output:{entryFileNames:'app.js',inlineDynamicImports:true,assetFileNames:asset=>asset.originalFileNames.some(path=>path.startsWith('art/dungeon/'))
-    ?'assets/depths-[name]-[hash][extname]':'assets/[name]-[hash][extname]'}}}})
+  rollupOptions:{input:resolve(root,'src/apps/'+mode+'/main.ts'),output:{entryFileNames:'app.js',inlineDynamicImports:true,assetFileNames:assetName}}}})
  const files=output.output
  const js=files.find(f=>f.type==='chunk')?.code
  const css=files.find(f=>f.fileName.endsWith('.css'))?.source
  for(const file of files){
   if(file.type==='asset' && file.fileName.endsWith('.webp') &&
-     file.originalFileNames.length && file.originalFileNames.every(name=>name.startsWith('art/')))images.set(file.fileName,file.source)
+     file.originalFileNames.length && file.originalFileNames.every(name=>name.startsWith('art/')||game&&name.startsWith('src/apps/')))images.set(file.fileName,file.source)
  }
  if(files.length!==2+images.size||!js||!css)throw Error('Unexpected asset or chunk')
  const title=game?'Феллария · Idle II':'Лаборатория · Idle II'
@@ -59,9 +68,9 @@ if(process.argv[1]===import.meta.filename){
   for(const [name,bytes] of cardImages)writeFileSync(out+'/'+name,bytes)
   // Keep the downloadable single-file game independent of the web cache.
   const embedded=new Set()
-  const standalone=html.replace(/assets\/[\w-]+\.webp/g,name=>{
+  const standalone=html.replace(/(?:\.\/)?(assets\/[\w-]+\.webp)/g,(url,name)=>{
    const bytes=images.get(name)
-   if(!bytes)return name
+   if(!bytes)return url
    embedded.add(name)
    return 'data:image/webp;base64,'+Buffer.from(bytes).toString('base64')
   })

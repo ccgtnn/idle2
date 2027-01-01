@@ -4,6 +4,13 @@ import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 
 const game=readFileSync('dist/index.html','utf8')
+// Inlining root-relative CSS URLs must consume the leading ./ in the single-file edition.
+function checkStandalone(){
+ const html=readFileSync('dist/standalone.html','utf8')
+ assert.ok(!html.includes('assets/screen-')&&!html.includes('./data:image/webp'))
+ assert.ok(html.includes('--gear-common:url(data:image/webp;base64,'))
+}
+checkStandalone()
 // The bytes of a WebP can incidentally encode the lab port (4181) in base64.
 const gameCode=game.replace(/data:image\/webp;base64,[A-Za-z0-9+/]+=*/g,'')
 assert.doesNotMatch(gameCode,/idle2\.cards\.|assets\/cards-art\/|Демонстрационная коллекция/)
