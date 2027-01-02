@@ -19,7 +19,8 @@ export function makeBook<S extends Scene>(meta:{title:string;name:string;intro:s
   const n=scenes[i].stage
   return headings[n]+' · '+phases[n].title
  }
- function readNovel(choices:readonly number[]){
+ function readNovel(choices:readonly number[],autoUntil=0){
+  const picks=[...choices]
   const seen=new Map<Card,number>()
   const log=new Map<Card,number[]>()
   const memory:Log={at:(c,n)=>log.get(c)?.[n],record:c=>log.get(c)?.at(-1),answer:c=>seen.get(c)}
@@ -46,8 +47,14 @@ export function makeBook<S extends Scene>(meta:{title:string;name:string;intro:s
     }else if(legacy)part=legacy(i)
     else throw Error('Нет текста главы '+card.title)
     parts.push(part)
-    if(pos===choices.length)break
-    const pick=choices[pos++]
+    if(pos===picks.length){
+     if(chapters.length>=autoUntil)break
+     // Resolve gates against the same memory as an explicit choice.
+     const first=part.dialogue.branches.findIndex(b=>b.gate?.open!==false)
+     if(first<0)throw Error('Нет доступного ответа')
+     picks.push(first)
+    }
+    const pick=picks[pos++]
     const branch:{answer:string;gate?:Gate}|undefined=part.dialogue.branches[pick]
     if(!Number.isInteger(pick)||!branch||branch.gate?.open===false)throw Error('Недоступный ответ')
     part.pick=pick
@@ -63,9 +70,9 @@ export function makeBook<S extends Scene>(meta:{title:string;name:string;intro:s
    chapters.push({start,parts,done})
    if(!done)break
   }
-  if(pos!==choices.length)throw Error('Лишние ответы')
+  if(pos!==picks.length)throw Error('Лишние ответы')
   const complete=chapters.length===scenes.length&&chapters.at(-1)!.done
-  return {chapters,complete,ending:complete?finish(memory):''}
+  return {picks,chapters,complete,ending:complete?finish(memory):''}
  }
  return {...meta,scenes,phases,phaseLabel,readNovel}
 }

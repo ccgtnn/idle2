@@ -65,3 +65,28 @@ test('Мокка · проверка доверия в 13.3 учитывает �
  expect(gate(locked)?.open).toBe(false)
  expect(()=>book.readNovel([...locked,2])).toThrow('Недоступный ответ')
 })
+
+for(const {story} of books)test(story.name+' · переход к каждой главе за один проход с сохранением выбора',()=>{
+ // Read normally, starting with a manual answer, then taking the first unlocked option.
+ const initial=Object.freeze([1])
+ const expected=[...initial]
+ const calls:number[]=[]
+ const tracked={...story,readNovel(...args:Parameters<typeof story.readNovel>){
+  calls.push(args[0].length)
+  return story.readNovel(...args)
+ }}
+ for(let i=0;i<story.scenes.length;i++){
+  let path=story.readNovel(expected)
+  while(!path.chapters[i]){
+   const last=path.chapters.at(-1)!.parts.at(-1)!
+   expected.push(last.dialogue.branches.findIndex(b=>b.gate?.open!==false))
+   path=story.readNovel(expected)
+  }
+  calls.length=0
+  expect(jump(tracked,initial,i)).toEqual({offset:path.chapters[i].start,picks:expected})
+  expect(calls).toHaveLength(1)
+ }
+ expect(jump(story,expected,0)).toEqual({picks:expected,offset:0})
+ expect(()=>jump(story,[99],1)).toThrow('Недоступный ответ')
+ expect(()=>jump(story,[],story.scenes.length)).toThrow('Нет такой главы')
+})

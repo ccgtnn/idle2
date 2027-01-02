@@ -21,6 +21,11 @@ export async function atlasFlow(browser,base){
    await covers.nth(i).tap()
    const chapters=atlas.locator('.chapter')
    assert.equal(await chapters.count(),total)
+   if(i===0){
+    await chapters.first().tap()
+    await atlas.locator('.choice:enabled').nth(1).tap()
+    await tap('Главы')
+   }
    await chapters.last().tap()
    await atlas.getByText(/Автовыборов/).waitFor()
    assert.ok(await atlas.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth))
@@ -28,6 +33,9 @@ export async function atlasFlow(browser,base){
     const [header,body,footer]=Array.from(el.children,n=>n.getBoundingClientRect())
     return el.scrollTop===0&&header.bottom<=body.top+1&&body.bottom<=footer.top+1&&footer.bottom<=innerHeight+1
    }))
+   const step=Number((await atlas.locator('footer span').innerText()).match(/\d+/)[0])
+   const auto=Number((await atlas.getByText(/Автовыборов/).innerText()).match(/\d+/)[0])
+   assert.equal(auto,step-1-(i===0?1:0))
    if(i===3)break
    await tap('Главы')
    await tap('Книги')
@@ -41,6 +49,13 @@ export async function atlasFlow(browser,base){
   await tap('Изменить ответ')
   await choices.last().tap()
   await atlas.getByText('Финал · До конца дождя').waitFor()
+  await tap('Главы')
+  await tap('Книги')
+  await covers.first().tap()
+  await atlas.locator('.chapter').first().tap()
+  assert.equal(await choices.nth(1).getAttribute('aria-pressed'),'true')
+  await choices.first().tap()
+  assert.equal(await atlas.getByText(/Автовыборов/).count(),0)
   await tap('Закрыть атлас')
   await page.reload()
   await open()
