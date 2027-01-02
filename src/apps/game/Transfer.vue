@@ -17,7 +17,7 @@ function empty(s:Game){
 const available=computed(()=>props.progress.current.value&&empty(props.progress.current.value)&&!props.progress.warning.value)
 async function exportGame(){
  busy.value=true
- try{props.download(await pack(includeDescent(await props.progress.archive())))}
+ try{props.download(await pack(await props.progress.archive(includeDescent)))}
  catch{message.value='Не удалось проверить полную копию'}
  finally{busy.value=false}
 }

@@ -17,6 +17,7 @@ import {shallowRef} from 'vue'
 import {calendarDate} from '../../core/time'
 import {decode,encode,journal,type Session} from '../../modules/special/ui'
 import type {Diary} from '../../modules/special'
+import {exportSnapshot} from './export'
 import {restart,readOperations,commit,migrate,openProgress,readCurrent,snapshot} from './storage'
 import {initialGame,newRun,settle,validateGame,type Game,type Receipt} from './settle'
 import {balance} from '../../modules/economy/earned'
@@ -276,15 +277,12 @@ export function progress({name,read,now,seed,chapter,win}:Options){
    current.value=outcome.state
   })
  }
- async function archive(){
+ async function archive(prepare:(state:Game)=>void=()=>{}){
   await idle()
-  const copy=await snapshot<Game>(db!)
-  const text=JSON.stringify(copy)
-  const parsed=JSON.parse(text)
-  validateGame(parsed.current,today())
-  if(encode(parsed.current.rows)!==encode(copy.current.rows)||parsed.operations.length!==copy.operations.length)
-   throw Error('Проверка копии не прошла')
-  return text
+  return exportSnapshot<Game>(db!,prepare,(state,decoded)=>{
+   validateGame(decoded,today())
+   if(encode(decoded.rows)!==encode(state.rows))throw Error('Проверка копии не прошла')
+  })
  }
  async function history(){
   await idle()

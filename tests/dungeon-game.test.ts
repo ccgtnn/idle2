@@ -64,7 +64,7 @@ it('retains an active local board in full backups and settles a crash before the
  const first=await host.start(hero,1,0)
  const next=cleared(first)
  host.record(next,next.run!,false,at)
- const archive=await unpack(await pack(includeDescent(await p.archive())),at)
+ const archive=await unpack(await pack(await p.archive(includeDescent)),at)
  expect(archive.copy.current.dungeon!.resume).toBeTruthy()
  const key='idle2.game.dungeon.'+p.current.value!.dungeon!.key
  const frame=JSON.parse(files.get(key)!)
@@ -195,7 +195,7 @@ it.each([true,false])('isolates restored descent from stale local moves (saved b
  const first=await host.start('solo',1,0)
  const point=saved?cleared(first):first
  if(saved)host.record(point,point.run!,false,at)
- const {copy}=await unpack(await pack(includeDescent(await p.archive())),at)
+ const {copy}=await unpack(await pack(await p.archive(includeDescent)),at)
  const later=cleared(point)
  host.record(later,later.run!,false,at)
  await p.reset()
@@ -210,7 +210,7 @@ it.each([true,false])('isolates restored descent from stale local moves (saved b
   const next=cleared(loaded.profile)
   loaded.record(next,next.run!,false,at)
   expect((await connect(q,()=>{})).profile.run!.fight.round).toBe(next.run!.fight.round)
-  const exported=await unpack(await pack(includeDescent(await q.archive())),at)
+  const exported=await unpack(await pack(await q.archive(includeDescent)),at)
   expect(exported.copy.current.dungeon?.localSlot).toBeUndefined()
   expect(exported.copy.current.dungeon?.resume).toBeTruthy()
  }finally{q.close()}
