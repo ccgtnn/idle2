@@ -53,7 +53,7 @@ export async function salvagePages(browser,base){
   assert.deepEqual(await ids(),Array.from({length:15},(_,i)=>16+i))
   await tap('Предыдущая страница')
   assert.equal(await page.locator('.confirm').count(),0)
-  await page.getByLabel('Вещи для разбора').selectOption('2')
+  await page.getByRole('combobox',{name:'Вещи для разбора',exact:true}).selectOption('2')
   assert.deepEqual(await ids(),[31])
   await tap('Разобрать')
   await tap('Подтвердить')

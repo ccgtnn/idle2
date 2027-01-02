@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GearPages,{pageSize} from './GearPages.vue'
 import {usePurchaseGuard} from './purchase-guard'
 import {computed,ref} from 'vue'
 import {slots,statNames,tiers,bonus,gearName,roster,worn,levelCap,unlock,nextExtra,primary,gearSetIds,gearSets,setProgress,equipped,type GearSet,type Id,type Gear} from '../../modules/heroes'
@@ -30,6 +31,14 @@ const options=computed(()=>inSlot.value.filter(i=>!i.owner||i.owner===props.hero
  .sort((a,b)=>bonus(b)[primary[b.slot]]-bonus(a)[primary[a.slot]]||a.id-b.id))
 const others=computed(()=>inSlot.value.filter(i=>i.owner&&i.owner!==props.hero))
 const item=computed(()=>options.value.find(x=>x.id===pick.value)??current(slot.value)??options.value[0])
+// Keep the selected ID visible after upgrading, equipping or automatic selection.
+const page=computed(()=>item.value?Math.floor(options.value.indexOf(item.value)/pageSize):0)
+const visible=computed(()=>options.value.slice(page.value*pageSize,(page.value+1)*pageSize))
+function turn(n:number){
+ if(busy.value)return
+ pick.value=options.value[n*pageSize]?.id
+ message.value=''
+}
 const sets=computed(()=>setProgress(items.value,props.hero))
 const wornSets=computed(()=>sets.value.filter(s=>s.count>0))
 const projected=computed(()=>{
@@ -103,8 +112,9 @@ async function act(action:SmithAction){
    <button class="auto" :disabled="busy||!items.some(x=>!x.owner)" @click="act({kind:'best',hero})">Автоподбор из свободных вещей</button>
    <div class="hint" aria-live="polite"><span v-if="message" :key="message">{{message}}</span></div>
    <h3>{{slots[slot]}} <small>Свободно · {{options.filter(x=>!x.owner).length}}</small></h3>
-   <div v-if="options.length" class="options" :key="slot">
-    <button v-for="x in options" :key="x.id" :aria-pressed="item?.id===x.id" :disabled="busy" @click="pick=x.id;message=''">
+   <GearPages :page="page" :total="options.length" :busy="busy" label="Вещи для слота" @turn="turn"/>
+   <div v-if="options.length" class="options" :key="slot+'-'+page">
+    <button v-for="x in visible" :key="x.id" :aria-pressed="item?.id===x.id" :disabled="busy" @click="pick=x.id;message=''">
      <GearIcon :tier="x.tier" :slot="x.slot" :set="x.set"/>
      <span>{{gearName(x)}} · №{{x.id}}<small>{{label(x)}}{{x.set?' · '+gearSets[x.set].name:''}}</small></span>
      <b v-if="x.owner">Надето</b>

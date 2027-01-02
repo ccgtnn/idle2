@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GearPages,{pageSize} from './GearPages.vue'
 import GearIcon from './GearIcon.vue'
 import {gearName,roster,tiers,bonus,statNames,gearSets,type Gear} from '../../modules/heroes'
 import {ref,computed} from 'vue'
@@ -7,7 +8,17 @@ import {compact} from './resources'
 const props=defineProps<{wallet:Wallet,focus?:Item,gear?:Gear[]}>()
 const emit=defineEmits<{history:[id:Item],use:[id:Item]}>()
 const group=ref(0)
+const expanded=ref(false),page=ref(0)
+function toggle(event:Event){
+ expanded.value=(event.target as HTMLDetailsElement).open
+ if(!expanded.value)page.value=0
+}
 const selected=ref<Item|undefined>(props.focus)
+function filterBy(index:number){
+ group.value=index
+ selected.value=undefined
+ if(index){expanded.value=false;page.value=0}
+}
 const items=computed(()=>owned(props.wallet,group.value))
 const item=computed(()=>selected.value??items.value[0])
 const colors=['#adc2c3','#6bd698','#74c5ff','#d69bff','#ffd67a']
@@ -15,7 +26,7 @@ const tint=(id:Item)=>({'--tint':colors[details[id][1]]})
 </script>
 <template>
  <div class="filters">
-  <button v-for="(title,i) in groups" :key="title" :aria-pressed="i===group" @click="group=i;selected=undefined">{{title}}</button>
+  <button v-for="(title,i) in groups" :key="title" :aria-pressed="i===group" @click="filterBy(i)">{{title}}</button>
  </div>
  <section class="bag" v-if="items.length">
   <button v-for="id of items" :key="id" :style="tint(id)" :data-item="id" :aria-pressed="item===id"
@@ -37,14 +48,17 @@ const tint=(id:Item)=>({'--tint':colors[details[id][1]]})
   <button v-if="['chest_ssr','chest_sr','ticket_gold','ticket_normal'].includes(item)" @click="emit('use',item)">К алтарю ›</button>
   <button @click="emit('history',item)">История предмета ›</button>
  </section>
- <details v-if="gear?.length&&!group" class="equipment">
+ <details v-if="gear?.length&&!group" class="equipment" @toggle="toggle">
   <summary>Экипировка · {{gear.length}}</summary>
-  <div v-for="x in gear" :key="x.id">
-   <GearIcon :slot="x.slot" :tier="x.tier" :set="x.set"/>
-   <span>{{gearName(x)}} · №{{x.id}}<small>{{tiers[x.tier]}}{{x.set?' · '+gearSets[x.set].name:''}} · {{x.owner?roster[x.owner].name:'Свободно'}}</small>
-    <small v-for="(v,i) in bonus(x)" v-show="v" :key="i">{{statNames[i]}} +{{v/10}}%</small>
-   </span>
-  </div>
+  <template v-if="expanded">
+   <GearPages :page="page" :total="gear.length" label="Экипировка в инвентаре" @turn="page=$event"/>
+   <div v-for="x in gear.slice(page*pageSize,(page+1)*pageSize)" :key="x.id">
+    <GearIcon :slot="x.slot" :tier="x.tier" :set="x.set"/>
+    <span>{{gearName(x)}} · №{{x.id}}<small>{{tiers[x.tier]}}{{x.set?' · '+gearSets[x.set].name:''}} · {{x.owner?roster[x.owner].name:'Свободно'}}</small>
+     <small v-for="(v,i) in bonus(x)" v-show="v" :key="i">{{statNames[i]}} +{{v/10}}%</small>
+    </span>
+   </div>
+  </template>
  </details>
 </template>
 <style scoped>
