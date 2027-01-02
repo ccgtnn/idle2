@@ -143,3 +143,27 @@ it('restores a staffed house from recruitment and rejects an edited roster',asyn
   await expect(unpack(await pack(JSON.stringify(copy)),at)).rejects.toThrow()
  }finally{p.close()}
 })
+
+it('credits one capped offline payout for concurrent claims and keeps it on restart',async()=>{
+ let now=t
+ const opts={name:'house-capped-queue',now:()=>now,read:()=>null,seed:()=>1}
+ const p=progress(opts)
+ try{
+  await p.load()
+  await p.building('build')
+  now+=200*hour
+  const results=await Promise.allSettled([p.building('collect'),p.building('collect')])
+  expect(results.map(r=>r.status)).toEqual(['fulfilled','rejected'])
+  expect(p.current.value?.wallet).toEqual({gold:20160,wood:1680})
+ }finally{p.close()}
+ const again=progress(opts)
+ try{
+  await again.load()
+  await expect(again.building('collect')).rejects.toThrow(/не накопился/)
+  expect(again.current.value?.revision).toBe(2)
+  expect(again.current.value?.wallet).toEqual({gold:20160,wood:1680})
+  now+=hour
+  await again.building('collect')
+  expect(again.current.value?.wallet).toEqual({gold:20280,wood:1690})
+ }finally{again.close()}
+})

@@ -27,7 +27,15 @@ export function progress({name,read,now,seed,chapter,win}:Options){
  const reward=shallowRef<Receipt[]>([])
  const warning=shallowRef('')
  let db:IDBDatabase|undefined
- const {enqueue,idle}=writeQueue()
+ const {enqueue:schedule,idle}=writeQueue()
+ // Revisions may advance in the queue, but a write belongs to the run that requested it.
+ function enqueue<T>(work:()=>Promise<T>){
+  const generation=current.value?.generation
+  return schedule(()=>{
+   if(current.value?.generation!==generation)throw Error('Игра начата заново. Обновите страницу.')
+   return work()
+  })
+ }
  let closed=false
  const stamp=(s:Game)=>s.generation?{generation:s.generation,revision:s.revision}:{revision:s.revision}
  const today=()=>calendarDate(now())
@@ -68,16 +76,14 @@ export function progress({name,read,now,seed,chapter,win}:Options){
   const at=now(),level=chapter?.()??balance.startChapter
   const serialized=encode(next)
   return enqueue(async()=>{
-   try{
-    const rows=decode(serialized,calendarDate(at))
-    if(!current.value){
-     if(!restore)throw Error(warning.value||'Восстановите дневник')
-     await start(rows)
-    }else await write(rows,restore,at,crypto.randomUUID(),level)
-    warning.value=''
-    return ''
-   }catch(e){return warning.value=message(e)}
-  })
+   const rows=decode(serialized,calendarDate(at))
+   if(!current.value){
+    if(!restore)throw Error(warning.value||'Восстановите дневник')
+    await start(rows)
+   }else await write(rows,restore,at,crypto.randomUUID(),level)
+   warning.value=''
+   return ''
+  }).catch(e=>warning.value=message(e))
  }
  function perform<R>(id:string,signature:string,apply:(game:Game)=>R){
   const origin=current.value&&stamp(current.value)
@@ -182,7 +188,7 @@ export function progress({name,read,now,seed,chapter,win}:Options){
   })
  }
  function reload(){
-  return enqueue(async()=>{
+  return schedule(async()=>{
    try{
     const state=await readCurrent<Game>(db!,read)
     validateGame(state,today())
