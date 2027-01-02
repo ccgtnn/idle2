@@ -15,13 +15,19 @@ const n = ref(props.selected)
 const journal=ref<HTMLDialogElement>()
 const teams=ref<Record<number,number[]>>()
 const message=ref('')
+let request=0
 async function read(){
+  const id=++request
   teams.value=undefined
   message.value='Загрузка…'
   journal.value?.showModal()
   if(journal.value)journal.value.scrollTop=0
-  try {teams.value=await props.progress.campaignTeams()}
-  catch {message.value='Не удалось загрузить журнал. Откройте его снова.'}
+  try {
+    const result=await props.progress.campaignTeams(stage.value.chapter)
+    if(id===request)teams.value=result
+  }catch{
+    if(id===request)message.value='Не удалось загрузить журнал. Откройте его снова.'
+  }
 }
 async function showEnding(){
   await read()

@@ -71,9 +71,25 @@ export async function chaptersFlow(browser,base){
    }
    if(n===26){
     await tap('Карта')
+    // A chapter with only one unlocked passage needs only one replay payload.
+    await page.evaluate(()=>{
+     const get=IDBObjectStore.prototype.get
+     window.journalReads=0
+     IDBObjectStore.prototype.get=function(key){
+      if(this.name==='records'&&String(key).startsWith('op/'))window.journalReads++
+      return get.call(this,key)
+     }
+     window.restoreJournalGet=()=>{IDBObjectStore.prototype.get=get}
+    })
     await tap('Журнал')
     await panel.locator('dialog[open] .passage').first().waitFor()
     assert.equal(await panel.locator('dialog[open] .passage').count(),1)
+    assert.equal(await page.evaluate(()=>window.journalReads),1)
+    await tap('Закрыть журнал')
+    await tap('Глава 1')
+    await tap('Журнал')
+    await panel.locator('dialog[open] .passage').nth(3).waitFor()
+    assert.equal(await page.evaluate(()=>{window.restoreJournalGet();return window.journalReads}),5)
     await tap('Закрыть журнал')
     await tap('Назад')
    }
